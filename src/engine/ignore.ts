@@ -156,3 +156,26 @@ export class PathFilter {
     return this.ignores(file, false) ? file : null;
   }
 }
+
+/** The patterns of a project together with those of the workspace around it. A path that either of them ignores is ignored. */
+export class NestedFilter extends PathFilter {
+  /** `prefix` is the path from the workspace to the project. */
+  constructor(
+    private readonly own: PathFilter,
+    private readonly parent: PathFilter,
+    private readonly prefix: string,
+  ) {
+    super([]);
+  }
+
+  override ignores(path: string, isDirectory: boolean): boolean {
+    return this.own.ignores(path, isDirectory) || this.parent.ignores(`${this.prefix}/${path}`, isDirectory);
+  }
+
+  override ignoredBy(file: string): string | null {
+    const own = this.own.ignoredBy(file);
+    if (own !== null) return own;
+    const found = this.parent.ignoredBy(`${this.prefix}/${file}`);
+    return found === null ? null : found.startsWith(`${this.prefix}/`) ? found.slice(this.prefix.length + 1) : file;
+  }
+}

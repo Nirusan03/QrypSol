@@ -1,6 +1,6 @@
 import { UserError } from './errors.js';
 import { RULES } from './rules/catalog.js';
-import { PathFilter } from './ignore.js';
+import { NestedFilter, PathFilter } from './ignore.js';
 import { SEVERITIES, type Severity } from './types.js';
 
 export const CONFIG_FILE = '.qrypsolrc.json';
@@ -68,5 +68,15 @@ export function parseConfig(rcFile: string | null, ignoreFile: string | null): P
     ...(failOn ? { failOn } : {}),
     disabledRules: new Set(disabled.flatMap(expandRule)),
     filter: new PathFilter([...exclude, ...(ignoreFile ?? '').split('\n')]),
+  };
+}
+
+/** The settings of a project inside a workspace. The project can set its own gate, and can only add to the rest. */
+export function nestedConfig(own: ProjectConfig, workspace: ProjectConfig, prefix: string): ProjectConfig {
+  const failOn = own.failOn ?? workspace.failOn;
+  return {
+    ...(failOn ? { failOn } : {}),
+    disabledRules: new Set([...workspace.disabledRules, ...own.disabledRules]),
+    filter: new NestedFilter(own.filter, workspace.filter, prefix),
   };
 }
