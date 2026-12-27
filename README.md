@@ -23,6 +23,7 @@ It runs on your machine and never uploads your code.
 
 You can also use it without the command line:
 
+- [VS Code extension](#vs-code-extension) that underlines problems while you work
 - [GitHub Action](#github-code-scanning) for pull requests
 
 ## Quickstart
@@ -286,6 +287,26 @@ To use your own build, point to it with an absolute path:
 
 Then ask your agent something like "Scan this project with QrypSol and fix the critical findings". The tools change no files, and the answers contain no detected secrets. Your agent sends the answers to its AI provider, like everything else it reads, and they include a few lines of code around each finding.
 
+## VS Code extension
+
+The extension in [`extensions/vscode-qrypsol`](extensions/vscode-qrypsol) underlines problems when you open or save a file. The light bulb menu copies a fix prompt for your agent, or adds a `qrypsol-ignore` comment. The status bar shows both grades for the workspace.
+
+Build it and install the file:
+
+```bash
+npm install
+```
+
+```bash
+cd extensions/vscode-qrypsol && npm install && npm run package
+```
+
+```bash
+code --install-extension vscode-qrypsol-2.0.0.vsix
+```
+
+It works in Cursor and Windsurf too. Choose **Extensions: Install from VSIX** in the command palette.
+
 ## GitHub code scanning
 
 Save this as `.github/workflows/qrypsol.yml`. Findings then show up in the Security tab and next to the changed lines of a pull request.
@@ -548,6 +569,7 @@ The last command is for maintainers and is the only one that needs a network. It
 | `src/commands` | One file for each command |
 | `src/ai` | `--ai-fix` |
 | `action.yml` | The GitHub Action |
+| `extensions/vscode-qrypsol` | The VS Code extension |
 | `test-fixtures/vulnerable-app` | A small app with planted problems. Every credential in it is fake |
 
 ## License

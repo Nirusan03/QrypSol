@@ -17,3 +17,6 @@ QRYPSOL_FIX_PLAN.md
 qrypsol-cbom.json
 qrypsol-report.html
 qrypsol.sarif
+
+# Packaged extensions
+*.vsix
