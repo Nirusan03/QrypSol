@@ -1,26 +1,31 @@
 @import "tailwindcss" source(".");
 
-@theme {
+/* The values come from src/ui/theme.ts in the root of the repository. */
+@theme inline {
   --color-*: initial;
-  --color-page: #10151f;
-  --color-side: #0c1019;
-  --color-surface: #181f2c;
-  --color-raised: #212a3a;
-  --color-well: #0b0f17;
-  --color-line: #2a3547;
-  --color-ink: #e9eef6;
-  --color-dim: #a3b0c4;
-  --color-faint: #7586a0;
-  --color-accent: #8ba8f8;
-  --color-accent-strong: #a9bffb;
-  --color-on-accent: #0d1424;
-  --color-critical: #f2686c;
-  --color-high: #f0924a;
-  --color-medium: #fbb315;
-  --color-low: #8ba8f8;
-  --color-good: #45c963;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Ubuntu, Cantarell, sans-serif;
-  --font-mono: ui-monospace, Menlo, Consolas, "Ubuntu Mono", "DejaVu Sans Mono", monospace;
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+  --color-rail: var(--rail);
+  --color-rail-on: var(--rail-on);
+  --color-rail-ink: var(--rail-ink);
+  --color-rail-ink-2: var(--rail-ink-2);
+  --color-critical: var(--critical);
+  --color-high: var(--high);
+  --color-medium: var(--medium);
+  --color-low: var(--low);
+  --color-good: var(--good);
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
 }
 
 @layer base {
@@ -32,7 +37,7 @@
   body {
     @apply bg-page text-ink font-sans antialiased;
     font-size: 14px;
-    line-height: 1.5;
+    line-height: 1.55;
     cursor: default;
     user-select: none;
     overflow: hidden;
@@ -42,12 +47,21 @@
   select {
     cursor: default;
   }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--brand);
     outline-offset: 1px;
+    border-radius: 6px;
+  }
+  .bg-rail :focus-visible {
+    outline-color: var(--rail-ink);
   }
   * {
-    scrollbar-color: var(--color-line) transparent;
+    scrollbar-color: var(--line) transparent;
   }
 }
 
@@ -61,26 +75,36 @@
     cursor: text;
   }
   .button {
-    @apply inline-flex h-8 items-center justify-center gap-2 rounded-md border border-line bg-surface px-3 font-medium whitespace-nowrap hover:bg-raised disabled:opacity-50 disabled:hover:bg-surface;
+    @apply inline-flex h-[34px] items-center justify-center gap-2 rounded-lg border border-edge/60 bg-surface px-3.5 font-medium whitespace-nowrap hover:border-brand hover:text-brand disabled:opacity-50;
   }
   .button svg,
   .primary svg {
     @apply size-4 shrink-0;
   }
   .primary {
-    @apply inline-flex h-8 items-center justify-center gap-2 rounded-md bg-accent px-3.5 font-semibold whitespace-nowrap text-on-accent hover:bg-accent-strong disabled:opacity-50;
+    @apply inline-flex h-[34px] items-center justify-center gap-2 rounded-lg bg-brand px-4 font-semibold whitespace-nowrap text-on-brand hover:bg-brand-strong disabled:opacity-50;
+  }
+  .link {
+    @apply font-medium text-brand hover:underline;
+    text-underline-offset: 3px;
   }
   .field {
-    @apply h-8 rounded-md border border-line bg-well px-3 text-ink placeholder:text-faint;
+    @apply h-[34px] rounded-lg border border-edge/70 bg-surface px-3 text-ink placeholder:text-ink-3;
     user-select: text;
     cursor: text;
   }
   .panel {
-    @apply rounded-lg border border-line bg-surface;
+    @apply rounded-xl border border-line bg-surface;
   }
   .code {
-    @apply overflow-x-auto rounded-md bg-well py-2 font-mono text-[12.5px] leading-5;
+    @apply overflow-x-auto rounded-lg border border-line bg-sunken py-2.5 font-mono text-[12.5px] leading-[1.6];
     user-select: text;
+  }
+  /* The part of the window that the guide talks about. */
+  .spot {
+    outline: 3px solid var(--brand);
+    outline-offset: 5px;
+    border-radius: 12px;
   }
 }
 
@@ -95,15 +119,27 @@
 .slide {
   animation: slide 1.4s ease-in-out infinite;
 }
-.arc {
-  transition: stroke-dasharray 0.5s ease-out;
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.rise {
+  animation: rise 0.18s ease-out;
+}
+.grow {
+  transition: width 0.45s ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .slide {
     animation-duration: 6s;
   }
-  .arc {
+  .rise {
+    animation: none;
+  }
+  .grow {
     transition: none;
   }
 }

@@ -1,6 +1,6 @@
-import { Check, ChevronRight, Copy, FileArchive, FolderOpen, TriangleAlert, X } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
-import type { Finding, Job, Progress, Scores, Severity, Target } from '../shared/api.js';
+import { Check, Copy, FileArchive, FolderOpen, TriangleAlert, X } from 'lucide-react';
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import type { Finding, Progress, Scores, Severity, Target } from '../shared/api.js';
 import { SEVERITY_LABEL } from './format.js';
 
 /** Each level has its own shape, so severity never depends on colour alone. */
@@ -19,83 +19,124 @@ export const Mark = ({ severity }: { severity: Severity }): ReactNode => (
 );
 
 export const SeverityTag = ({ severity }: { severity: Severity }): ReactNode => (
-  <span className="inline-flex items-center gap-2 text-dim">
+  <span className="inline-flex items-center gap-2">
     <Mark severity={severity} />
     {SEVERITY_LABEL[severity]}
   </span>
 );
 
-const RADIUS = 72;
-const SWEEP = 0.75 * 2 * Math.PI * RADIUS;
+/** The name of the part that the guide talks about right now. */
+export const GuideSpot = createContext<string | null>(null);
+/** Puts a frame around this part while the guide talks about it. */
+export function Spot({ name, className = '', children }: { name: string; className?: string; children: ReactNode }): ReactNode {
+  const isLit = useContext(GuideSpot) === name;
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (isLit) box.current?.scrollIntoView({ block: 'nearest' });
+  }, [isLit]);
+  return (
+    <div ref={box} className={`${className} ${isLit ? 'spot' : ''}`}>
+      {children}
+    </div>
+  );
+}
+
 export const toneOf = (score: number): string => (score >= 80 ? 'text-good' : score >= 60 ? 'text-medium' : 'text-critical');
 
-export function Gauge({ label, score, grade }: { label: string; score: number; grade: string }): ReactNode {
-  const arc = (length: number, className: string): ReactNode => (
-    <circle className={className} cx="90" cy="90" r={RADIUS} fill="none" stroke="currentColor" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${length.toFixed(1)} 1000`} transform="rotate(135 90 90)" />
-  );
+const BANDS = [
+  ['F', 'flex-[60]'],
+  ['D', 'flex-[10]'],
+  ['C', 'flex-[10]'],
+  ['B', 'flex-[10]'],
+  ['A', 'flex-[10]'],
+] as const;
+
+/** The grade on a ruler from 0 to 100, with the letters where their ranges are. The report draws the same one. */
+function GradeRuler({ label, about, score, grade }: { label: string; about: string; score: number; grade: string }): ReactNode {
   return (
-    <figure className="w-36 text-center">
-      <svg viewBox="0 0 180 160" role="img" aria-label={`${label}: grade ${grade}, ${score} out of 100`} className={`block w-full ${toneOf(score)}`}>
-        {arc(SWEEP, 'opacity-20')}
-        {score > 0 && arc((SWEEP * score) / 100, 'arc')}
-        <text x="90" y="100" textAnchor="middle" className="fill-ink text-[46px] font-bold">
+    <div className={toneOf(score)}>
+      <div className="flex items-end justify-between gap-4">
+        <div className="text-ink">
+          <h3 className="text-[15px] font-semibold">{label}</h3>
+          <p className="text-ink-2">{about}</p>
+        </div>
+        <strong className="text-[38px] leading-none font-bold" aria-hidden="true">
           {grade}
-        </text>
-        <text x="90" y="128" textAnchor="middle" className="fill-dim text-[16px]">
-          {score} of 100
-        </text>
-      </svg>
-      <figcaption className="font-semibold">{label}</figcaption>
-    </figure>
+        </strong>
+      </div>
+      <div className="relative mt-3.5" role="img" aria-label={`${label}: grade ${grade}, ${score} out of 100`}>
+        <svg className="block h-2 w-full rounded" aria-hidden="true">
+          <rect width="100%" height="8" className="fill-line" />
+          <rect width={`${score}%`} height="8" rx="4" fill="currentColor" className="grow" />
+        </svg>
+        <svg className="absolute -top-[5px] left-0 h-[18px] w-full overflow-visible" aria-hidden="true">
+          <rect x={`${score}%`} width="4" height="18" rx="2" transform="translate(-2 0)" className="fill-ink stroke-surface [paint-order:stroke]" strokeWidth="4" />
+        </svg>
+        <div className="mt-2 flex text-xs text-ink-3" aria-hidden="true">
+          {BANDS.map(([letter, size]) => (
+            <span key={letter} className={`${size} border-l border-line pl-1.5 leading-tight ${grade.startsWith(letter) ? 'font-bold text-ink' : ''}`}>
+              {letter}
+            </span>
+          ))}
+        </div>
+      </div>
+      <p className="mt-1 text-xs text-ink-2 tabular-nums">{score} of 100</p>
+    </div>
   );
 }
 
 export const Grades = ({ scores }: { scores: Scores }): ReactNode => (
-  <div className="flex gap-6">
-    <Gauge label="Security hygiene" {...scores.security} />
-    <Gauge label="Quantum readiness" {...scores.quantum} />
+  <div className="grid gap-7">
+    <GradeRuler label="Security hygiene" about="What an attacker can use today" {...scores.security} />
+    <GradeRuler label="Quantum readiness" about="How well your cryptography will age" {...scores.quantum} />
   </div>
 );
 
 const START = 2026;
 const END = 2039;
 const PHASES = [
-  { until: 2031, label: 'Allowed', detail: 'until the end of 2030', className: 'bg-[#93a5c2]' },
-  { until: 2036, label: 'Deprecated', detail: '2031 to 2035', className: 'bg-medium' },
-  { until: END, label: 'Disallowed', detail: 'from 2036', className: 'bg-critical' },
+  { label: 'Allowed', detail: 'until the end of 2030', size: 'flex-[5]', bar: 'bg-line' },
+  { label: 'Deprecated', detail: '2031 to 2035', size: 'flex-[5]', bar: 'bg-medium' },
+  { label: 'Disallowed', detail: 'from 2036', size: 'flex-[3]', bar: 'bg-critical' },
 ];
 
 /** Where today stands on the schedule of NIST IR 8547. */
-export function DeadlineBar({ count, now = new Date() }: { count: number; now?: Date }): ReactNode {
+export function Schedule({ count, now = new Date() }: { count: number; now?: Date }): ReactNode {
   const today = Math.min(1, Math.max(0, (now.getFullYear() + now.getMonth() / 12 - START) / (END - START)));
   return (
-    <section aria-label="NIST deadlines" className="min-w-0 flex-1">
-      <h2 className="text-base font-semibold">{count === 0 ? 'No quantum-vulnerable algorithms found' : `${count} ${count === 1 ? 'algorithm has' : 'algorithms have'} an end date`}</h2>
-      <p className="mt-1 max-w-[62ch] text-dim">
-        NIST retires RSA, elliptic-curve and Diffie-Hellman cryptography on this schedule, at every key size.{' '}
-        {count > 0 && 'Move key exchange first, because traffic recorded today can be decrypted later. '}
-        <button type="button" className="text-accent hover:underline" onClick={() => void window.qrypsol.openLink('nist')}>
+    <div>
+      <h3 className="text-[15px] font-semibold">{count === 0 ? 'No quantum-vulnerable algorithms found' : `${count} ${count === 1 ? 'algorithm has' : 'algorithms have'} an end date`}</h3>
+      <p className="mt-1 max-w-[62ch] text-ink-2">
+        NIST retires RSA, elliptic curves and Diffie-Hellman on this schedule, at every key size.{' '}
+        {count > 0 && 'Replace key exchange first, because traffic recorded today can be opened later. '}
+        <button type="button" className="link" onClick={() => void window.qrypsol.openLink('nist')}>
           Read NIST IR 8547
         </button>
       </p>
-      <div className="relative mt-3 pt-5.5">
-        <div className="absolute top-0 h-5 border-l-2 border-ink pl-2 text-xs leading-4 font-medium" style={{ left: `${(today * 100).toFixed(1)}%` }}>
-          Today
-        </div>
-        <div className="flex gap-0.5 overflow-hidden rounded-md">
-          {PHASES.map(({ until, label, detail, className }, index) => (
-            <div key={label} className={`min-w-0 px-3 py-1.5 text-on-accent ${className}`} style={{ flex: until - (PHASES[index - 1]?.until ?? START) }}>
-              <div className="truncate font-semibold">{label}</div>
-              <div className="truncate text-xs">{detail}</div>
+      <div className="relative mt-11">
+        <svg className="absolute -top-[5px] left-0 h-[18px] w-full overflow-visible" aria-hidden="true">
+          <svg x={`${(today * 100).toFixed(1)}%`} className="overflow-visible">
+            <rect x="-2" width="4" height="18" rx="2" className="fill-ink stroke-surface [paint-order:stroke]" strokeWidth="4" />
+            <text x="-2" y="-8" className="fill-ink text-xs font-semibold">
+              Today
+            </text>
+          </svg>
+        </svg>
+        <div className="flex gap-[3px]">
+          {PHASES.map(({ label, detail, size, bar }) => (
+            <div key={label} className={`min-w-0 ${size}`}>
+              <div className={`h-2 rounded ${bar}`} />
+              <div className="mt-2.5 font-semibold whitespace-nowrap">{label}</div>
+              <div className="text-xs text-ink-2">{detail}</div>
             </div>
           ))}
         </div>
       </div>
-    </section>
+    </div>
   );
 }
 
-/** Says for a moment that something was copied or saved. */
+/** Says for a moment that something was copied. */
 export function ActionButton({ onAction, children, done = 'Copied', className = 'button', icon }: { onAction: () => Promise<boolean>; children: string; done?: string; className?: string; icon?: ReactNode }): ReactNode {
   const [state, setState] = useState<'ready' | 'done' | 'failed'>('ready');
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -120,36 +161,13 @@ export function Snippet({ finding: { snippet } }: { finding: Finding }): ReactNo
         const number = snippet.startLine + index;
         const isHit = number === snippet.highlight;
         return (
-          <div key={number} className={`flex min-w-max pr-4 ${isHit ? 'bg-critical/15 shadow-[inset_3px_0_var(--color-critical)]' : ''}`}>
-            <span className={`w-12 shrink-0 pr-4 text-right select-none ${isHit ? 'text-ink' : 'text-faint'}`}>{number}</span>
+          <div key={number} className={`flex min-w-max pr-4 ${isHit ? 'bg-brand-soft shadow-[inset_3px_0_var(--brand)]' : ''}`}>
+            <span className={`w-12 shrink-0 pr-4 text-right select-none ${isHit ? 'text-ink' : 'text-ink-3'}`}>{number}</span>
             <span className="whitespace-pre">{text || ' '}</span>
           </div>
         );
       })}
     </pre>
-  );
-}
-
-/** The reason, the target, the steps and the prompt of one finding. */
-export function Advice({ job, finding }: { job: Job; finding: Finding }): ReactNode {
-  return (
-    <div className="space-y-3">
-      <Snippet finding={finding} />
-      <p className="text max-w-[80ch] text-dim">{finding.why}</p>
-      {finding.replacement && (
-        <p className="text max-w-[80ch]">
-          <span className="font-semibold">Move to: </span>
-          {finding.replacement}
-        </p>
-      )}
-      <ol className="text max-w-[80ch] list-decimal space-y-1 pl-5 text-dim">
-        {finding.fix.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-      </ol>
-      {finding.example && <pre className="code px-4">{finding.example}</pre>}
-      <ActionButton onAction={() => window.qrypsol.copyPrompt(job, finding.id)}>Copy Claude/Cursor fix prompt</ActionButton>
-    </div>
   );
 }
 
@@ -172,36 +190,12 @@ export function Paged<T>({ items, render, reset }: { items: readonly T[]; render
   );
 }
 
-export function FindingRow({ job, finding, showFile = true }: { job: Job; finding: Finding; showFile?: boolean }): ReactNode {
-  const [isOpen, setOpen] = useState(false);
-  return (
-    <div className="border-b border-line last:border-b-0">
-      <button type="button" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)} className="grid w-full grid-cols-[16px_88px_minmax(0,1fr)_minmax(0,auto)] items-center gap-3 px-3 py-2 text-left hover:bg-raised">
-        <ChevronRight className={`size-4 text-faint transition-transform ${isOpen ? 'rotate-90' : ''}`} aria-hidden="true" />
-        <SeverityTag severity={finding.severity} />
-        <span className="truncate">
-          <span className="font-medium">{finding.title}</span>
-          {finding.subject && <span className="ml-2 font-mono text-xs text-dim">{finding.subject}</span>}
-        </span>
-        <span className="truncate font-mono text-xs text-dim" title={`${finding.file}:${finding.line}`}>
-          {showFile ? `${finding.file}:${finding.line}` : `line ${finding.line}`}
-        </span>
-      </button>
-      {isOpen && (
-        <div className="px-3 pt-1 pb-4 pl-[43px]">
-          <Advice job={job} finding={finding} />
-        </div>
-      )}
-    </div>
-  );
-}
-
 export const Notes = ({ notes }: { notes: readonly string[] }): ReactNode =>
   notes.length > 0 && (
-    <ul className="text space-y-1 text-dim">
+    <ul className="text max-w-[90ch] space-y-1 text-ink-2">
       {notes.map((note) => (
         <li key={note} className="flex gap-2">
-          <TriangleAlert className="mt-0.5 size-4 shrink-0 text-medium" aria-hidden="true" />
+          <TriangleAlert className="mt-[3px] size-4 shrink-0 text-medium" aria-hidden="true" />
           {note}
         </li>
       ))}
@@ -209,20 +203,20 @@ export const Notes = ({ notes }: { notes: readonly string[] }): ReactNode =>
   );
 
 export const Failure = ({ message }: { message: string }): ReactNode => (
-  <p role="alert" className="text flex max-w-[80ch] gap-2 rounded-lg border border-critical/50 bg-critical/10 px-4 py-3">
-    <TriangleAlert className="mt-0.5 size-4 shrink-0 text-critical" aria-hidden="true" />
+  <p role="alert" className="text flex max-w-[80ch] gap-2.5 rounded-lg border border-critical/50 bg-critical/8 px-4 py-3">
+    <TriangleAlert className="mt-[3px] size-4 shrink-0 text-critical" aria-hidden="true" />
     {message}
   </p>
 );
 
 export function Running({ label, progress, onCancel }: { label: string; progress: Progress | undefined; onCancel: () => void }): ReactNode {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-4 text-center" role="status">
+    <div className="drag flex h-full flex-col items-center justify-center gap-4 text-center" role="status">
       <h2 className="text-lg font-semibold">{label}</h2>
-      <div className="h-1.5 w-80 overflow-hidden rounded-full bg-raised">
-        <div className="slide h-full w-1/4 rounded-full bg-accent" />
+      <div className="h-2 w-80 overflow-hidden rounded bg-line">
+        <div className="slide h-full w-1/4 rounded bg-brand" />
       </div>
-      <p className="h-10 max-w-[60ch] text-dim">
+      <p className="h-10 max-w-[60ch] text-ink-2">
         {progress ? (
           <>
             {progress.files.toLocaleString('en')} {progress.files === 1 ? 'file' : 'files'} read
@@ -232,7 +226,7 @@ export function Running({ label, progress, onCancel }: { label: string; progress
           'Starting'
         )}
       </p>
-      <button type="button" className="button" onClick={onCancel}>
+      <button type="button" className="button [-webkit-app-region:no-drag]" onClick={onCancel}>
         <X aria-hidden="true" />
         Cancel
       </button>
@@ -242,10 +236,10 @@ export function Running({ label, progress, onCancel }: { label: string; progress
 
 /** Title and actions of a view. Moves the window on macOS. */
 export const Header = ({ title, detail, children }: { title: string; detail?: ReactNode; children?: ReactNode }): ReactNode => (
-  <header className="drag flex h-18 shrink-0 items-center gap-4 border-b border-line px-6">
+  <header className="drag flex min-h-[76px] shrink-0 items-center gap-4 border-b border-line bg-surface px-7 py-3">
     <div className="min-w-0 flex-1">
-      <h1 className="truncate text-lg leading-6 font-semibold">{title}</h1>
-      {detail && <p className="truncate text-dim">{detail}</p>}
+      <h1 className="truncate text-[19px] leading-7 font-bold tracking-[-0.012em]">{title}</h1>
+      {detail && <p className="truncate text-ink-2">{detail}</p>}
     </div>
     <div className="flex shrink-0 gap-2 [-webkit-app-region:no-drag]">{children}</div>
   </header>
@@ -260,12 +254,23 @@ export function PickButtons({ onPick, primary = true }: { onPick: (target: Targe
     <>
       <button type="button" className={primary ? 'primary' : 'button'} onClick={() => void pick(() => window.qrypsol.chooseFolder())()}>
         <FolderOpen aria-hidden="true" />
-        Select folder
+        Open folder
       </button>
       <button type="button" className="button" onClick={() => void pick(() => window.qrypsol.chooseZip())()}>
         <FileArchive aria-hidden="true" />
-        Select zip
+        Open zip
       </button>
     </>
   );
 }
+
+/** For views that have nothing to show yet: what will be here, and how to get it. */
+export const Empty = ({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }): ReactNode => (
+  <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 p-8 text-center">
+    <div>
+      <h2 className="text-lg font-semibold">{title}</h2>
+      <p className="mx-auto mt-1.5 max-w-[56ch] text-ink-2">{children}</p>
+    </div>
+    {actions && <div className="flex gap-2">{actions}</div>}
+  </div>
+);

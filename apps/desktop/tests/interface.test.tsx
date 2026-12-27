@@ -3,8 +3,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/renderer/App.js';
+import { Logo } from '../src/renderer/Logo.js';
+import { LOGO_PATHS } from '../../../src/ui/theme.js';
 import { groupBy, matches, NO_FILTER, seconds, since, when } from '../src/renderer/format.js';
-import type { Finding, HardenView, HistoryEntry, Outcome, Progress, QrypsolApi, ScanView, Target, WatchState } from '../src/shared/api.js';
+import type { Command, Finding, HardenView, HistoryEntry, Outcome, Progress, QrypsolApi, ScanView, Target, WatchState } from '../src/shared/api.js';
 
 const PROJECT: Target = { path: '/work/shop', name: 'shop', kind: 'folder' };
 const finding = (id: string, extra: Partial<Finding> = {}): Finding =>
@@ -41,6 +43,7 @@ let api: { [Name in keyof QrypsolApi]: ReturnType<typeof vi.fn> };
 let listeners: ((value: Progress) => void)[];
 const progress = (value: Progress): void => listeners.forEach((listener) => listener(value));
 let watch: (value: WatchState) => void;
+let command: (value: Command) => void;
 
 beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -50,6 +53,11 @@ beforeEach(async () => {
     chooseFolder: later(PROJECT),
     chooseZip: later(null),
     useDropped: later({ status: 'failed', message: 'Drop a folder or a .zip archive.' }),
+    openSample: later({ status: 'done', value: { ...PROJECT, name: 'example-bookshop', isSample: true } }),
+    getSettings: later({ theme: 'system', guideDone: true, version: '4.0.0' }),
+    setTheme: later({ theme: 'dark', guideDone: true, version: '4.0.0' }),
+    setGuideDone: later({ theme: 'system', guideDone: true, version: '4.0.0' }),
+    onCommand: vi.fn((listener) => ((command = listener), () => undefined)),
     scan: later({ status: 'done', value: RESULT }),
     harden: later({ status: 'done', value: { target: PROJECT, durationMs: 1, formats: { Dockerfile: 1 }, findings: [finding('a'), finding('b')], notes: [] } satisfies HardenView }),
     auditDependencies: later({ status: 'done', value: { target: PROJECT, durationMs: 1, manifests: [], findings: [], libraries: [], advisoriesDate: '2026-12-27', notes: [] } }),
@@ -94,79 +102,64 @@ function pending<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   return { promise: new Promise<T>((done) => (resolve = done)), resolve };
 }
 
+/** The names in the side bar come with a number. */
+const open = (name: string): Promise<void> => click(new RegExp(`^${name}`));
+
 describe('scan', () => {
-  it('shows progress, then the result', async () => {
+  it('shows progress, then the overview, and starts the other checks', async () => {
     const scan = pending<Outcome<ScanView>>();
     api.scan.mockReturnValueOnce(scan.promise);
     await start();
-    await click('Select folder');
+    await click('Open folder');
     expect(api.scan).toHaveBeenCalledWith('/work/shop');
     await act(async () => progress({ job: 'harden', files: 99, file: 'other.js' }));
     await act(async () => progress({ job: 'scan', files: 2, file: 'src/a.js' }));
     expect(text()).toContain('2 files readsrc/a.js');
+    expect(api.harden).not.toHaveBeenCalled();
     await act(async () => scan.resolve({ status: 'done', value: RESULT }));
     expect(document.querySelector('[aria-label="Security hygiene: grade A, 90 out of 100"]')).not.toBeNull();
-    expect(text()).toContain('3 files in under 0.01 s');
-    expect(text()).toContain('1 algorithm has an end date');
-    expect(text()).toContain('1 file is larger than 1 MB');
+    for (const part of ['3 files in under 0.01 s', '1 algorithm has an end date', '1 file is larger than 1 MB', '1 problem can be used against you today']) expect(text()).toContain(part);
+    expect(api.harden).toHaveBeenCalledWith('/work/shop');
+    expect(api.auditDependencies).toHaveBeenCalledWith('/work/shop');
   });
 
-  it('goes back to the start when it is cancelled', async () => {
+  it('goes back to the start when it is cancelled or fails', async () => {
     const scan = pending<Outcome<ScanView>>();
     api.scan.mockReturnValueOnce(scan.promise);
     await start();
-    await click('Select folder');
+    await click('Open folder');
     await click('Cancel');
     expect(api.cancel).toHaveBeenCalledWith('scan');
     await act(async () => scan.resolve({ status: 'cancelled' }));
-    expect(text()).toContain('Drop a project folder or a .zip here');
-  });
-
-  it('says why it failed, and does nothing when no folder is chosen', async () => {
-    await start();
-    await click('Select zip');
-    expect(api.scan).not.toHaveBeenCalled();
+    expect(text()).toContain('Drop a project folder here');
     api.scan.mockResolvedValueOnce({ status: 'failed', message: 'shop.zip is not a valid archive.' });
-    await click('Select folder');
+    await click('Open folder');
     expect(document.querySelector('[role="alert"]')?.textContent).toBe('shop.zip is not a valid archive.');
-    api.scan.mockRejectedValueOnce(new Error('Lost'));
-    await click('Select folder');
-    expect(document.querySelector('[role="alert"]')?.textContent).toBe('Lost');
   });
 
-  it('filters, opens a finding and copies its prompt', async () => {
+  it('leads from the overview to the finding, explains it and copies its prompt', async () => {
     await start();
-    await click('Select folder');
-    expect(document.querySelectorAll('[aria-expanded]')).toHaveLength(3);
-    await click(/^Critical 1$/);
-    expect(document.querySelectorAll('[aria-expanded]')).toHaveLength(1);
-    expect(text()).toContain('1 of 3');
-    await click(/^CriticalStripe live key/);
+    await click('Open folder');
+    await click(/^Show how to fix it: /);
     expect(document.querySelector('[aria-label="Code around line 2"]')?.textContent).toBe('1one2two');
-    await click('Copy Claude/Cursor fix prompt');
+    for (const part of ['In plain words', 'What can happen', 'How to fix it', 'Before', 'After']) expect(text()).toContain(part);
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(3);
+    await click('Critical 1');
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(1);
+    expect(text()).toContain('1 of 3');
+    await click('Copy fix prompt');
     expect(api.copyPrompt).toHaveBeenCalledWith('scan', 'b');
     expect(button('Copied')).toBeTruthy();
-    api.copyPlan.mockResolvedValueOnce(false);
-    await click('Copy Claude fix prompt');
-    expect(button(/^Did not work/)).toBeTruthy();
   });
 
   it('says where a report went, or why not', async () => {
     await start();
-    await click('Select folder');
-    await click('SARIF');
-    expect(api.exportReport).toHaveBeenCalledWith('sarif');
+    await click('Open folder');
+    await click(/^SARIF/);
     expect(text()).toContain('Saved /work/shop/qrypsol.sarif');
     api.exportReport.mockResolvedValueOnce({ status: 'failed', message: 'a.json could not be saved: EACCES' });
-    await click('CBOM');
+    await click(/^CBOM/);
     expect(text()).toContain('a.json could not be saved: EACCES');
-  });
-
-  it('writes several uses of an algorithm as one phrase', async () => {
-    await start();
-    await click('Select folder');
-    await click(/^Cryptography/);
-    expect(text()).toContain('Signatures, key generation');
   });
 
   it('refuses other files that are dropped', async () => {
@@ -179,25 +172,69 @@ describe('scan', () => {
   });
 });
 
-describe('the other views', () => {
-  it('offer the project that is open, and keep their ticks', async () => {
+describe('the first start', () => {
+  beforeEach(() => api.getSettings.mockResolvedValue({ theme: 'system', guideDone: false, version: '4.0.0' }));
+
+  it('leads through the example, and does not come back', async () => {
     await start();
-    await click('Select folder');
-    await click('Infrastructure');
-    await click('Check shop');
+    expect(text()).toContain('Welcome to QrypSol');
+    await click('Show me with an example');
+    expect(api.openSample).toHaveBeenCalledOnce();
+    for (let step = 1; step <= 7; step++) {
+      expect(text()).toContain(`Step ${step} of 7`);
+      expect(document.querySelectorAll('.spot'), String(step)).toHaveLength(1);
+      await click(step === 7 ? 'Finish' : 'Next');
+    }
+    expect(api.setGuideDone).toHaveBeenCalledWith(true);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('can be skipped, and the colours can be chosen', async () => {
+    api.setTheme.mockResolvedValue({ theme: 'dark', guideDone: false, version: '4.0.0' });
+    await start();
+    await act(async () => [...document.querySelectorAll<HTMLButtonElement>('[role="radio"]')].at(-1)?.click());
+    expect(api.setTheme).toHaveBeenCalledWith('dark');
+    await click('Skip the introduction');
+    expect(text()).toContain('Drop a project folder here');
+  });
+});
+
+describe('the other views', () => {
+  it('show their results and keep the ticks', async () => {
+    await start();
+    await click('Open folder');
+    await open('Cryptography');
+    expect(text()).toContain('Signatures, key generation');
+    await open('Infrastructure');
     await act(async () => document.querySelector<HTMLInputElement>('input[type="checkbox"]')?.click());
-    expect(text()).toContain('1 of 2 fixes ticked off');
-    await click('Dependencies');
-    await click('Check shop');
+    await open('Packages');
     expect(text()).toContain('No package.json, requirements.txt');
-    await click('Infrastructure');
+    await open('Infrastructure');
     expect(text()).toContain('1 of 2 fixes ticked off');
   });
 
-  it('explain a failed probe', async () => {
+  it('say what to do without a project', async () => {
     await start();
-    await click('Live server');
+    await open('Findings');
+    expect(text()).toContain('No project open');
+    await open('Server check');
     expect(button('Check server').disabled).toBe(true);
+    await open('Learn');
+    expect(text()).toContain('Where to start with a long list');
+  });
+
+  it('follow the menu of the app', async () => {
+    await start();
+    await act(async () => command('settings'));
+    expect(text()).toContain('QrypSol 4.0.0');
+    await act(async () => command('open-folder'));
+    expect(api.scan).toHaveBeenCalledWith('/work/shop');
+  });
+
+  it('draw the same logo as the report and the website', async () => {
+    await act(async () => root.render(<Logo className="" />));
+    const numbers = (html: string): string[] => (html.match(/(?:cx|cy|r|d|stroke-width)="[^"]+"/g) ?? []).sort();
+    expect(numbers(document.querySelector('svg')?.innerHTML ?? '')).toEqual(numbers(LOGO_PATHS));
   });
 });
 
@@ -205,7 +242,7 @@ describe('history and watch', () => {
   it('asks before it deletes everything', async () => {
     api.listHistory.mockResolvedValue([entry('2', 90), entry('1', 75)]);
     await start();
-    await click('History and watch');
+    await open('History');
     expect(text()).toContain('+15');
     await click('Clear history');
     await click('Keep them');
@@ -219,14 +256,14 @@ describe('history and watch', () => {
   it('follows the watch', async () => {
     api.listHistory.mockResolvedValue([entry('1', 75)]);
     await start();
-    await click('History and watch');
+    await open('Watch folder');
     await click('Watch shop');
     expect(api.startWatch).toHaveBeenCalledWith('/work/shop');
     await act(async () => watch({ status: 'on', target: PROJECT, since: new Date().toISOString(), checked: 2, alerts: [{ id: '1', at: new Date().toISOString(), file: 'a.js', line: 4, title: 'MD5 hash', severity: 'HIGH' }] } as WatchState));
     expect(text()).toMatch(/2 saved files checked since today, \d\d:\d\d/);
     expect(text()).toContain('a.js:4');
-    expect(text()).toContain('Watching shop, 1 new');
-    await click('Watch folder');
+    expect(text()).toContain('1 new');
+    await act(async () => document.querySelector<HTMLButtonElement>('[role="switch"]')?.click());
     expect(api.stopWatch).toHaveBeenCalledOnce();
   });
 });

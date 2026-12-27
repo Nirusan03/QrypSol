@@ -20,8 +20,8 @@ export function ProbeView({ job }: { job: JobControl<Result> }): ReactNode {
   };
   return (
     <div className="flex h-full flex-col">
-      <Header title="Live server" />
-      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-6">
+      <Header title="Server check" detail="Reads the TLS setup, the certificate and the security headers of a live website" />
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-7">
         <form className="flex max-w-3xl gap-2" onSubmit={submit}>
           <label className="flex-1">
             <span className="sr-only">Address</span>
@@ -38,7 +38,12 @@ export function ProbeView({ job }: { job: JobControl<Result> }): ReactNode {
             </button>
           )}
         </form>
-        {state.status === 'idle' && <p className="max-w-[66ch] text-dim">Connects to the server once and reads its TLS version, key exchange, cipher suite, certificate and security headers. This is the only part of the app that uses the network.</p>}
+        {state.status === 'idle' && (
+          <div className="max-w-[66ch] space-y-3 text-ink-2">
+            <p>QrypSol connects to the address once and looks at what the server offers: the TLS version, the key exchange, the cipher, the certificate and four security headers.</p>
+            <p>This is the only part of the app that uses the network. Check servers that belong to you, or that you may test.</p>
+          </div>
+        )}
         {state.status === 'running' && <p role="status">Connecting to {state.label}</p>}
         {state.status === 'failed' && <Failure message={state.message} />}
         {state.status === 'done' && <Checks result={state.value} onProbe={start} />}
@@ -53,14 +58,14 @@ function Checks({ result: { url, status, redirect, checks }, onProbe }: { result
     <>
       <div>
         <h2 className="text text-base font-semibold">{url}</h2>
-        <p className="text-dim">
+        <p className="text-ink-2">
           HTTP {status}. {open === 0 ? 'No problems found.' : `${plural(open, 'item needs', 'items need')} attention.`}
         </p>
         {redirect && (
           <p className="mt-2">
             This address redirects to <span className="text">{redirect}</span>.{' '}
             {redirect.startsWith('https:') && (
-              <button type="button" className="text-accent hover:underline" onClick={() => onProbe(redirect)}>
+              <button type="button" className="link" onClick={() => onProbe(redirect)}>
                 Check that one
               </button>
             )}
@@ -75,18 +80,18 @@ function Checks({ result: { url, status, redirect, checks }, onProbe }: { result
 
 const CheckList = ({ title, checks }: { title: string; checks: readonly ProbeCheck[] }): ReactNode => (
   <section aria-label={title}>
-    <h2 className="mb-2 font-semibold">{title}</h2>
+    <h2 className="mb-2 text-[15px] font-semibold">{title}</h2>
     <dl className="panel divide-y divide-line">
       {checks.map(({ name, value, result, advice }) => (
-        <div key={name} className="grid grid-cols-[100px_220px_minmax(0,1fr)] gap-4 px-4 py-2.5">
+        <div key={name} className="grid grid-cols-[100px_220px_minmax(0,1fr)] gap-4 px-5 py-3">
           <span>
             {result === 'ok' ? (
-              <span className="inline-flex items-center gap-2 text-dim">
+              <span className="inline-flex items-center gap-2 text-ink-2">
                 <CircleCheck className="size-4 text-good" aria-hidden="true" />
                 Good
               </span>
             ) : result === 'unknown' ? (
-              <span className="inline-flex items-center gap-2 text-dim">
+              <span className="inline-flex items-center gap-2 text-ink-2">
                 <CircleHelp className="size-4" aria-hidden="true" />
                 Unknown
               </span>
@@ -97,7 +102,7 @@ const CheckList = ({ title, checks }: { title: string; checks: readonly ProbeChe
           <dt className="font-medium">{name}</dt>
           <dd className="text min-w-0">
             <span className="line-clamp-3 [overflow-wrap:anywhere]">{value}</span>
-            {advice && <span className="block text-dim">{advice}</span>}
+            {advice && <span className="block text-ink-2">{advice}</span>}
           </dd>
         </div>
       ))}

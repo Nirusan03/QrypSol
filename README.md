@@ -506,9 +506,26 @@ Then ask your agent something like "Scan this project with QrypSol and fix the c
 
 ## Desktop app (Windows, macOS, Ubuntu)
 
-QrypSol Desktop has the same engine in a window. Drop a folder or a `.zip` file on it to see grades, findings, the NIST deadlines and the CBOM, and save every report from there. It also checks infrastructure files, dependencies and live servers.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-dark.webp">
+  <img src="docs/img/app-light.webp" width="1280" alt="The desktop app shows the grades of a project, what to fix first and the NIST schedule">
+</picture>
 
-It keeps a history, so you can see how the grades of a project change. The history holds paths, dates, grades and counts, and never code or findings. **Watch folder** checks each file when you save it, and sends a notification when it adds a critical secret or weak cryptography.
+QrypSol Desktop has the same engine in a window. Drop a folder or a `.zip` file on it. The app then runs all checks of the project, says what to do first, and explains every finding in plain words next to your code.
+
+The first start offers a short guide. It scans a small example project that comes with the app, so you can look around before you open your own code. You can skip it, and start it again from the side bar.
+
+| Page | What it is for |
+| --- | --- |
+| Overview | Both grades, the most urgent subjects and the NIST schedule. **Export** saves the report, the fix plan, the CBOM and SARIF |
+| Findings | Every problem with its code, the explanation, the steps and a fix prompt |
+| Cryptography, Infrastructure, Packages | The list of algorithms, the problems in deployment files, and the state of your crypto packages |
+| Server check | The TLS setup of a live website |
+| Watch folder | Checks each file when you save it, and sends a notification when it adds a critical secret or weak cryptography |
+| History | How the grades of a project change. It holds paths, dates, grades and counts, and never code or findings |
+| Learn | All explanations, with a search |
+
+The app follows the light or dark colours of your system. You can also choose in the settings.
 
 ### Download
 
@@ -547,6 +564,7 @@ cd apps/desktop && npm install && npm start
 | `npm test` | Runs the tests of the app |
 | `npm run pack` | Builds the app without an installer, into `release` |
 | `npm run dist` | Builds the installers for your system |
+| `npm run icons` | Draws all icons from `build/icon.svg` |
 | `npm run smoke` | Starts the real app and uses every view. Add `-- --packaged` to test the result of `pack` |
 
 Pushing a tag such as `v4.0.0` runs [a workflow](.github/workflows/release-desktop.yml) that builds and tests the app on Windows, macOS and Ubuntu, and attaches the installers to a GitHub release.

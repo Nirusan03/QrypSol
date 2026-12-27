@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { startTlsServer } from '../../../tests/tls-server.js';
 import { createHandlers, type Handlers, type Host } from '../src/main/handlers.js';
 import { HistoryStore } from '../src/main/history.js';
+import { SettingsStore } from '../src/main/settings.js';
 import { FolderWatch } from '../src/main/watcher.js';
 import { CHANNELS, type DepsView, type HardenView, type HistoryEntry, type Outcome, type ProbeView, type Progress, type ScanView, type Target } from '../src/shared/api.js';
 import { KEY, MD5, TempDir } from './helpers.js';
@@ -12,7 +13,7 @@ let dir: TempDir;
 let data: TempDir;
 let handlers: Handlers;
 let watch: FolderWatch;
-let host: Host & { folder: string | null; zip: string | null; save: string | null; clipboard: string; asked: string[]; opened: string[]; progress: Progress[] };
+let host: Host & { folder: string | null; zip: string | null; save: string | null; clipboard: string; asked: string[]; opened: string[]; progress: Progress[]; themes: string[] };
 
 beforeEach(() => {
   dir = new TempDir();
@@ -25,6 +26,10 @@ beforeEach(() => {
     asked: [],
     opened: [],
     progress: [],
+    themes: [],
+    version: '4.0.0',
+    samples: data.path,
+    useTheme: (theme) => void host.themes.push(theme),
     pickFolder: async () => host.folder,
     pickZip: async () => host.zip,
     pickSavePath: async (suggested) => {
@@ -36,7 +41,7 @@ beforeEach(() => {
     onProgress: (progress) => void host.progress.push(progress),
   };
   watch = new FolderWatch({ onState: () => undefined, onAlerts: () => undefined });
-  handlers = createHandlers({ host, watch, history: new HistoryStore(data.file('history.json')) });
+  handlers = createHandlers({ host, watch, history: new HistoryStore(data.file('history.json')), settings: new SettingsStore(data.file('settings.json')) });
 });
 afterEach(() => {
   watch.stop();
@@ -66,7 +71,7 @@ describe('handlers', () => {
     expect((await call<Outcome<ScanView>>('scan', dir.path)).status).toBe('done');
     await expect(call('scan', path.dirname(dir.path))).rejects.toThrow('not opened by the user');
     // After a restart, the history names paths that the user has opened before.
-    const later = createHandlers({ host, watch, history: new HistoryStore(data.file('history.json')) });
+    const later = createHandlers({ host, watch, history: new HistoryStore(data.file('history.json')), settings: new SettingsStore(data.file('settings.json')) });
     const [entry] = (await later.listHistory()) as HistoryEntry[];
     expect(await later.scan(entry?.target.path)).toMatchObject({ status: 'done' });
   });
@@ -80,6 +85,8 @@ describe('handlers', () => {
     ['copyPlan', ['generic']],
     ['copyPrompt', ['scan', 7]],
     ['exportReport', ['exe']],
+    ['setTheme', ['pink']],
+    ['setGuideDone', ['yes']],
     ['openLink', ['https://evil.example']],
     ['openLink', ['toString']],
     ['removeHistory', [null]],
@@ -230,6 +237,25 @@ describe('the other checks', () => {
   it('opens only known links', async () => {
     await call('openLink', 'nist');
     expect(host.opened).toEqual(['https://csrc.nist.gov/pubs/ir/8547/final']);
+  });
+});
+
+describe('guide and settings', () => {
+  it('remember the colours and the finished guide, also after a restart', async () => {
+    expect(await call('getSettings')).toEqual({ theme: 'system', guideDone: false, version: '4.0.0' });
+    await call('setTheme', 'dark');
+    expect(host.themes).toEqual(['dark']);
+    expect(await call('setGuideDone', true)).toEqual({ theme: 'dark', guideDone: true, version: '4.0.0' });
+    expect(await new SettingsStore(data.file('settings.json')).get()).toEqual({ theme: 'dark', guideDone: true });
+  });
+
+  it('scan an example with each kind of problem, and keep it out of the history', async () => {
+    const target = value(await call<Outcome<Target>>('openSample'));
+    expect(target).toMatchObject({ kind: 'folder', isSample: true });
+    const view = value(await call<Outcome<ScanView>>('scan', target.path));
+    expect(new Set(view.findings.map(({ severity }) => severity))).toEqual(new Set(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']));
+    expect(value(await call<Outcome<HardenView>>('harden', target.path)).findings.length).toBeGreaterThan(1);
+    expect(await call('listHistory')).toEqual([]);
   });
 });
 

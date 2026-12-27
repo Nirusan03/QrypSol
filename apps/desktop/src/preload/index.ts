@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent, webUtils } from 'electron';
-import { type Channel, channelName, PROGRESS, type Progress, type QrypsolApi, WATCH, type WatchState } from '../shared/api.js';
+import { type Channel, channelName, COMMAND, type Command, PROGRESS, type Progress, type QrypsolApi, WATCH, type WatchState } from '../shared/api.js';
 
 const call = <T>(channel: Channel, ...args: unknown[]): Promise<T> => ipcRenderer.invoke(channelName(channel), ...args) as Promise<T>;
 
@@ -19,6 +19,7 @@ const api: QrypsolApi = {
     const path = webUtils.getPathForFile(file);
     return path ? call('useDropped', path) : { status: 'failed', message: 'Drop a folder or a .zip archive from your computer.' };
   },
+  openSample: () => call('openSample'),
   scan: (path) => call('scan', path),
   harden: (path) => call('harden', path),
   auditDependencies: (path) => call('auditDependencies', path),
@@ -33,7 +34,11 @@ const api: QrypsolApi = {
   startWatch: (path) => call('startWatch', path),
   stopWatch: () => call('stopWatch'),
   getWatch: () => call('getWatch'),
+  getSettings: () => call('getSettings'),
+  setTheme: (theme) => call('setTheme', theme),
+  setGuideDone: (isDone) => call('setGuideDone', isDone),
   openLink: (name) => call('openLink', name),
+  onCommand: (listener) => listen<Command>(COMMAND, listener),
   onProgress: (listener) => listen<Progress>(PROGRESS, listener),
   onWatch: (listener) => listen<WatchState>(WATCH, listener),
 };

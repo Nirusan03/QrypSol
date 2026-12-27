@@ -47,15 +47,15 @@ function icns(types) {
 }
 
 // The menu bar of macOS wants one color with transparency, and picks light or dark itself.
-const path = /<path[^>]* d="([^"]+)"/.exec(svg)[1];
-const tray = (color) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.5 -0.5 8 8"><path fill="${color}" d="${path}"/></svg>`;
+const drawing = /<g [^>]*>([^]*)<\/g>/.exec(svg)[1];
+const tray = (color) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="5.5 5 20 20">${drawing.replaceAll('#ffffff', color)}</svg>`;
 
 const outputs = {
   'build/icon.png': png(svg, 1024),
   'build/icon.ico': ico([16, 24, 32, 48, 64, 128, 256]),
   'build/icon.icns': icns({ icp4: 16, icp5: 32, ic11: 32, ic12: 64, ic07: 128, ic13: 256, ic08: 256, ic14: 512, ic09: 512, ic10: 1024 }),
-  'resources/trayTemplate.png': png(tray('#000'), 18),
-  'resources/trayTemplate@2x.png': png(tray('#000'), 36),
+  'resources/trayTemplate.png': png(tray('#000000'), 18),
+  'resources/trayTemplate@2x.png': png(tray('#000000'), 36),
   'resources/tray.png': png(svg, 32),
   '../../extensions/vscode-qrypsol/icon.png': png(svg, 256),
 };
