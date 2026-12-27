@@ -18,7 +18,7 @@ import type { CryptoUsage } from './types.js';
 // @babel/traverse is CommonJS. Node's ESM loader puts the function on `.default`, but bundlers and
 // test runners may already have unwrapped it.
 type Traverse = (parent: t.Node, options: TraverseOptions) => void;
-const traverse = ((babelTraverse as unknown as { default?: Traverse }).default ?? babelTraverse) as unknown as Traverse;
+export const traverse = ((babelTraverse as unknown as { default?: Traverse }).default ?? babelTraverse) as unknown as Traverse;
 if (typeof traverse !== 'function') throw new Error('Could not load @babel/traverse');
 
 export type WebPattern = 'web/dangerous-html' | 'web/eval' | 'web/command-injection' | 'web/cors-wildcard' | 'web/tls-verify-disabled';
@@ -60,7 +60,7 @@ export interface AstResult {
 }
 
 /** A value traced back to a module export or a global, e.g. `crypto` → `subtle` → `digest`. */
-interface Ref {
+export interface Ref {
   module: string;
   members: string[];
 }
@@ -114,7 +114,7 @@ function withoutStackTraces<T>(work: () => T): T {
   }
 }
 
-function parseSource(code: string, filename: string): t.File | null {
+function parseSource(code: string, filename: string, onError?: (message: string) => void): t.File | null {
   const typescript = /\.[mc]?tsx?$/.test(filename);
   const jsx = !/\.[mc]?ts$/.test(filename);
   const base: ParserPlugin[] = ['decorators', 'explicitResourceManagement'];
@@ -137,11 +137,22 @@ function parseSource(code: string, filename: string): t.File | null {
         allowUndeclaredExports: true,
         plugins,
       });
-    } catch {
+    } catch (error) {
       // Try the next plugin set.
+      onError?.((error as Error).message);
     }
   }
   return null;
+}
+
+/** The syntax tree with scopes for a codemod, or null when the code does not parse. */
+export const syntaxTree = (code: string, filename: string): t.File | null => withoutStackTraces(() => parseSource(code, filename));
+
+/** What the parser complains about. `parsed` is false when it had to give up. */
+export function syntaxErrors(code: string, filename: string): { parsed: boolean; errors: string[] } {
+  const fatal: string[] = [];
+  const ast = withoutStackTraces(() => parseSource(code, filename, (message) => fatal.push(message))) as (t.File & { errors?: Error[] | null }) | null;
+  return ast ? { parsed: true, errors: (ast.errors ?? []).map(({ message }) => message) } : { parsed: false, errors: fatal };
 }
 
 /** Whether a comment starts at this offset. Null when the code does not parse. */
@@ -173,7 +184,7 @@ export function extractScripts(markup: string): string {
 }
 
 /** Strips wrappers that do not change the value: `x as T`, `x!`, `(x)`, `(0, x)`, `await x`. */
-function unwrap(path: NodePath | null | undefined): NodePath | null {
+export function unwrap(path: NodePath | null | undefined): NodePath | null {
   let current = path ?? null;
   while (current) {
     if (
@@ -196,7 +207,7 @@ function unwrap(path: NodePath | null | undefined): NodePath | null {
 
 const list = (value: NodePath | NodePath[]): NodePath[] => (Array.isArray(value) ? value : [value]);
 
-function propertyName(path: NodePath): string | null {
+export function propertyName(path: NodePath): string | null {
   const node = path.node;
   if (!t.isObjectProperty(node) && !t.isObjectMethod(node) && !t.isMemberExpression(node) && !t.isOptionalMemberExpression(node)) return null;
   const key = t.isObjectProperty(node) || t.isObjectMethod(node) ? node.key : node.property;
@@ -231,7 +242,7 @@ function normalizeRef(ref: Ref): Ref {
   return { module, members };
 }
 
-function resolveRef(input: NodePath | null | undefined, depth = 0): Ref | null {
+export function resolveRef(input: NodePath | null | undefined, depth = 0): Ref | null {
   const path = unwrap(input);
   if (!path || depth > MAX_DEPTH) return null;
 

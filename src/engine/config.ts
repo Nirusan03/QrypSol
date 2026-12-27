@@ -1,5 +1,5 @@
 import { UserError } from './errors.js';
-import { RULES } from './rules/catalog.js';
+import { FIX_ONLY_RULES, RULES } from './rules/catalog.js';
 import { NestedFilter, PathFilter } from './ignore.js';
 import { SEVERITIES, type Severity } from './types.js';
 
@@ -32,7 +32,7 @@ function stringList(value: unknown, key: string): string[] {
 }
 
 function expandRule(id: string): string[] {
-  const known = Object.keys(RULES);
+  const known = [...Object.keys(RULES), ...FIX_ONLY_RULES];
   if (id.endsWith('/*')) {
     const group = known.filter((rule) => rule.startsWith(id.slice(0, -1)));
     if (group.length > 0) return group;

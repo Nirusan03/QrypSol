@@ -21,7 +21,7 @@ interface Pair {
 const HEREDOC = /<<-?(["']?)([A-Za-z_]\w{0,60})\1/g;
 
 /** Splits a Dockerfile into instructions, with continued lines joined and heredoc bodies left out. */
-function readInstructions(text: string): Instruction[] {
+export function readInstructions(text: string): Instruction[] {
   const lines: { start: number; text: string }[] = [];
   for (let start = 0; start <= text.length; ) {
     const end = text.indexOf('\n', start);

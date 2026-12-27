@@ -10,8 +10,14 @@ const covers = (patterns: readonly string[], ruleId: string): boolean =>
  * it stands alone. Rule IDs right after the marker limit it to those rules. Any other text is a reason for the reader.
  */
 export function readSuppressions(content: string): (ruleId: string, line: number) => boolean {
-  if (!content.includes(MARKER)) return () => false;
+  const byLine = suppressionsByLine(content);
+  return (ruleId, line) => byLine.get(line)?.some((rules) => covers(rules, ruleId)) ?? false;
+}
+
+/** The rules that comments name for each covered line. An empty list stands for all rules. */
+export function suppressionsByLine(content: string): ReadonlyMap<number, string[][]> {
   const byLine = new Map<number, string[][]>();
+  if (!content.includes(MARKER)) return byLine;
   let waiting: string[][] = [];
   content.split('\n').forEach((text, index) => {
     const at = text.indexOf(MARKER);
@@ -36,5 +42,5 @@ export function readSuppressions(content: string): (ruleId: string, line: number
       waiting = [];
     }
   });
-  return (ruleId, line) => byLine.get(line)?.some((rules) => covers(rules, ruleId)) ?? false;
+  return byLine;
 }

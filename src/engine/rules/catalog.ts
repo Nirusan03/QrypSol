@@ -443,3 +443,6 @@ export function ruleMeta(id: string): RuleMeta {
   if (!meta) throw new Error(`Unknown rule: ${id}`);
   return meta;
 }
+
+/** Things that `qrypsol fix` can add although no scan reports them. They can be turned off like a rule. */
+export const FIX_ONLY_RULES = ['web/missing-headers'] as const;

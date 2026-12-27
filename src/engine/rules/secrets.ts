@@ -108,6 +108,8 @@ export const hasKnownFormat = (value: string): boolean => value.length >= 16 && 
 
 export interface SecretScan {
   findings: RawFinding[];
+  /** Where the value of each finding is. */
+  matches: { ruleId: RuleId; start: number; end: number }[];
   /** Everything that must be masked before a snippet leaves this module. */
   redactions: Span[];
 }
@@ -116,6 +118,7 @@ export function scanSecrets(file: SourceFile, kind: FileKind): SecretScan {
   const { content } = file;
   const lines = new LineIndex(content);
   const findings: RawFinding[] = [];
+  const matches: SecretScan['matches'] = [];
   const redactions: Span[] = [];
   // One flag per character: comparing spans pairwise is far too slow for files full of assignments.
   const masked = new Uint8Array(content.length);
@@ -125,18 +128,19 @@ export function scanSecrets(file: SourceFile, kind: FileKind): SecretScan {
     masked.fill(1, start, end);
   };
   /** `token` is an issued key. Passwords are left out, because the hash of a weak one could be guessed. */
-  const report = (ruleId: RuleId, offset: number, { severity, subject, token }: { severity?: Severity | undefined; subject?: string; token?: string } = {}): void => {
+  const report = (ruleId: RuleId, offset: number, end: number, { severity, subject, token }: { severity?: Severity | undefined; subject?: string; token?: string } = {}): void => {
     const finding: RawFinding = { ruleId, file: file.path, line: lines.lineAt(offset), ...(token ? { mark: sha256(token).slice(0, 16) } : {}) };
     if (severity) finding.severity = severity;
     if (subject) finding.subject = subject;
     findings.push(finding);
+    matches.push({ ruleId, start: offset, end });
   };
 
   if (content.includes('PRIVATE KEY-----')) {
     for (const match of content.matchAll(PRIVATE_KEY)) {
       const label = match[1];
       const encrypted = label === 'ENCRYPTED' || match[0].includes('Proc-Type: 4,ENCRYPTED');
-      report('secret/private-key', match.index, { severity: encrypted ? 'HIGH' : undefined, subject: `${label ? `${label} ` : ''}PRIVATE KEY`, token: match[0] });
+      report('secret/private-key', match.index, match.index + match[0].length, { severity: encrypted ? 'HIGH' : undefined, subject: `${label ? `${label} ` : ''}PRIVATE KEY`, token: match[0] });
       mask(match.index, match.index + match[0].length, match[0].indexOf('KEY-----') + 8);
     }
   }
@@ -148,7 +152,7 @@ export function scanSecrets(file: SourceFile, kind: FileKind): SecretScan {
       if (PLACEHOLDER.test(value) || (rule.accept && !rule.accept(value))) continue;
       const end = match.index + value.length;
       if (overlaps(match.index, end)) continue;
-      report(rule.id, match.index, { token: value });
+      report(rule.id, match.index, end, { token: value });
       mask(match.index, end, rule.keep);
     }
   }
@@ -166,7 +170,7 @@ export function scanSecrets(file: SourceFile, kind: FileKind): SecretScan {
       // The start of the variable name, on the same line. Minified files can have lines of a megabyte.
       const name = content.slice(Math.max(0, match.index - 80), start).split('\n').at(-1) ?? '';
       const publicByDesign = /public|publishable|anon/i.test(name) || jwtRole(value) === 'anon';
-      if (!publicByDesign && !reference && !code && !/\s/.test(value) && looksRandom(value)) report('secret/generic', start);
+      if (!publicByDesign && !reference && !code && !/\s/.test(value) && looksRandom(value)) report('secret/generic', start, end);
     };
     for (const match of content.matchAll(QUOTED_ASSIGNMENT)) consider(match, match[2] as string, true);
     if (kind === 'config' || kind === 'docker' || kind === 'shell' || kind === 'nginx') {
@@ -179,7 +183,7 @@ export function scanSecrets(file: SourceFile, kind: FileKind): SecretScan {
     if (!overlaps(start, start + value.length)) mask(start, start + value.length, 0);
   }
 
-  return { findings, redactions };
+  return { findings, matches, redactions };
 }
 
 /** Masks every span. Line breaks inside a span are kept, so line numbers do not move. */
