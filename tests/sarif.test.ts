@@ -1,9 +1,7 @@
 import { execFile } from 'node:child_process';
-import { existsSync, promises as fs, readFileSync } from 'node:fs';
+import { existsSync, promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Ajv } from 'ajv';
-import addFormatsModule from 'ajv-formats';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runScan } from '../src/commands/scan.js';
 import { parseThreshold } from '../src/commands/gate.js';
@@ -11,6 +9,7 @@ import { scan } from '../src/engine/index.js';
 import type { Finding, ScanResult, Severity } from '../src/engine/types.js';
 import { buildSarif } from '../src/reporters/sarif.js';
 import { FIXTURE, scanText } from './helpers.js';
+import { validateSarif } from './sarif-schema.js';
 
 interface Sarif {
   version: string;
@@ -45,22 +44,13 @@ afterEach(async () => {
   await fs.rm(dir, { recursive: true, force: true });
 });
 
-/** The OASIS schema is written in draft 4, which differs only in the name of its ID for what it uses. */
-function validate(log: unknown): string[] {
-  const { $schema: _, id: __, ...schema } = JSON.parse(readFileSync(new URL('schemas/sarif-2.1.0.json', import.meta.url), 'utf8')) as Record<string, unknown>;
-  const ajv = new Ajv({ strict: false, allErrors: true, unicodeRegExp: false });
-  (addFormatsModule as unknown as (instance: Ajv) => void)(ajv);
-  const check = ajv.compile(schema);
-  return check(log) ? [] : (check.errors ?? []).map((error) => `${error.instancePath} ${error.message}`);
-}
-
 const withFindings = (findings: Partial<Finding>[]): ScanResult => ({ ...result, findings: findings.map((finding) => ({ ...(result.findings[0] as Finding), ...finding })) });
 
 describe('SARIF', () => {
   it('is valid against the official 2.1.0 schema', () => {
-    expect(validate(sarif)).toEqual([]);
-    expect(validate(buildSarif({ ...result, findings: [] }))).toEqual([]);
-    expect(validate({ version: '2.1.0' })).not.toEqual([]);
+    expect(validateSarif(sarif)).toEqual([]);
+    expect(validateSarif(buildSarif({ ...result, findings: [] }))).toEqual([]);
+    expect(validateSarif({ version: '2.1.0' })).not.toEqual([]);
   });
 
   it('has one result per finding, each pointing at its rule', () => {
@@ -164,7 +154,7 @@ describe('gate', () => {
     expect(files).toContain('qrypsol.sarif');
     expect(output).toMatch(/Gate failed.*: \d+ findings are critical/);
     const log = JSON.parse(await fs.readFile(path.join(dir, 'out/qrypsol.sarif'), 'utf8')) as Sarif;
-    expect(validate(log)).toEqual([]);
+    expect(validateSarif(log)).toEqual([]);
     expect(log.runs[0].results[0]?.locations[0].physicalLocation.artifactLocation.uri).toMatch(/^test-fixtures\/vulnerable-app\//);
     expect((await run({ format: 'sarif' })).files).toContain('qrypsol.sarif');
   });
