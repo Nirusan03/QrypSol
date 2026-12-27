@@ -115,6 +115,11 @@ program
     await runProbe(url, { timeout: options.timeout * 1000 });
   });
 
+program
+  .command('mcp')
+  .description('run as a Model Context Protocol server on standard input and output, for Claude, Cursor and other agents')
+  .action(async () => (await import('./commands/mcp.js')).runMcp());
+
 try {
   await program.parseAsync();
 } catch (error) {
