@@ -45,6 +45,39 @@ npm run build
 node dist/cli.js scan ./test-fixtures/vulnerable-app --open
 ```
 
+## How it fits together
+
+One engine does all the checking. Everything else is a way to reach it.
+
+```text
+  Your terminal    AI agents     Pull requests    VS Code       Desktop app    Browser
+  qrypsol          Claude,       GitHub Action    extension     Windows,       playground
+                   Cursor                                       macOS, Linux
+       |               |               |              |              |             |
+       |          qrypsol mcp     qrypsol scan        |              |             |
+       |          (JSON-RPC)          (CLI)           |              |             |
+       v               v               v              v              v             v
+  +-----------------------------------------------------------------------------------+
+  |  Engine (src/engine)                                    runs on your machine      |
+  |                                                                                   |
+  |  walker        reads folders and .zip files, follows .qrypsolignore               |
+  |  rules         secrets and unsafe code                                            |
+  |  ast + langs   cryptography in nine languages and in config files                 |
+  |  deps          crypto packages, with an offline list of known vulnerabilities     |
+  |  iac           Dockerfiles, Compose, Kubernetes, Terraform                        |
+  |  baseline      what was known before          suppress   what you accepted        |
+  |  scorer        security hygiene and quantum readiness, from A+ to F               |
+  +-----------------------------------------------------------------------------------+
+       |               |               |              |              |
+       v               v               v              v              v
+   Fix plan        Dashboard         CBOM           SARIF         Terminal
+   (Markdown)      (HTML)        (CycloneDX 1.6)   (2.1.0)
+
+  Separate from this: probe connects to the server you name, and guard runs before a commit.
+```
+
+Secrets are masked inside the engine, before a finding exists. No output can contain one that QrypSol recognised.
+
 ## What you get
 
 | Output | File | Use it to |
@@ -54,6 +87,38 @@ node dist/cli.js scan ./test-fixtures/vulnerable-app --open
 | Dashboard | `qrypsol-report.html` | Search, filter and copy a fix prompt for each finding. One file that works offline |
 | CBOM | `qrypsol-cbom.json` | Keep an inventory of every algorithm you use, in CycloneDX 1.6 format |
 | SARIF | `qrypsol.sarif`, with `--sarif` | Show the findings in the Security tab of GitHub and in pull requests |
+
+This is the output for the vulnerable app in [`test-fixtures`](test-fixtures/vulnerable-app), with the banner and most rows left out:
+
+```text
+Scanned vulnerable-app (23 files, 0.04s)
+
+  Security hygiene    ░░░░░░░░░░░░░░░░░░░░░░░░  F   0/100
+  Quantum readiness   ░░░░░░░░░░░░░░░░░░░░░░░░  F   0/100
+
+┌──────────┬──────────────────┬───────────────────┬───────┐
+│ Severity │ Security hygiene │ Quantum readiness │ Total │
+├──────────┼──────────────────┼───────────────────┼───────┤
+│ CRITICAL │               12 │                 4 │    16 │
+├──────────┼──────────────────┼───────────────────┼───────┤
+│ HIGH     │               20 │                43 │    63 │
+├──────────┼──────────────────┼───────────────────┼───────┤
+│ MEDIUM   │                6 │                28 │    34 │
+├──────────┼──────────────────┼───────────────────┼───────┤
+│ LOW      │                1 │                 5 │     6 │
+└──────────┴──────────────────┴───────────────────┴───────┘
+
+┌──────────┬──────────────────────────────────────────────────┬──────────────────────────────────────┐
+│ Severity │ Finding                                          │ Location                             │
+├──────────┼──────────────────────────────────────────────────┼──────────────────────────────────────┤
+│ CRITICAL │ RSA key generation (RSA-1024)                    │ server.ts:23                         │
+├──────────┼──────────────────────────────────────────────────┼──────────────────────────────────────┤
+│ CRITICAL │ SSLv2 or SSLv3 enabled (SSLv3)                   │ nginx.conf:13                        │
+└──────────┴──────────────────────────────────────────────────┴──────────────────────────────────────┘
+
+Algorithms found  16 quantum-vulnerable, 10 weak, 7 quantum-safe
+Crypto packages   9 to replace, 4 to review, 1 post-quantum ready
+```
 
 ## Commands
 
@@ -559,6 +624,7 @@ npm install
 npm run typecheck
 npm run build
 npm test
+npm run site         # after a change to the output: updates the examples in docs/index.html
 npm run playground   # after a change to the engine: updates docs/playground.js
 npm run advisories   # updates the list of known vulnerabilities from osv.dev
 ```
@@ -579,6 +645,7 @@ The last command is for maintainers and is the only one that needs a network. It
 | `action.yml` | The GitHub Action |
 | `extensions/vscode-qrypsol` | The VS Code extension |
 | `playground` | Source of the playground |
+| `docs` | The landing page and the playground. To publish it, open Settings → Pages and choose the `/docs` folder of `main` |
 | `test-fixtures/vulnerable-app` | A small app with planted problems. Every credential in it is fake |
 
 ## License
