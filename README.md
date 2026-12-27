@@ -170,7 +170,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: Nirusan03/QrypSol@v1
+      - uses: Nirusan03/QrypSol@v2
         with:
           fail-on: critical
       - uses: github/codeql-action/upload-sarif@v4

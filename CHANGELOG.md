@@ -2,6 +2,16 @@
 
 What is new in each version of QrypSol. Versions follow [Semantic Versioning](https://semver.org). The desktop app has its own version number.
 
+## 2.0.0
+
+### Added
+
+- Rules for Go, Java, Kotlin, Rust, PHP and Ruby.
+- SARIF 2.1.0 output, `--fail-on` as a gate, and a reusable GitHub Action.
+- `qrypsol guard` stops commits that contain critical secrets or new quantum-vulnerable cryptography.
+- `qrypsol harden` checks Dockerfiles, Compose files, Kubernetes manifests and Terraform.
+- `.qrypsolrc.json`, `.qrypsolignore` and `qrypsol-ignore` comments.
+
 ## 1.0.0
 
 ### Added
