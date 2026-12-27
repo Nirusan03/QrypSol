@@ -1,7 +1,7 @@
 import chalk, { type ChalkInstance } from 'chalk';
 import Table from 'cli-table3';
 import { stripControl } from '../engine/text.js';
-import { type Category, type Finding, type ScanResult, SEVERITIES, type Score, type Severity } from '../engine/types.js';
+import { type Category, type Finding, type LibraryStatus, type ScanResult, SEVERITIES, type Score, type Severity } from '../engine/types.js';
 import { VERSION } from '../version.js';
 import { groupAssets } from './cbom.js';
 import { coverageNotes } from './notes.js';
@@ -117,6 +117,14 @@ export function renderTerminal(result: ScanResult, reports: readonly WrittenRepo
     const total = (status: string): number => groups.filter((group) => group.status === status).length;
     out.push(
       `${chalk.bold('Algorithms found')}  ${chalk.red(`${total('vulnerable')} quantum-vulnerable`)}, ${chalk.yellow(`${total('weak')} weak`)}, ${chalk.green(`${total('quantum-safe')} quantum-safe`)}`,
+      '',
+    );
+  }
+
+  if (result.libraries.length > 0) {
+    const total = (...statuses: LibraryStatus[]): number => new Set(result.libraries.filter((library) => statuses.includes(library.status)).map((library) => library.purl)).size;
+    out.push(
+      `${chalk.bold('Crypto packages')}   ${chalk.red(`${total('unmaintained', 'broken', 'classical')} to replace`)}, ${chalk.yellow(`${total('review')} to review`)}, ${chalk.green(`${total('post-quantum')} post-quantum ready`)}`,
       '',
     );
   }
