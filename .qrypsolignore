@@ -1,3 +1,7 @@
 # Test data that is vulnerable on purpose.
 test-fixtures/
 tests/
+
+# Examples with made-up secrets, and the bundle that contains them.
+playground/presets.ts
+docs/playground.js

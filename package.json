@@ -17,9 +17,10 @@
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
     "build": "npm run clean && tsc -p tsconfig.build.json && node -e \"require('node:fs').chmodSync('dist/cli.js',0o755)\"",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p playground/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
+    "playground": "node playground/build.mjs",
     "advisories": "node scripts/advisories.mjs",
     "prepare": "npm run build"
   },
