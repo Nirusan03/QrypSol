@@ -9,7 +9,7 @@ import { rollback } from '../fixer/snapshot.js';
 import type { Fix } from '../fixer/types.js';
 import { noteOf, previewOf, renderDiff, renderFixList, renderNotes, renderPreview, renderProblems, renderScorecard } from '../reporters/fix.js';
 import { plural } from '../reporters/html.js';
-import { banner, wrapText } from '../reporters/terminal.js';
+import { banner, color, symbols, wrapText } from '../ui/terminal.js';
 import { startSpinner } from './spinner.js';
 
 export interface FixCommandOptions {
@@ -82,7 +82,7 @@ async function applySelection(workspace: Workspace, target: string, accept: (fix
     const added = patches.find((patch) => patch.fixes.length === 0);
     console.log(
       [
-        chalk.bold.green(`Applied ${plural(fixes.length, 'fix', 'fixes')} in ${plural(patches.length, 'file')}`),
+        `${color.good(symbols.ok)} ${chalk.bold(`Applied ${plural(fixes.length, 'fix', 'fixes')} in ${plural(patches.length, 'file')}`)}`,
         renderFixList(fixes),
         ...(added ? [`  ${added.path}  Names of the new variables, without values`] : []),
         '',
@@ -112,7 +112,7 @@ async function choose(plan: FixPlan, ask: NonNullable<FixCommandOptions['ask']>)
       accepted.add(fix);
       continue;
     }
-    const label = fix.tier === 'safe' ? chalk.green('safe') : chalk.yellow('review');
+    const label = fix.tier === 'safe' ? color.good('safe') : color.medium('review');
     console.log(`\n${chalk.bold(`[${index + 1}/${queue.length}]`)} ${renderFixList([{ file: file.path, fix }]).trim()}  ${label}`);
     console.log(renderDiff(file.path, file.content, applyEdits(file.content, fix.edits), fix.edits));
     console.log(chalk.dim(wrapText(noteOf(fix), 100)));
@@ -150,7 +150,7 @@ function askTerminal(question: string): Promise<string | null> {
 
 async function undo(root: string, force: boolean): Promise<void> {
   const { stamp, restored, removed } = await rollback(root, { force });
-  console.log(chalk.bold.green(`Restored ${plural(restored.length, 'file')} from the backup of ${stamp.slice(0, 10)} ${stamp.slice(11, 19).replace(/-/g, ':')} UTC`));
+  console.log(`${color.good(symbols.ok)} ${chalk.bold(`Restored ${plural(restored.length, 'file')} from the backup of ${stamp.slice(0, 10)} ${stamp.slice(11, 19).replace(/-/g, ':')} UTC`)}`);
   for (const file of restored) console.log(`  ${file}`);
   for (const file of removed) console.log(`  ${file} (removed, because the fix had created it)`);
 }
