@@ -1,9 +1,12 @@
 import { createHash } from 'node:crypto';
+import { controlLabels } from '../compliance/labels.js';
+import { evidenceOf } from '../compliance/posture.js';
 import { ADVISORIES_DATE } from '../engine/deps/advisories.js';
 import { stripControl } from '../engine/text.js';
 import { type Category, type CryptoLibrary, type Finding, type LibraryStatus, type QuantumStatus, type ScanResult, SEVERITIES, type Score, type Severity } from '../engine/types.js';
 import { VERSION } from '../version.js';
 import { type AssetGroup, groupAssets, groupLibraries } from './cbom.js';
+import { COMPLIANCE_STYLES, complianceSection, controlList } from './compliance-html.js';
 import { LIBRARY_STATUS, libraryLabel } from './dependencies.js';
 import { SCRIPT, STYLES } from './html-assets.js';
 import { findingPrompt } from './markdown.js';
@@ -15,9 +18,9 @@ export const escapeHtml = (value: string | number): string => stripControl(Strin
 /** JSON that is safe inside a script element: no `</script>` and no HTML comments. */
 const embedJson = (value: unknown): string => JSON.stringify(value).replace(/[<>&\u2028\u2029]/g, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, '0')}`);
 
-const plural = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`;
+export const plural = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`;
 
-const SEVERITY_LABEL: Record<Severity, string> = { CRITICAL: 'Critical', HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' };
+export const SEVERITY_LABEL: Record<Severity, string> = { CRITICAL: 'Critical', HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' };
 const CATEGORY_LABEL: Record<Category, string> = { security: 'Security hygiene', quantum: 'Quantum readiness' };
 
 /** Each level has its own shape, so severity never depends on colour alone. */
@@ -29,8 +32,9 @@ const SHAPES: Record<string, string> = {
   vulnerable: '<path fill="var(--critical)" d="M4 0h6l4 4v6l-4 4H4l-4-4V4z"/>',
   weak: '<path fill="var(--medium)" d="M7 0l7 7-7 7-7-7z"/>',
   'quantum-safe': '<path fill="none" stroke="var(--good)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M2 7.5l3.5 3.5L12 3"/>',
+  none: '<path fill="none" stroke="var(--ink-2)" stroke-width="2.4" stroke-linecap="round" d="M2 7h10"/>',
 };
-const tag = (shape: string, label: string): string => `<span class="tag"><svg viewBox="0 0 14 14" aria-hidden="true">${SHAPES[shape]}</svg>${escapeHtml(label)}</span>`;
+export const tag = (shape: string, label: string): string => `<span class="tag"><svg viewBox="0 0 14 14" aria-hidden="true">${SHAPES[shape]}</svg>${escapeHtml(label)}</span>`;
 
 function gauge(label: string, { score, grade }: Score): string {
   const radius = 72;
@@ -108,8 +112,8 @@ function patchBlock(finding: Finding): string {
   return `<h3>Suggested patch from ${escapeHtml(model)}</h3><p>${escapeHtml(explanation)} Review it before you apply it.</p><pre class="code" tabindex="0" aria-label="Suggested patch">${lines.join('')}</pre>`;
 }
 
-function findingRow(finding: Finding, index: number): string {
-  const text = [finding.title, finding.subject, finding.file, finding.ruleId, finding.severity, finding.cwe].filter(Boolean).join(' ').toLowerCase();
+function findingRow(finding: Finding, index: number, controls: readonly string[]): string {
+  const text = [...controls, finding.title, finding.subject, finding.file, finding.ruleId, finding.severity, finding.cwe].filter(Boolean).join(' ').toLowerCase();
   return `<tbody data-severity="${finding.severity}" data-category="${finding.category}" data-text="${escapeHtml(text)}">
 <tr>
   <td>${tag(finding.severity, SEVERITY_LABEL[finding.severity])}</td>
@@ -123,6 +127,7 @@ function findingRow(finding: Finding, index: number): string {
     <h3>Why it matters</h3><p>${escapeHtml(finding.why)}</p>
     ${finding.replacement ? `<h3>Move to</h3><p>${escapeHtml(finding.replacement)}</p>` : ''}
     <h3>How to fix it</h3><ol>${finding.fix.map((step) => `<li>${escapeHtml(step)}</li>`).join('')}</ol>
+    ${controlList(controls)}
     ${patchBlock(finding)}
     <button type="button" class="button" data-copy="${index}">Copy fix prompt</button>
   </td>
@@ -146,7 +151,7 @@ function assetRow(group: AssetGroup): string {
 </tr>`;
 }
 
-function findingsSection(findings: readonly Finding[]): string {
+function findingsSection(findings: readonly Finding[], controls: (finding: Finding) => string[]): string {
   if (findings.length === 0) {
     return '<section aria-labelledby="findings-title"><h2 id="findings-title">Findings</h2><p class="empty">Nothing to fix. No rule matched the scanned files.</p></section>';
   }
@@ -161,7 +166,7 @@ function findingsSection(findings: readonly Finding[]): string {
 </div>
 <table id="findings">
 <thead><tr><th scope="col">Severity</th><th scope="col">Finding</th><th scope="col">Location</th><th scope="col">Area</th></tr></thead>
-${findings.map(findingRow).join('\n')}
+${findings.map((finding, index) => findingRow(finding, index, controls(finding))).join('\n')}
 </table>
 <p class="empty" id="empty" hidden>No findings match these filters. <button type="button" class="button" id="clear">Clear filters</button></p>
 </section>`;
@@ -210,7 +215,9 @@ function dependencySection(libraries: readonly CryptoLibrary[]): string {
 
 /** One self-contained page: no external files, no network access, and no script except the one hashed below. */
 export function buildHtml(result: ScanResult, plan: string): string {
-  const { findings, scores, coverage } = result;
+  const { scores, coverage, compliance } = result;
+  const findings = compliance ? evidenceOf(result) : result.findings;
+  const now = new Date(result.scannedAt);
   const groups = groupAssets(result.assets);
   const notes = coverageNotes(result);
   const hasFindings = findings.length > 0;
@@ -226,7 +233,7 @@ export function buildHtml(result: ScanResult, plan: string): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>QrypSol report: ${escapeHtml(result.target)}</title>
-<style>${STYLES}</style>
+<style>${STYLES}${compliance ? COMPLIANCE_STYLES : ''}</style>
 </head>
 <body>
 <header class="top">
@@ -243,7 +250,8 @@ export function buildHtml(result: ScanResult, plan: string): string {
   </div>
   ${hasFindings ? `<div class="severities">${SEVERITIES.map((severity) => severityCard(severity, findings)).join('')}</div>` : ''}
   ${notes.length > 0 ? `<div class="notes">${notes.map((note) => `<p>${escapeHtml(note)}</p>`).join('')}</div>` : ''}
-  ${findingsSection(findings)}
+  ${compliance ? complianceSection(compliance) : ''}
+  ${findingsSection(findings, (finding) => (compliance ? controlLabels(finding, compliance, now) : []))}
   ${cbomSection(groups)}
   ${dependencySection(result.libraries)}
 </main>
