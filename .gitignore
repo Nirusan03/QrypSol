@@ -4,6 +4,11 @@ coverage/
 *.tgz
 *.log
 .DS_Store
+tmp-*/
+
+# Folders that TESTING.md creates
+/reports/
+/my-test-app/
 
 # Local environment files (the fixture's .env.example is intentional)
 .env
