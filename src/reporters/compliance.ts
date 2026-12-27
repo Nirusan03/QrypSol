@@ -2,10 +2,11 @@ import chalk, { type ChalkInstance } from 'chalk';
 import Table from 'cli-table3';
 import { type ControlStatus, type FrameworkResult, type Posture, POSTURE_NOTE } from '../compliance/posture.js';
 import { SEVERITIES } from '../engine/types.js';
+import { color, heading } from '../ui/terminal.js';
 
 /** Words instead of colours alone, so the table also works in a log file. */
 export const STATUS_WORD: Record<ControlStatus, string> = { pass: 'Pass', warn: 'Warn', fail: 'Fail', 'not-assessed': 'Not checked' };
-const STATUS_COLOR: Record<ControlStatus, ChalkInstance> = { pass: chalk.green, warn: chalk.yellow, fail: chalk.red.bold, 'not-assessed': chalk.dim };
+const STATUS_COLOR: Record<ControlStatus, ChalkInstance> = { pass: color.good, warn: color.medium, fail: color.critical.bold, 'not-assessed': chalk.dim };
 
 const statusText = (status: ControlStatus): string => STATUS_COLOR[status](STATUS_WORD[status].toUpperCase());
 
@@ -29,7 +30,7 @@ function frameworkTable({ label, controls, ...framework }: FrameworkResult): str
 
 /** One table per framework, with the rating of each control. */
 export function renderPosture({ frameworks }: Posture): string {
-  return [`${chalk.bold('Compliance')}\n${chalk.dim(POSTURE_NOTE)}`, ...frameworks.map(frameworkTable)].join('\n\n');
+  return [`${heading('Compliance')}\n${chalk.dim(POSTURE_NOTE)}`, ...frameworks.map(frameworkTable)].join('\n\n');
 }
 
 /** `2 critical, 5 high`, without the parts that are zero. */
