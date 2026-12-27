@@ -1,11 +1,11 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import chalk from 'chalk';
-import ora from 'ora';
 import { type Baseline, BASELINE_FILE, createBaseline, parseBaseline } from '../engine/baseline.js';
 import { UserError } from '../engine/errors.js';
 import { scan } from '../engine/index.js';
 import { SEVERITIES } from '../engine/types.js';
+import { startSpinner } from './spinner.js';
 
 async function readIfExists(file: string): Promise<string | null> {
   try {
@@ -29,7 +29,7 @@ export async function runBaselineCreate(target: string, { output = BASELINE_FILE
   // Only an earlier baseline may be replaced.
   if (old !== null) parseBaseline(old, output);
 
-  const spinner = ora({ text: 'Scanning', discardStdin: false, isSilent: !process.stderr.isTTY }).start();
+  const spinner = startSpinner('Scanning');
   const result = await scan(target).finally(() => spinner.stop());
   await fs.mkdir(path.dirname(path.resolve(output)), { recursive: true });
   await fs.writeFile(output, createBaseline(result));
