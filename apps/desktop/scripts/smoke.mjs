@@ -58,6 +58,24 @@ function start() {
 
 const { app, address, output } = start();
 let browser;
+async function stop() {
+  await browser?.close().catch(() => undefined);
+  if (app.exitCode !== null || app.signalCode !== null) return;
+  const ended = new Promise((resolve) => app.once('exit', resolve));
+  app.kill();
+  await ended;
+}
+/** Windows keeps files of the browser locked until its last process has ended, which is a moment after the app. */
+async function readClosed(file) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return readFileSync(file);
+    } catch (error) {
+      if (error.code !== 'EBUSY' || attempt === 50) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+  }
+}
 try {
   browser = await chromium.connectOverCDP(await address);
   const [context] = browser.contexts();
@@ -232,24 +250,22 @@ try {
   const walk = (folder) => readdirSync(folder, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(path.join(folder, entry.name)) : entry.isFile() ? [path.join(folder, entry.name)] : []));
   const secrets = new Set(walk(FIXTURE).flatMap((file) => readFileSync(file, 'utf8').match(/\b(?:ghp_|sk_live_|AKIA)\w{12,}/g) ?? []));
   assert.ok(secrets.size >= 3);
+  assert.deepEqual(problems, []);
+  // The files are complete, and can be read on Windows, only when the app has ended.
+  await stop();
   const stored = walk(profile).filter((file) => statSync(file).size < 50_000_000);
   assert.ok(existsSync(path.join(profile, 'history.json')) && JSON.parse(readFileSync(path.join(profile, 'settings.json'), 'utf8')).guideDone);
-  for (const secret of secrets) {
-    assert.ok(!text.includes(secret) && !output().includes(secret), 'A secret reached the interface or the log');
-    for (const file of stored) assert.ok(!readFileSync(file).includes(secret), `A secret was stored in ${path.relative(profile, file)}`);
+  for (const secret of secrets) assert.ok(!text.includes(secret) && !output().includes(secret), 'A secret reached the interface or the log');
+  for (const file of stored) {
+    const content = await readClosed(file);
+    for (const secret of secrets) assert.ok(!content.includes(secret), `A secret was stored in ${path.relative(profile, file)}`);
   }
-  assert.deepEqual(problems, []);
   console.log(`The app works${executable ? ` (${executable})` : ''}.`);
 } catch (error) {
   console.error(error);
   console.error(output());
   process.exitCode = 1;
 } finally {
-  await browser?.close().catch(() => undefined);
-  if (app.exitCode === null) {
-    const ended = new Promise((resolve) => app.once('exit', resolve));
-    app.kill();
-    await ended;
-  }
+  await stop();
   rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }
