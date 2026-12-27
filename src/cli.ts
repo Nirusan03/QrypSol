@@ -1,12 +1,18 @@
 #!/usr/bin/env node
 import chalk from 'chalk';
-import { Command, Option } from 'commander';
+import { Command, InvalidArgumentError, Option } from 'commander';
 import { AGENTS } from './agents.js';
 import type { ScanCommandOptions } from './commands/scan.js';
 import { UserError } from './engine/errors.js';
 import { VERSION } from './version.js';
 
 // Commands are imported when they run. Startup stays short that way.
+
+function seconds(value: string): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 300) throw new InvalidArgumentError('Use a number of seconds from 1 to 300.');
+  return parsed;
+}
 
 const program = new Command()
   .name('qrypsol')
@@ -25,6 +31,16 @@ program
   .action(async (target: string, options: ScanCommandOptions) => {
     const { runScan } = await import('./commands/scan.js');
     await runScan(target, options);
+  });
+
+program
+  .command('probe')
+  .description('check the TLS setup, certificate and security headers of a live server')
+  .argument('<https-url>', 'address of the server, for example https://example.com')
+  .option('-t, --timeout <seconds>', 'give up after this many seconds', seconds, 10)
+  .action(async (url: string, options: { timeout: number }) => {
+    const { runProbe } = await import('./commands/probe.js');
+    await runProbe(url, { timeout: options.timeout * 1000 });
   });
 
 try {
