@@ -176,6 +176,8 @@ export interface ScanCoverage {
   suppressed: number;
   /** Rules turned off in .qrypsolrc.json. */
   disabledRules: string[];
+  /** Set when a baseline was used: findings it hides, and entries that no longer occur. */
+  baseline?: { known: number; fixed: number };
 }
 
 export interface ScanResult {
