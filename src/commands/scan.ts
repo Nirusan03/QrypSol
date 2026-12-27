@@ -4,7 +4,7 @@ import ora from 'ora';
 import { detectProvider, enrichFindings, NO_KEY_HINT, selectForEnrichment } from '../ai/enrich.js';
 import type { Agent } from '../agents.js';
 import { FRAMEWORK_IDS, type FrameworkId } from '../compliance/frameworks.js';
-import { assess } from '../compliance/posture.js';
+import { assess, type Posture } from '../compliance/posture.js';
 import { applyBaseline } from '../engine/baseline.js';
 import { scan, type ScanRun } from '../engine/index.js';
 import { OUTPUT_FILES } from '../engine/outputs.js';
@@ -12,6 +12,7 @@ import type { ScanResult, Severity } from '../engine/types.js';
 import { buildCbom } from '../reporters/cbom.js';
 import { buildHtml } from '../reporters/html.js';
 import { buildPlan, planFileName } from '../reporters/markdown.js';
+import { buildPdf } from '../reporters/pdf.js';
 import { buildSarif } from '../reporters/sarif.js';
 import { banner, renderTerminal, type WrittenReport } from '../reporters/terminal.js';
 import { loadBaseline } from './baseline.js';
@@ -32,6 +33,8 @@ export interface ScanCommandOptions {
   baseline?: string;
   /** Rate the controls of these frameworks, and add them to every report. */
   compliance?: FrameworkId[];
+  /** Also write the audit report. */
+  pdf?: boolean;
 }
 
 export interface ScanOutcome {
@@ -44,7 +47,7 @@ export async function runScan(target: string, options: ScanCommandOptions): Prom
   console.log(banner());
   // Read first, so a wrong path does not cost a scan.
   const baseline = options.baseline === undefined ? undefined : await loadBaseline(options.baseline);
-  const needsPosture = options.compliance !== undefined;
+  const needsPosture = Boolean(options.compliance || options.pdf);
   const spinner = ora({ text: 'Scanning', discardStdin: false }).start();
   let result: ScanRun;
   try {
@@ -69,7 +72,7 @@ export async function runScan(target: string, options: ScanCommandOptions): Prom
 
   if (options.aiFix) await addPatches(result);
   const sarifBase = options.sarif || options.format === 'sarif' ? repositoryPath(target, result) : undefined;
-  const reports = await writeReports(result, options.agent, options.output, sarifBase === undefined ? {} : { sarifBase });
+  const reports = await writeReports(result, options.agent, options.output, { ...(sarifBase === undefined ? {} : { sarifBase }), ...(options.pdf && posture ? { pdf: posture } : {}) });
   console.log(renderTerminal(result, reports));
 
   if (options.open) await openReport(path.resolve(options.output, OUTPUT_FILES.html));
@@ -107,15 +110,18 @@ async function addPatches(result: ScanResult): Promise<void> {
 export interface ExtraReports {
   /** Set to write SARIF. See `SarifOptions.base`. */
   sarifBase?: string;
+  /** Set to write the audit report with these controls. */
+  pdf?: Posture;
 }
 
-export async function writeReports(result: ScanResult, agent: Agent, outputDir: string, { sarifBase }: ExtraReports = {}): Promise<WrittenReport[]> {
+export async function writeReports(result: ScanResult, agent: Agent, outputDir: string, { sarifBase, pdf }: ExtraReports = {}): Promise<WrittenReport[]> {
   const plan = buildPlan(result, agent);
   const files: ReportFile[] = [
     { label: 'Fix plan', name: planFileName(agent), content: plan },
     { label: 'Dashboard', name: OUTPUT_FILES.html, content: buildHtml(result, plan) },
     { label: 'CBOM', name: OUTPUT_FILES.cbom, content: `${JSON.stringify(buildCbom(result), null, 2)}\n` },
     ...(sarifBase === undefined ? [] : [{ label: 'SARIF', name: OUTPUT_FILES.sarif, content: `${JSON.stringify(buildSarif(result, { base: sarifBase }), null, 2)}\n` }]),
+    ...(pdf ? [{ label: 'Audit report', name: OUTPUT_FILES.pdf, content: buildPdf(result, pdf) }] : []),
   ];
   return writeFiles(outputDir, files);
 }

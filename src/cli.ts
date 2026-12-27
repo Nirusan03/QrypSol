@@ -37,6 +37,7 @@ program
   .option('--fail-on <severity>', 'exit with code 1 if a finding is this severe or worse: critical, high, medium or low', parseThreshold)
   .option('--baseline <file>', 'leave out the findings in this file, so only new ones are reported and can fail the gate')
   .option('--compliance <framework>', 'rate the controls of a framework and add them to every report: nist, soc2, iso27001, owasp or all', parseFrameworks)
+  .option('--pdf', 'also write qrypsol-audit-report.pdf, an audit report for managers, auditors and clients')
   .option('--open', 'open the dashboard in your browser when the scan finishes')
   .option('--ai-fix', 'add suggested patches to the top findings, using your own ANTHROPIC_API_KEY or OPENAI_API_KEY. Sends redacted snippets to that provider')
   .action(async (target: string, options: ScanCommandOptions) => {
