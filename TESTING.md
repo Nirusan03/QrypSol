@@ -171,7 +171,7 @@ npm run package
 Install it in VS Code:
 
 ```bash
-code --install-extension vscode-qrypsol-5.0.0.vsix
+code --install-extension vscode-qrypsol-6.0.0.vsix
 ```
 
 If `code` is not found, or if you use Cursor or Windsurf: open the command palette (`Cmd+Shift+P` or `Ctrl+Shift+P`), choose **Extensions: Install from VSIX**, and pick the file.

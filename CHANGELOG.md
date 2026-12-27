@@ -2,6 +2,25 @@
 
 What is new in each version of QrypSol. Versions follow [Semantic Versioning](https://semver.org). The desktop app has its own version number.
 
+## 6.0.0
+
+### Added
+
+- `qrypsol fix` repairs well-known problems with fixed rules: old hashes and TLS versions, open CORS, missing Nginx headers, containers that run as root, and secrets in code. It shows a diff first, saves a backup, checks the syntax of every patched file, and can undo each run.
+- `qrypsol explain` says in plain words what a finding means, why it matters and how to fix it. The report, the website, the VS Code extension and the desktop app show the same texts.
+- The MCP tools `qrypsol_preview_fixes` and `qrypsol_apply_fixes`.
+- A website with a tutorial, a reference of all commands and an explanation of every finding.
+
+### Changed
+
+- One look for the terminal, the report, the website and the desktop app, in light and dark.
+- The report starts with a verdict and the three most urgent subjects.
+- The desktop app has a side bar, a guide for the first start, and pages for cryptography, infrastructure and packages.
+
+### Fixed
+
+- Progress messages no longer print without end in terminals that report a width of 0, as in some containers.
+
 ## 5.0.0
 
 ### Added

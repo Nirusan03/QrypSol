@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.0.0
+
+Same version number as the command line tool. The rules are unchanged. New in the command line tool: `qrypsol fix` repairs well-known problems.
+
+- Links each rule to an explanation in plain words.
+
 ## 5.0.0
 
 Same version number as the command line tool. The rules and the extension are unchanged.

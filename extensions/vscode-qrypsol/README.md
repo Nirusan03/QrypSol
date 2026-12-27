@@ -38,7 +38,7 @@ npm ci
 cd extensions/vscode-qrypsol && npm ci && npm run package
 ```
 
-This checks the types, builds `dist/extension.js` and writes `vscode-qrypsol-5.0.0.vsix`. Install the file with **Extensions: Install from VSIX** in VS Code, Cursor or Windsurf.
+This checks the types, builds `dist/extension.js` and writes `vscode-qrypsol-6.0.0.vsix`. Install the file with **Extensions: Install from VSIX** in VS Code, Cursor or Windsurf.
 
 `npm test` runs the unit tests. `npm run test:editor` runs the extension in your installed VS Code with a temporary profile.
 

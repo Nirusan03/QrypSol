@@ -1,6 +1,6 @@
 {
   "name": "qrypsol",
-  "version": "5.0.0",
+  "version": "6.0.0",
   "description": "Local-first security and post-quantum (PQC) readiness toolkit. Finds leaked secrets, weak and quantum-vulnerable cryptography and unsafe infrastructure, and writes a CBOM, SARIF and agent-ready fix plans.",
   "type": "module",
   "bin": {
