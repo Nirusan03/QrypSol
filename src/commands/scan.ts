@@ -11,6 +11,7 @@ import type { ScanResult } from '../engine/types.js';
 import { buildCbom } from '../reporters/cbom.js';
 import { buildHtml } from '../reporters/html.js';
 import { buildPlan, planFileName } from '../reporters/markdown.js';
+import { buildSarif } from '../reporters/sarif.js';
 import { banner, renderTerminal, type WrittenReport } from '../reporters/terminal.js';
 
 export interface ScanCommandOptions {
@@ -18,6 +19,9 @@ export interface ScanCommandOptions {
   output: string;
   open?: boolean;
   aiFix?: boolean;
+  sarif?: boolean;
+  /** Another way to ask for SARIF. */
+  format?: 'sarif';
 }
 
 export interface ScanOutcome {
@@ -43,11 +47,18 @@ export async function runScan(target: string, options: ScanCommandOptions): Prom
   }
 
   if (options.aiFix) await addPatches(result);
-  const reports = await writeReports(result, options.agent, options.output);
+  const sarifBase = options.sarif || options.format === 'sarif' ? repositoryPath(target, result) : undefined;
+  const reports = await writeReports(result, options.agent, options.output, sarifBase);
   console.log(renderTerminal(result, reports));
 
   if (options.open) await openReport(path.resolve(options.output, OUTPUT_FILES.html));
   return { result };
+}
+
+/** Path from the current folder to the scanned one. Empty for archives and for folders somewhere else. */
+function repositoryPath(target: string, { targetKind }: ScanResult): string {
+  const relative = path.relative(process.cwd(), path.resolve(target));
+  return targetKind !== 'directory' || relative.startsWith('..') || path.isAbsolute(relative) ? '' : relative.split(path.sep).join('/');
 }
 
 /** Never fails the scan: the plan is complete without patches. */
@@ -72,12 +83,14 @@ async function addPatches(result: ScanResult): Promise<void> {
   }
 }
 
-export async function writeReports(result: ScanResult, agent: Agent, outputDir: string): Promise<WrittenReport[]> {
+/** Writes SARIF only when `sarifBase` is set. See `SarifOptions.base`. */
+export async function writeReports(result: ScanResult, agent: Agent, outputDir: string, sarifBase?: string): Promise<WrittenReport[]> {
   const plan = buildPlan(result, agent);
   const files: { label: string; name: string; content: string }[] = [
     { label: 'Fix plan', name: planFileName(agent), content: plan },
     { label: 'Dashboard', name: OUTPUT_FILES.html, content: buildHtml(result, plan) },
     { label: 'CBOM', name: OUTPUT_FILES.cbom, content: `${JSON.stringify(buildCbom(result), null, 2)}\n` },
+    ...(sarifBase === undefined ? [] : [{ label: 'SARIF', name: OUTPUT_FILES.sarif, content: `${JSON.stringify(buildSarif(result, { base: sarifBase }), null, 2)}\n` }]),
   ];
   await fs.mkdir(outputDir, { recursive: true });
   return Promise.all(

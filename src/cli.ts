@@ -26,6 +26,8 @@ program
   .argument('<target>', 'project folder or .zip file')
   .addOption(new Option('-a, --agent <name>', 'AI coding agent the fix plan is written for').choices([...AGENTS]).default('claude'))
   .option('-o, --output <dir>', 'folder to write the reports to', '.')
+  .option('--sarif', 'also write qrypsol.sarif (SARIF 2.1.0) for GitHub code scanning')
+  .addOption(new Option('--format <name>', 'also write this report format. The same as --sarif').choices(['sarif']))
   .option('--open', 'open the dashboard in your browser when the scan finishes')
   .option('--ai-fix', 'add suggested patches to the top findings, using your own ANTHROPIC_API_KEY or OPENAI_API_KEY. Sends redacted snippets to that provider')
   .action(async (target: string, options: ScanCommandOptions) => {
