@@ -1,9 +1,9 @@
 import chalk from 'chalk';
 import Table from 'cli-table3';
-import ora from 'ora';
 import { probe, type ProbeCheck, type ProbeResult } from '../engine/probe.js';
 import { stripControl } from '../engine/text.js';
 import { SEVERITY_COLOR } from '../reporters/terminal.js';
+import { startSpinner } from './spinner.js';
 
 const RESULT_LABEL = (result: ProbeCheck['result']): string =>
   result === 'ok' ? chalk.green('OK') : result === 'unknown' ? chalk.cyan('UNKNOWN') : SEVERITY_COLOR[result](result);
@@ -39,7 +39,7 @@ function wrap(text: string, width: number): string {
 }
 
 export async function runProbe(input: string, options: { timeout: number }): Promise<ProbeResult> {
-  const spinner = ora({ text: `Probing ${input}`, discardStdin: false }).start();
+  const spinner = startSpinner(`Probing ${input}`, { announce: true });
   try {
     const result = await probe(input, options.timeout);
     spinner.stop();

@@ -1,6 +1,5 @@
 import path from 'node:path';
 import chalk from 'chalk';
-import ora from 'ora';
 import { OUTPUT_FILES } from '../engine/outputs.js';
 import type { Severity } from '../engine/types.js';
 import { banner } from '../reporters/terminal.js';
@@ -9,6 +8,7 @@ import { buildWorkspaceCbom } from '../workspace/cbom.js';
 import { projectName, scanWorkspace, type WorkspaceRun } from '../workspace/scan.js';
 import { countAtOrAbove } from './gate.js';
 import { openReport, writeFiles } from './output.js';
+import { startSpinner } from './spinner.js';
 
 export interface WorkspaceCommandOptions {
   output: string;
@@ -19,7 +19,7 @@ export interface WorkspaceCommandOptions {
 
 export async function runScanWorkspace(root: string, options: WorkspaceCommandOptions): Promise<{ run: WorkspaceRun; failed: boolean }> {
   console.log(banner());
-  const spinner = ora({ text: 'Looking for projects', discardStdin: false }).start();
+  const spinner = startSpinner('Looking for projects', { announce: true });
   let run: WorkspaceRun;
   try {
     let lastUpdate = 0;

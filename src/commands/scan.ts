@@ -1,6 +1,5 @@
 import path from 'node:path';
 import chalk from 'chalk';
-import ora from 'ora';
 import { detectProvider, enrichFindings, NO_KEY_HINT, selectForEnrichment } from '../ai/enrich.js';
 import type { Agent } from '../agents.js';
 import { FRAMEWORK_IDS, type FrameworkId } from '../compliance/frameworks.js';
@@ -23,6 +22,7 @@ import { banner, renderTerminal, type WrittenReport } from '../reporters/termina
 import { loadBaseline } from './baseline.js';
 import { applyGate } from './gate.js';
 import { openReport, type ReportFile, writeFiles } from './output.js';
+import { startSpinner } from './spinner.js';
 
 export interface ScanCommandOptions extends NotifyOptions {
   agent: Agent;
@@ -54,7 +54,7 @@ export async function runScan(target: string, options: ScanCommandOptions): Prom
   const baseline = options.baseline === undefined ? undefined : await loadBaseline(options.baseline);
   const notification = await notificationFor(target, options);
   const needsPosture = Boolean(options.compliance || options.pdf || notification);
-  const spinner = ora({ text: 'Scanning', discardStdin: false }).start();
+  const spinner = startSpinner('Scanning', { announce: true });
   let result: ScanRun;
   try {
     let lastUpdate = 0;
@@ -124,7 +124,7 @@ async function addPatches(result: ScanResult): Promise<void> {
     return;
   }
   const snippets = count === 1 ? '1 code snippet' : `${count} code snippets`;
-  const spinner = ora({ text: `Sending ${snippets}, with detected secrets redacted, to ${provider.label} (${provider.model})`, discardStdin: false }).start();
+  const spinner = startSpinner(`Sending ${snippets}, with detected secrets redacted, to ${provider.label} (${provider.model})`, { announce: true });
   try {
     const { patched, model } = await enrichFindings(result.findings, provider);
     spinner.succeed(`Added ${patched} suggested ${patched === 1 ? 'patch' : 'patches'} from ${model}. Review each one before you apply it.\n`);
