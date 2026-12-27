@@ -1,0 +1,36 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`results > finds every planted problem in the fixture and none of the decoys 1`] = `
+[
+  "Dockerfile:2 iac/container-root HIGH (no USER instruction)",
+  "Dockerfile:5 iac/hardcoded-secret MEDIUM (NPM_TOKEN as a build argument)",
+  "Dockerfile:7 iac/hardcoded-secret CRITICAL (SESSION_SECRET)",
+  "deploy/k8s/api.yaml:10 iac/host-namespace HIGH (hostPID: true)",
+  "deploy/k8s/api.yaml:15 iac/privileged-container CRITICAL (api)",
+  "deploy/k8s/api.yaml:16 iac/container-root HIGH (api sets runAsUser: 0)",
+  "deploy/k8s/api.yaml:18 iac/dangerous-capability HIGH (NET_ADMIN on api)",
+  "deploy/k8s/api.yaml:23 iac/hardcoded-secret CRITICAL (STRIPE_WEBHOOK_SECRET)",
+  "deploy/k8s/api.yaml:27 iac/container-root MEDIUM (sidecar may run as root, runAsNonRoot is not set)",
+  "deploy/k8s/api.yaml:32 iac/docker-socket CRITICAL (/var/run/docker.sock)",
+  "deploy/k8s/api.yaml:39 iac/hardcoded-secret HIGH (Secret db: password)",
+  "deploy/k8s/api.yaml:50 iac/open-ingress HIGH (api-ingress: all ports)",
+  "deploy/k8s/api.yaml:9 iac/host-network HIGH (hostNetwork: true)",
+  "docker-compose.yml:10 iac/hardcoded-secret HIGH (DATABASE_URL)",
+  "docker-compose.yml:19 iac/hardcoded-secret HIGH (POSTGRES_PASSWORD)",
+  "docker-compose.yml:21 iac/open-ingress MEDIUM (PostgreSQL of db on every interface)",
+  "docker-compose.yml:25 iac/privileged-container CRITICAL (agent)",
+  "docker-compose.yml:26 iac/host-network HIGH (agent)",
+  "docker-compose.yml:27 iac/host-namespace HIGH (agent sets pid: host)",
+  "docker-compose.yml:28 iac/dangerous-capability HIGH (SYS_ADMIN on agent)",
+  "docker-compose.yml:30 iac/docker-socket CRITICAL (/var/run/docker.sock in agent)",
+  "docker-compose.yml:8 iac/container-root HIGH (api sets user root)",
+  "infra/main.tf:20 iac/open-ingress LOW (aws_security_group.web: port 443)",
+  "infra/main.tf:28 iac/open-ingress CRITICAL (aws_security_group.web: port 22 SSH)",
+  "infra/main.tf:43 iac/hardcoded-secret CRITICAL (password)",
+  "infra/main.tf:44 iac/public-database HIGH (aws_db_instance.main)",
+  "infra/main.tf:45 iac/unencrypted-storage HIGH (aws_db_instance.main sets storage_encrypted to false)",
+  "infra/storage.tf:11 iac/unencrypted-storage HIGH (aws_ebs_volume.data does not set encrypted)",
+  "infra/storage.tf:2 iac/unencrypted-storage MEDIUM (aws_s3_bucket.exports relies on the S3 default (SSE-S3))",
+  "infra/storage.tf:8 iac/public-storage HIGH (aws_s3_bucket_acl.exports uses public-read)",
+]
+`;
