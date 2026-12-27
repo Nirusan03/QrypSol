@@ -199,7 +199,7 @@ describe('interface', () => {
 
   it('starts with an example, its grades and its marked lines', () => {
     expect(value('#code')).toBe(PRESETS[0]?.code);
-    expect(all('.gauge').map((gauge) => gauge.querySelector('svg')?.getAttribute('aria-label'))).toEqual([expect.stringMatching(/^Security hygiene: grade \S+, \d+ out of 100$/), expect.stringMatching(/^Quantum readiness: grade/)]);
+    expect(all('.grade [role="img"]').map((ruler) => ruler.getAttribute('aria-label'))).toEqual([expect.stringMatching(/^Security hygiene: grade \S+, \d+ out of 100$/), expect.stringMatching(/^Quantum readiness: grade/)]);
     expect(all('#findings > li').length).toBe(analyze('js', PRESETS[0]?.code ?? '').findings.length);
     expect(all('#mirror .hit').length).toBeGreaterThan(2);
   });
@@ -218,6 +218,8 @@ describe('interface', () => {
     expect(value('#type')).toBe('python');
     expect(all('#findings > li')).toHaveLength(1);
     expect($('#findings').textContent).toContain('MD5');
+    expect($('#findings').textContent).toContain('How to fix it');
+    expect($('#findings').textContent).toContain('What can happen');
     expect(all('#mirror .hit')).toHaveLength(1);
     expect(all('#mirror img, #findings img')).toHaveLength(0);
     expect(all('[data-preset][aria-pressed="true"]')).toHaveLength(0);
