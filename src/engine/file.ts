@@ -1,0 +1,88 @@
+import { analyzeSource, type AstHit, extractScripts } from './ast.js';
+import { fileKind } from './filetype.js';
+import { ruleMeta } from './rules/catalog.js';
+import { scanPqc } from './rules/pqc.js';
+import { redact, scanLinePatterns, scanSecrets, type Span } from './rules/secrets.js';
+import { dedupe, findingId, fingerprint, score } from './scorer.js';
+import { stripControl } from './text.js';
+import type { CryptoAsset, Finding, RawFinding, ScanResult, Severity, Snippet, SourceFile } from './types.js';
+
+// Everything in this module works on text in memory, so it also runs in a browser.
+
+const CONTEXT_LINES = 2;
+const MAX_LINE_LENGTH = 200;
+
+export interface FileReport {
+  findings: Finding[];
+  /** Every algorithm in the file. */
+  assets: CryptoAsset[];
+  parseFailed: boolean;
+}
+
+/** Runs every rule module on one file. */
+export function scanFile(file: SourceFile): FileReport {
+  const kind = fileKind(file.path, file.content);
+  let ast: AstHit[] | null = null;
+  let parseFailed = false;
+  if (kind === 'js' || kind === 'markup') {
+    const code = kind === 'markup' ? extractScripts(file.content) : file.content;
+    const result = analyzeSource(code, kind === 'markup' ? `${file.path}.tsx` : file.path);
+    if (result.parsed) ast = result.hits;
+    else parseFailed = true;
+  }
+
+  const secrets = scanSecrets(file, kind);
+  const pqc = scanPqc(file, kind, ast);
+  const web: RawFinding[] = ast
+    ? ast.flatMap((hit) => (hit.kind === 'web' ? [{ ruleId: hit.pattern, file: file.path, line: hit.line }] : []))
+    : scanLinePatterns(file, kind);
+
+  const findings = finish(file, [...secrets.findings, ...web, ...pqc.findings], secrets.redactions);
+  return { findings, assets: pqc.assets, parseFailed };
+}
+
+/** Attaches the catalog text and a redacted snippet to each finding. */
+export function finish(file: SourceFile, found: readonly RawFinding[], redactions: readonly Span[]): Finding[] {
+  if (found.length === 0) return [];
+  // Snippets come from the redacted text, so no report ever contains a detected secret.
+  const lines = redact(file.content, redactions).split(/\r?\n/);
+  return dedupe(found, (id) => ruleMeta(id).severity).map((finding) => toFinding(finding, lines));
+}
+
+function toFinding(finding: RawFinding & { severity: Severity }, lines: readonly string[]): Finding {
+  const meta = ruleMeta(finding.ruleId);
+  return {
+    id: findingId(finding),
+    fingerprint: fingerprint(finding, lines[finding.line - 1] ?? ''),
+    ruleId: finding.ruleId,
+    title: meta.title,
+    category: meta.category,
+    severity: finding.severity,
+    file: finding.file,
+    line: finding.line,
+    ...(finding.subject ? { subject: finding.subject } : {}),
+    why: meta.why,
+    fix: meta.fix,
+    ...(meta.replacement ? { replacement: meta.replacement } : {}),
+    ...(meta.cwe ? { cwe: meta.cwe } : {}),
+    snippet: snippetAt(lines, finding.line),
+  };
+}
+
+function snippetAt(lines: readonly string[], line: number): Snippet {
+  const start = Math.max(1, line - CONTEXT_LINES);
+  const end = Math.min(lines.length, line + CONTEXT_LINES);
+  return {
+    startLine: start,
+    highlight: line,
+    lines: lines.slice(start - 1, end).map((text) => {
+      const clean = stripControl(text).replace(/\t/g, '  ');
+      return clean.length > MAX_LINE_LENGTH ? `${clean.slice(0, MAX_LINE_LENGTH)}…` : clean;
+    }),
+  };
+}
+
+export const scoresFor = (findings: readonly Finding[]): ScanResult['scores'] => ({
+  security: score(findings.filter((finding) => finding.category === 'security')),
+  quantum: score(findings.filter((finding) => finding.category === 'quantum')),
+});
