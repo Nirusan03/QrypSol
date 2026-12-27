@@ -4,6 +4,7 @@ import { stripControl } from '../engine/text.js';
 import { type Category, type Finding, type LibraryStatus, type ScanResult, SEVERITIES, type Score, type Severity } from '../engine/types.js';
 import { VERSION } from '../version.js';
 import { groupAssets } from './cbom.js';
+import { renderPosture } from './compliance.js';
 import { coverageNotes } from './notes.js';
 
 const LETTERS: Record<string, string[]> = {
@@ -128,6 +129,8 @@ export function renderTerminal(result: ScanResult, reports: readonly WrittenRepo
       '',
     );
   }
+
+  if (result.compliance) out.push(renderPosture(result.compliance), '');
 
   const notes = coverageNotes(result);
   if (notes.length > 0) out.push(...notes.map((note) => chalk.yellow(`! ${note}`)), '');

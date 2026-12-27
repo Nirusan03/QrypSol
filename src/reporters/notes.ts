@@ -2,7 +2,7 @@ import { stripControl } from '../engine/text.js';
 import type { ScanResult } from '../engine/types.js';
 
 /** Says what the scores do not cover, so a high grade is never mistaken for full coverage. */
-export function coverageNotes({ coverage, scores }: ScanResult): string[] {
+export function coverageNotes({ coverage, scores, compliance, infrastructure }: ScanResult): string[] {
   const notes: string[] = [];
   if (coverage.since !== undefined) notes.push(`Only changes since ${stripControl(coverage.since)} were checked. The scores rate these changes, not the whole project.`);
   if (coverage.baseline) {
@@ -26,6 +26,8 @@ export function coverageNotes({ coverage, scores }: ScanResult): string[] {
   if (coverage.excluded > 0) notes.push(`${coverage.excluded === 1 ? '1 file or folder was' : `${coverage.excluded} files or folders were`} excluded by this project's settings.`);
   if (coverage.suppressed > 0) notes.push(`${coverage.suppressed === 1 ? '1 finding is' : `${coverage.suppressed} findings are`} hidden by qrypsol-ignore comments.`);
   if (coverage.disabledRules.length > 0) notes.push(`Turned off in .qrypsolrc.json: ${coverage.disabledRules.join(', ')}.`);
+  const extra = compliance ? (infrastructure?.findings.length ?? 0) : 0;
+  if (extra > 0) notes.push(`${extra === 1 ? '1 finding' : `${extra} findings`} in infrastructure files ${extra === 1 ? 'counts' : 'count'} for compliance, but not for the scores. Run qrypsol harden to see how to fix ${extra === 1 ? 'it' : 'them'}.`);
   if (coverage.filesScanned === 0) notes.push('No text files were found, so these scores mean nothing. Check the path.');
   return notes;
 }
