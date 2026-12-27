@@ -25,6 +25,7 @@ You can also use it without the command line:
 
 - [VS Code extension](#vs-code-extension) that underlines problems while you work
 - [GitHub Action](#github-code-scanning) for pull requests
+- [Live playground](https://nirusan03.github.io/QrypSol/playground.html) to paste some code and try it in your browser
 
 ## Quickstart
 
@@ -307,6 +308,12 @@ code --install-extension vscode-qrypsol-2.0.0.vsix
 
 It works in Cursor and Windsurf too. Choose **Extensions: Install from VSIX** in the command palette.
 
+## Live playground
+
+[Open the playground](https://nirusan03.github.io/QrypSol/playground.html), choose an example or paste your own code, and see the grades, the vulnerable lines and the CBOM. The engine runs inside the page. What you paste does not leave your browser, and the page is not allowed to make connections.
+
+For a copy without a website, open `docs/playground.html` in your browser.
+
 ## GitHub code scanning
 
 Save this as `.github/workflows/qrypsol.yml`. Findings then show up in the Security tab and next to the changed lines of a pull request.
@@ -552,6 +559,7 @@ npm install
 npm run typecheck
 npm run build
 npm test
+npm run playground   # after a change to the engine: updates docs/playground.js
 npm run advisories   # updates the list of known vulnerabilities from osv.dev
 ```
 
@@ -570,6 +578,7 @@ The last command is for maintainers and is the only one that needs a network. It
 | `src/ai` | `--ai-fix` |
 | `action.yml` | The GitHub Action |
 | `extensions/vscode-qrypsol` | The VS Code extension |
+| `playground` | Source of the playground |
 | `test-fixtures/vulnerable-app` | A small app with planted problems. Every credential in it is fake |
 
 ## License
