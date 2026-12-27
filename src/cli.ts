@@ -14,6 +14,7 @@ import { UserError } from './engine/errors.js';
 import { BASELINE_FILE } from './engine/outputs.js';
 import { NOTIFY_ON, WEBHOOK_VARIABLE } from './notify/options.js';
 import { NOTIFY_FORMATS } from './notify/payload.js';
+import { banner, color } from './ui/terminal.js';
 import { VERSION } from './version.js';
 
 // Commands are imported when they run. The pre-commit hook starts QrypSol on every commit, so startup has to be short.
@@ -28,7 +29,17 @@ const program = new Command()
   .name('qrypsol')
   .description('Checks a codebase for leaked secrets, unsafe patterns and quantum-vulnerable cryptography. Runs on your machine.')
   .version(VERSION)
-  .showHelpAfterError('Run qrypsol --help to see every option.');
+  .showHelpAfterError('Run qrypsol --help to see every option.')
+  .addHelpText('beforeAll', ({ error }) => (error ? '' : banner()))
+  .addHelpText('after', `\n${color.brand.bold('Examples')}\n  qrypsol scan . --open\n  qrypsol explain pqc/md5\n  qrypsol diff --fail-on high`)
+  .configureHelp({
+    helpWidth: Math.max(60, Math.min(process.stdout.columns ?? 100, 100)),
+    // "Usage" shares its line with the command, so it keeps its colon.
+    styleTitle: (text) => color.brand.bold(text === 'Usage:' ? text : text.replace(/:$/, '')),
+    styleCommandText: (text) => chalk.bold(text),
+    styleSubcommandText: (text) => chalk.bold(text),
+    styleOptionText: (text) => chalk.bold(text),
+  });
 
 program
   .command('scan')
@@ -165,10 +176,12 @@ program
   .action(async () => (await import('./commands/mcp.js')).runMcp());
 
 try {
-  await program.parseAsync();
+  // Most people first start it without a command. A default action would accept wrong command names as well.
+  if (process.argv.length <= 2) (await import('./commands/welcome.js')).runWelcome();
+  else await program.parseAsync();
 } catch (error) {
   const expected = error instanceof UserError;
   const { message, stack, code } = error as NodeJS.ErrnoException;
-  console.error(chalk.red(expected || code ? message : (stack ?? message)));
+  console.error(color.critical(expected || code ? message : (stack ?? message)));
   process.exitCode = 1;
 }
