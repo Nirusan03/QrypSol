@@ -3,6 +3,7 @@ import chalk from 'chalk';
 import { Command, InvalidArgumentError, Option } from 'commander';
 import { AGENTS } from './agents.js';
 import { parseThreshold } from './commands/gate.js';
+import type { HardenCommandOptions } from './commands/harden.js';
 import type { ScanCommandOptions } from './commands/scan.js';
 import { UserError } from './engine/errors.js';
 import { VERSION } from './version.js';
@@ -36,6 +37,16 @@ program
     const { runScan } = await import('./commands/scan.js');
     const { failed } = await runScan(target, options);
     if (failed) process.exitCode = 1;
+  });
+
+program
+  .command('harden')
+  .description('check Dockerfiles, Compose files, Kubernetes manifests and Terraform for dangerous settings, and show how to fix them')
+  .argument('<path>', 'project folder, .zip file or a single file')
+  .option('--fail-on <severity>', 'exit with code 1 if a finding is this severe or worse: critical, high, medium or low', parseThreshold)
+  .action(async (target: string, options: HardenCommandOptions) => {
+    const { runHarden } = await import('./commands/harden.js');
+    if (await runHarden(target, options)) process.exitCode = 1;
   });
 
 const guard = program.command('guard').description('stop commits that contain critical secrets or new quantum-vulnerable cryptography');
