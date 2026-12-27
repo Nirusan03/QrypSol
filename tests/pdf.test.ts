@@ -219,7 +219,7 @@ describe('scan --pdf and --compliance', () => {
     expect(text()).not.toContain('OWASP');
     expect(await read('qrypsol-cbom.json')).toContain('qrypsol:compliance:soc2');
     expect(await read('qrypsol.sarif')).toContain('"taxonomies"');
-    expect(await read('qrypsol-report.html')).toContain('compliance-title');
+    expect(await read('qrypsol-report.html')).toContain('id="compliance"');
     const pages = parsePdf(await fs.readFile(path.join(dir, 'qrypsol-audit-report.pdf'))).pages.join('\n');
     expect(pages).toContain('CC6.7');
     expect(pages).not.toContain('OWASP Top 10:2021');

@@ -223,11 +223,11 @@ describe('reports with --compliance', () => {
 
   it('adds a section and the controls of each finding to the dashboard', () => {
     const html = buildHtml(only('soc2', 'iso27001'), '');
-    expect(html).toContain('id="compliance-title"');
+    expect(html).toContain('id="compliance"');
     expect(html).toContain('A.8.24');
     expect(html).toContain('SOC 2 CC6.1');
     expect(html).not.toContain('OWASP');
-    expect(buildHtml(run, '')).not.toContain('compliance-title');
+    expect(buildHtml(run, '')).not.toContain('id="compliance"');
   });
 
   it('contains no secret, also not from infrastructure files', () => {
