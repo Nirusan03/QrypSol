@@ -32,6 +32,7 @@ jobs:
         uses: ./
         with:
           fail-on: high
+          harden: true
 
       # Also runs when the scan failed the job, because that is when the findings matter.
       - name: Upload the findings to GitHub code scanning

@@ -15,6 +15,9 @@ inputs:
   output:
     description: Folder for the reports, relative to the workspace.
     default: .
+  harden:
+    description: Set to true to also check Dockerfiles, Compose files, Kubernetes manifests and Terraform. Uses the same threshold.
+    default: 'false'
 
 outputs:
   sarif:
@@ -56,3 +59,15 @@ runs:
         options=(--sarif --output "$QRYPSOL_OUTPUT")
         if [ -n "$QRYPSOL_FAIL_ON" ]; then options+=(--fail-on "$QRYPSOL_FAIL_ON"); fi
         node "$QRYPSOL_CLI" scan "${options[@]}" -- "$QRYPSOL_PATH"
+
+    - name: Check infrastructure
+      if: ${{ !cancelled() && inputs.harden == 'true' }}
+      shell: bash
+      env:
+        QRYPSOL_CLI: ${{ github.action_path }}/dist/cli.js
+        QRYPSOL_PATH: ${{ inputs.path }}
+        QRYPSOL_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        options=()
+        if [ -n "$QRYPSOL_FAIL_ON" ]; then options+=(--fail-on "$QRYPSOL_FAIL_ON"); fi
+        node "$QRYPSOL_CLI" harden ${options[@]+"${options[@]}"} -- "$QRYPSOL_PATH"
