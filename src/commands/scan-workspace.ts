@@ -2,8 +2,8 @@ import path from 'node:path';
 import chalk from 'chalk';
 import { OUTPUT_FILES } from '../engine/outputs.js';
 import type { Severity } from '../engine/types.js';
-import { banner } from '../reporters/terminal.js';
 import { buildWorkspaceHtml, renderWorkspace } from '../reporters/workspace.js';
+import { banner, color, symbols } from '../ui/terminal.js';
 import { buildWorkspaceCbom } from '../workspace/cbom.js';
 import { projectName, scanWorkspace, type WorkspaceRun } from '../workspace/scan.js';
 import { countAtOrAbove } from './gate.js';
@@ -52,10 +52,10 @@ function gate({ projects }: WorkspaceRun, failOn: Severity | undefined): boolean
   if (gated.length === 0) return false;
   const failed = gated.filter(({ count }) => count > 0);
   if (failed.length === 0) {
-    console.log(`\n${chalk.green('Gate passed')}: no project reaches its threshold.`);
+    console.log(`\n${color.good.bold(`${symbols.ok} Gate passed`)}: no project reaches its threshold.`);
     return false;
   }
   const names = failed.map(({ project, count }) => `${projectName(project)} (${count})`);
-  console.log(`\n${chalk.red.bold('Gate failed')}: ${failed.length} of ${projects.length} projects ${failed.length === 1 ? 'reaches its' : 'reach their'} threshold: ${names.slice(0, 10).join(', ')}${names.length > 10 ? ` and ${names.length - 10} more` : ''}. Exiting with code 1.`);
+  console.log(`\n${color.critical.bold(`${symbols.fail} Gate failed`)}: ${failed.length} of ${projects.length} projects ${failed.length === 1 ? 'reaches its' : 'reach their'} threshold: ${names.slice(0, 10).join(', ')}${names.length > 10 ? ` and ${names.length - 10} more` : ''}. Exiting with code 1.`);
   return true;
 }

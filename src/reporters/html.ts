@@ -4,13 +4,17 @@ import { evidenceOf } from '../compliance/posture.js';
 import { ADVISORIES_DATE } from '../engine/deps/advisories.js';
 import { stripControl } from '../engine/text.js';
 import { type Category, type CryptoLibrary, type Finding, type LibraryStatus, type QuantumStatus, type ScanResult, SEVERITIES, type Score, type Severity } from '../engine/types.js';
+import { BASICS, type Example, type Topic, topicFor, URGENCY } from '../explain/index.js';
+import { logoSvg } from '../ui/theme.js';
 import { VERSION } from '../version.js';
 import { type AssetGroup, groupAssets, groupLibraries } from './cbom.js';
 import { COMPLIANCE_STYLES, complianceSection, controlList } from './compliance-html.js';
 import { LIBRARY_STATUS, libraryLabel } from './dependencies.js';
-import { SCRIPT, STYLES } from './html-assets.js';
+import { SCRIPT, STYLES, THEME_SCRIPT } from './html-assets.js';
 import { findingPrompt } from './markdown.js';
 import { coverageNotes } from './notes.js';
+import { startHere, verdict } from './overview.js';
+import { type Problem, problemsIn } from './problems.js';
 
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escapeHtml = (value: string | number): string => stripControl(String(value)).replace(/[&<>"']/g, (ch) => ESCAPES[ch] as string);
@@ -36,20 +40,22 @@ const SHAPES: Record<string, string> = {
 };
 export const tag = (shape: string, label: string): string => `<span class="tag"><svg viewBox="0 0 14 14" aria-hidden="true">${SHAPES[shape]}</svg>${escapeHtml(label)}</span>`;
 
-function gauge(label: string, { score, grade }: Score): string {
-  const radius = 72;
-  const sweep = 0.75 * 2 * Math.PI * radius;
-  const color = score >= 80 ? 'var(--good)' : score >= 60 ? 'var(--medium)' : 'var(--critical)';
-  const arc = (length: number, attributes: string): string =>
-    `<circle cx="90" cy="90" r="${radius}" fill="none" stroke="${color}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${length.toFixed(1)} 1000" transform="rotate(135 90 90)" ${attributes}/>`;
-  return `<div class="gauge">
-  <svg viewBox="0 0 180 160" role="img" aria-label="${escapeHtml(`${label}: grade ${grade}, ${score} out of 100`)}">
-    ${arc(sweep, 'opacity="0.2"')}
-    ${score > 0 ? arc((sweep * score) / 100, 'class="arc"') : ''}
-    <text class="grade" x="90" y="100" text-anchor="middle">${escapeHtml(grade)}</text>
-    <text class="points" x="90" y="128" text-anchor="middle">${score} of 100</text>
-  </svg>
-  <h2>${escapeHtml(label)}</h2>
+const scoreColor = (score: number): string => (score >= 80 ? 'var(--good)' : score >= 60 ? 'var(--medium)' : 'var(--critical)');
+
+const GRADE_BANDS = [['F', 60], ['D', 10], ['C', 10], ['B', 10], ['A', 10]] as const;
+
+/** The grade on a ruler from 0 to 100, with the letters where their ranges are. */
+function gradeRow(label: string, about: string, { score, grade }: Score): string {
+  return `<div class="grade" style="--tone:${scoreColor(score)}">
+  <h3>${escapeHtml(label)}</h3>
+  <p class="muted">${escapeHtml(about)}</p>
+  <strong class="letter" aria-hidden="true">${escapeHtml(grade)}</strong>
+  <div class="ruler" role="img" aria-label="${escapeHtml(`${label}: grade ${grade}, ${score} out of 100`)}">
+    <div class="track"><i style="width:${score}%"></i></div>
+    <b class="mark" style="left:${score}%"></b>
+    <div class="bands">${GRADE_BANDS.map(([letter, size]) => `<span style="flex:${size}"${grade.startsWith(letter) ? ' class="on"' : ''}>${letter}</span>`).join('')}</div>
+  </div>
+  <span class="points">${score} of 100</span>
 </div>`;
 }
 
@@ -61,36 +67,40 @@ function deadline(result: ScanResult, groups: readonly AssetGroup[]): string {
   const start = Math.min(2026, scanned.getUTCFullYear());
   const end = Math.max(2039, scanned.getUTCFullYear() + 2);
   const phases = [
-    { from: start, to: 2031, label: 'Allowed', detail: 'until the end of 2030' },
-    { from: 2031, to: 2036, label: 'Deprecated', detail: '2031 to 2035' },
-    { from: 2036, to: end, label: 'Disallowed', detail: 'from 2036' },
+    { from: start, to: 2031, name: 'allowed', label: 'Allowed', detail: 'until the end of 2030' },
+    { from: 2031, to: 2036, name: 'deprecated', label: 'Deprecated', detail: '2031 to 2035' },
+    { from: 2036, to: end, name: 'disallowed', label: 'Disallowed', detail: 'from 2036' },
   ];
   const headline =
     vulnerable > 0 ? `${plural(vulnerable, 'algorithm')} here ${vulnerable === 1 ? 'has' : 'have'} an end date` : 'No quantum-vulnerable algorithms found';
   const body =
     vulnerable > 0
-      ? 'NIST retires RSA, elliptic-curve and Diffie-Hellman cryptography on this schedule, at every key size. Move key exchange first, because traffic recorded today can be decrypted later.'
-      : 'NIST retires RSA, elliptic-curve and Diffie-Hellman cryptography on this schedule. None was found in the files that were analysed.';
+      ? 'NIST retires RSA, elliptic curves and Diffie-Hellman on this schedule, at every key size. Replace key exchange first, because traffic recorded today can be opened later.'
+      : 'NIST retires RSA, elliptic curves and Diffie-Hellman on this schedule. None was found in the files that were analysed.';
   return `<div class="deadline">
-  <h2>${headline}</h2>
-  <p>${body}</p>
-  <div class="timeline">
-    <div class="today" style="left:${(((today - start) / (end - start)) * 100).toFixed(1)}%">Scan date</div>
-    <div class="phases">${phases
-      .map((phase) => `<div class="phase" style="flex:${phase.to - phase.from}"><i></i><b>${phase.label}</b><span>${phase.detail}</span></div>`)
-      .join('')}</div>
+  <h3>${headline}</h3>
+  <p class="muted">${body}</p>
+  <div class="ruler" role="img" aria-label="Schedule: allowed until the end of 2030, deprecated from 2031 to 2035, disallowed from 2036">
+    <b class="mark" style="left:${(((today - start) / (end - start)) * 100).toFixed(1)}%"><span>Scan date</span></b>
+    <div class="phases">${phases.map((phase) => `<div class="${phase.name}" style="flex:${phase.to - phase.from}"><i></i><strong>${phase.label}</strong><span class="muted">${phase.detail}</span></div>`).join('')}</div>
   </div>
 </div>`;
 }
 
-function severityCard(severity: Severity, findings: readonly Finding[]): string {
-  const matches = findings.filter((finding) => finding.severity === severity);
-  const security = matches.filter((finding) => finding.category === 'security').length;
-  return `<button type="button" class="severity" data-severity="${severity}" aria-pressed="false">
-  ${tag(severity, SEVERITY_LABEL[severity])}
-  <strong>${matches.length}</strong>
-  <small>${security} security, ${matches.length - security} quantum</small>
-</button>`;
+function startSection(problems: readonly Problem[]): string {
+  const subjects = startHere(problems);
+  if (subjects.length === 0) return '';
+  const items = subjects.map(
+    ({ topic: { id, title, what, urgency }, severity, places }) => `<li>
+  <div>
+    <h3>${escapeHtml(title)}</h3>
+    <p>${escapeHtml(what)}</p>
+    <p class="muted">${tag(severity, URGENCY[urgency])}<code>${escapeHtml(places[0] ?? '')}</code>${places.length > 1 ? ` and ${plural(places.length - 1, 'other place')}` : ''}</p>
+  </div>
+  <button type="button" class="button" data-show="${id}">Show how to fix it</button>
+</li>`,
+  );
+  return `<section aria-labelledby="start-title"><h2 id="start-title">Start here</h2><ol class="start">${items.join('')}</ol></section>`;
 }
 
 function codeBlock(finding: Finding): string {
@@ -113,7 +123,7 @@ function patchBlock(finding: Finding): string {
 }
 
 function findingRow(finding: Finding, index: number, controls: readonly string[]): string {
-  const text = [...controls, finding.title, finding.subject, finding.file, finding.ruleId, finding.severity, finding.cwe].filter(Boolean).join(' ').toLowerCase();
+  const text = [...controls, topicFor(finding.ruleId)?.id, finding.title, finding.subject, finding.file, finding.ruleId, finding.severity, finding.cwe].filter(Boolean).join(' ').toLowerCase();
   return `<tbody data-severity="${finding.severity}" data-category="${finding.category}" data-text="${escapeHtml(text)}">
 <tr>
   <td>${tag(finding.severity, SEVERITY_LABEL[finding.severity])}</td>
@@ -122,15 +132,18 @@ function findingRow(finding: Finding, index: number, controls: readonly string[]
   <td class="area">${CATEGORY_LABEL[finding.category]}</td>
 </tr>
 <tr class="detail" id="detail-${index}" hidden>
-  <td colspan="4">
+  <td colspan="4"><div class="split">
+  <div>
     ${codeBlock(finding)}
     <h3>Why it matters</h3><p>${escapeHtml(finding.why)}</p>
-    ${finding.replacement ? `<h3>Move to</h3><p>${escapeHtml(finding.replacement)}</p>` : ''}
     <h3>How to fix it</h3><ol>${finding.fix.map((step) => `<li>${escapeHtml(step)}</li>`).join('')}</ol>
+    ${finding.replacement ? `<h3>Move to</h3><p>${escapeHtml(finding.replacement)}</p>` : ''}
     ${controlList(controls)}
     ${patchBlock(finding)}
-    <button type="button" class="button" data-copy="${index}">Copy fix prompt</button>
-  </td>
+    <p class="actions"><button type="button" class="button" data-copy="${index}">Copy fix prompt</button><span class="muted">for Claude, Cursor or another AI agent</span></p>
+  </div>
+  <aside class="about" data-topic="${topicFor(finding.ruleId)?.id ?? ''}" aria-label="In plain words"></aside>
+  </div></td>
 </tr>
 </tbody>`;
 }
@@ -151,25 +164,50 @@ function assetRow(group: AssetGroup): string {
 </tr>`;
 }
 
+const exampleBlock = (label: string, { file, code }: Example): string => `<p class="example"><strong>${label}</strong> <span class="muted">${escapeHtml(file)}</span></p><pre class="code" tabindex="0" aria-label="${label}"><span>${code.split('\n').map((line) => escapeHtml(line) || ' ').join('</span><span>')}</span></pre>`;
+
+/** Written once per topic. The script copies it next to each finding that opens. */
+const aboutTemplate = (topic: Topic): string => `<template id="about-${topic.id}">
+<h3>In plain words</h3><p>${escapeHtml(topic.what)}</p><p>${escapeHtml(topic.like)}</p>
+<h3>What can happen</h3><p>${escapeHtml(topic.harm)}</p>
+<h3>${URGENCY[topic.urgency]}</h3><p>${escapeHtml(topic.timing)}</p>
+${topic.fine ? `<h3>When you can leave it</h3><p>${escapeHtml(topic.fine)}</p>` : ''}
+<details><summary>See an example</summary>${exampleBlock('Before', topic.bad)}${exampleBlock('After', topic.good)}</details>
+</template>`;
+
 function findingsSection(findings: readonly Finding[], controls: (finding: Finding) => string[]): string {
   if (findings.length === 0) {
-    return '<section aria-labelledby="findings-title"><h2 id="findings-title">Findings</h2><p class="empty">Nothing to fix. No rule matched the scanned files.</p></section>';
+    return '<section aria-labelledby="findings"><h2 id="findings">Findings</h2><p class="muted lead">There are none. To keep it that way, run <code>qrypsol guard install</code>. It checks every commit for keys and old cryptography before it is saved.</p></section>';
   }
-  const options = SEVERITIES.map((severity) => `<option value="${severity}">${SEVERITY_LABEL[severity]}</option>`).join('');
-  return `<section aria-labelledby="findings-title">
-<h2 id="findings-title">Findings</h2>
+  const count = (severity: Severity): number => findings.filter((finding) => finding.severity === severity).length;
+  const chips = SEVERITIES.map((severity) => `<button type="button" data-filter="${severity}" aria-pressed="false">${tag(severity, SEVERITY_LABEL[severity])}<b>${count(severity)}</b></button>`).join('');
+  const topics = new Map(findings.flatMap(({ ruleId }) => topicFor(ruleId) ?? []).map((topic) => [topic.id, topic]));
+  return `<section aria-labelledby="findings">
+<h2 id="findings">Findings</h2>
+<p class="muted lead">Open a finding to see the code, the reason and the fix.</p>
 <div class="filters">
-  <input id="search" type="search" placeholder="Search by file, rule or algorithm" aria-label="Search findings" autocomplete="off">
-  <select id="severity" aria-label="Filter by severity"><option value="">All severities</option>${options}</select>
+  <div class="chips" role="group" aria-label="Filter by severity"><button type="button" data-filter="" aria-pressed="true">All<b>${findings.length}</b></button>${chips}</div>
   <select id="category" aria-label="Filter by area"><option value="">All areas</option><option value="security">Security hygiene</option><option value="quantum">Quantum readiness</option></select>
+  <input id="search" type="search" placeholder="Search by file, rule or algorithm" aria-label="Search findings" autocomplete="off">
   <output id="shown" aria-live="polite">${plural(findings.length, 'finding')}</output>
 </div>
-<table id="findings">
+<div class="panel"><table id="list">
 <thead><tr><th scope="col">Severity</th><th scope="col">Finding</th><th scope="col">Location</th><th scope="col">Area</th></tr></thead>
 ${findings.map((finding, index) => findingRow(finding, index, controls(finding))).join('\n')}
 </table>
-<p class="empty" id="empty" hidden>No findings match these filters. <button type="button" class="button" id="clear">Clear filters</button></p>
+<p class="empty" id="empty" hidden>No findings match these filters. <button type="button" class="button" id="clear">Clear filters</button></p></div>
+${[...topics.values()].map(aboutTemplate).join('\n')}
 </section>`;
+}
+
+const GUIDE = ['where-to-start', 'severity', 'grades', 'deadlines', 'new-algorithms', 'cbom', 'false-alarm'];
+
+/** Answers the questions that a first report raises. */
+function guideSection(): string {
+  const entries = GUIDE.flatMap((id) => BASICS.filter((basic) => basic.id === id));
+  return `<section aria-labelledby="guide"><h2 id="guide">How to read this report</h2><p class="muted lead">Short answers for your first report. The command qrypsol explain has more.</p><div class="panel guide">${entries
+    .map(({ title, text }) => `<details><summary>${escapeHtml(title)}</summary>${text.map((part) => `<p>${escapeHtml(part)}</p>`).join('')}</details>`)
+    .join('')}</div></section>`;
 }
 
 function cbomSection(groups: readonly AssetGroup[]): string {
@@ -181,11 +219,11 @@ function cbomSection(groups: readonly AssetGroup[]): string {
   const table =
     groups.length === 0
       ? ''
-      : `<table id="cbom">
+      : `<div class="panel"><table id="cbom-list">
 <thead><tr><th scope="col">Algorithm</th><th scope="col">Status</th><th scope="col">Used for</th><th scope="col">Move to</th><th scope="col">Locations</th></tr></thead>
 <tbody>${groups.map(assetRow).join('\n')}</tbody>
-</table>`;
-  return `<section aria-labelledby="cbom-title"><h2 id="cbom-title">Cryptographic bill of materials</h2><p class="muted" style="margin:6px 0 14px">${summary}</p>${table}</section>`;
+</table></div>`;
+  return `<section aria-labelledby="cbom"><h2 id="cbom">Cryptographic bill of materials</h2><p class="muted lead">${summary}</p>${table}</section>`;
 }
 
 const LIBRARY_SHAPE: Record<LibraryStatus, string> = { unmaintained: 'HIGH', broken: 'HIGH', classical: 'vulnerable', review: 'LOW', 'post-quantum': 'quantum-safe' };
@@ -207,24 +245,41 @@ function dependencySection(libraries: readonly CryptoLibrary[]): string {
   <td><ul class="places">${places.slice(0, VISIBLE_LOCATIONS).join('')}</ul>${more}</td>
 </tr>`;
   });
-  return `<section aria-labelledby="deps-title"><h2 id="deps-title">Crypto dependencies</h2><p class="muted" style="margin:6px 0 14px">${plural(groups.length, 'cryptographic package')} in the dependency manifests, ${replace} to replace. Advisory data from ${ADVISORIES_DATE}.</p><table id="deps">
+  return `<section aria-labelledby="deps"><h2 id="deps">Crypto dependencies</h2><p class="muted lead">${plural(groups.length, 'cryptographic package')} in the dependency manifests, ${replace} to replace. Advisory data from ${ADVISORIES_DATE}.</p><div class="panel"><table id="deps-list">
 <thead><tr><th scope="col">Package</th><th scope="col">Status</th><th scope="col">Provides</th><th scope="col">Move to</th><th scope="col">Declared in</th></tr></thead>
 <tbody>${rows.join('\n')}</tbody>
-</table></section>`;
+</table></div></section>`;
 }
 
-/** One self-contained page: no external files, no network access, and no script except the one hashed below. */
-export function buildHtml(result: ScanResult, plan: string): string {
-  const { scores, coverage, compliance } = result;
-  const findings = compliance ? evidenceOf(result) : result.findings;
-  const now = new Date(result.scannedAt);
-  const groups = groupAssets(result.assets);
-  const notes = coverageNotes(result);
-  const hasFindings = findings.length > 0;
-  const scriptHash = createHash('sha256').update(SCRIPT).digest('base64');
-  const policy = `default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-${scriptHash}'; base-uri 'none'; form-action 'none'`;
-  const date = `${result.scannedAt.slice(0, 10)} at ${result.scannedAt.slice(11, 16)} UTC`;
+const THEMES = [
+  ['system', 'Same as system', '<path d="M2.5 3h11v7.5h-11zM6 13.5h4M8 10.5v3"/>'],
+  ['light', 'Light', '<circle cx="8" cy="8" r="2.8"/><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3.1 3.1l1.1 1.1M11.8 11.8l1.1 1.1M3.1 12.9l1.1-1.1M11.8 4.2l1.1-1.1"/>'],
+  ['dark', 'Dark', '<path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8z"/>'],
+] as const;
+/** Three buttons: like the system, light or dark. Works together with THEME_SWITCH_SCRIPT. */
+export const themeSwitch = `<div class="themes" role="group" aria-label="Colours">${THEMES.map(([name, label, icon]) => `<button type="button" data-choose="${name}" aria-pressed="${name === 'system'}" title="${label}"><svg viewBox="0 0 16 16" aria-hidden="true">${icon}</svg><span class="sr">${label}</span></button>`).join('')}</div>`;
 
+export interface PageParts {
+  /** For the browser tab. Plain text. */
+  title: string;
+  heading: string;
+  /** Sentences under the heading. Plain text. */
+  intro: readonly string[];
+  /** HTML of the main button. */
+  action?: string;
+  /** Sections to jump to. */
+  links?: readonly (readonly [id: string, label: string])[];
+  /** HTML between header and footer. */
+  body: string;
+  /** HTML after the footer, such as data for the script. */
+  data?: string;
+  styles?: string;
+}
+
+/** One self-contained page: no external files, no network access, and no script except the two hashed below. */
+export function htmlPage({ title, heading, intro, action = '', links = [], body, data = '', styles = '' }: PageParts): string {
+  const hashes = [THEME_SCRIPT, SCRIPT].map((script) => `'sha256-${createHash('sha256').update(script).digest('base64')}'`).join(' ');
+  const policy = `default-src 'none'; style-src 'unsafe-inline'; script-src ${hashes}; base-uri 'none'; form-action 'none'`;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -232,38 +287,63 @@ export function buildHtml(result: ScanResult, plan: string): string {
 <meta http-equiv="Content-Security-Policy" content="${policy}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>QrypSol report: ${escapeHtml(result.target)}</title>
-<style>${STYLES}${compliance ? COMPLIANCE_STYLES : ''}</style>
+<title>${escapeHtml(title)}</title>
+<style>${STYLES}${styles}</style>
+<script>${THEME_SCRIPT}</script>
 </head>
 <body>
 <header class="top">
-  <div>
-    <h1>QrypSol report for ${escapeHtml(result.target)}</h1>
-    <p class="muted">${plural(coverage.filesScanned, 'file')} scanned on ${date}. Detected secrets are redacted.</p>
-  </div>
-  ${hasFindings ? '<button type="button" class="button primary" data-copy="plan">Copy full fix plan</button>' : ''}
+  <div class="brand">${logoSvg(28)}<span>QrypSol</span>${themeSwitch}</div>
+  <div class="intro"><div><h1>${escapeHtml(heading)}</h1>${intro.map((text) => `<p>${escapeHtml(text)}</p>`).join('')}</div>${action}</div>
 </header>
+${links.length > 0 ? `<nav aria-label="Sections">${links.map(([id, label]) => `<a href="#${id}">${escapeHtml(label)}</a>`).join('')}</nav>` : ''}
 <main>
-  <div class="overview">
-    <div class="gauges">${gauge('Security hygiene', scores.security)}${gauge('Quantum readiness', scores.quantum)}</div>
-    ${deadline(result, groups)}
-  </div>
-  ${hasFindings ? `<div class="severities">${SEVERITIES.map((severity) => severityCard(severity, findings)).join('')}</div>` : ''}
-  ${notes.length > 0 ? `<div class="notes">${notes.map((note) => `<p>${escapeHtml(note)}</p>`).join('')}</div>` : ''}
-  ${compliance ? complianceSection(compliance) : ''}
-  ${findingsSection(findings, (finding) => (compliance ? controlLabels(finding, compliance, now) : []))}
-  ${cbomSection(groups)}
-  ${dependencySection(result.libraries)}
+${body}
 </main>
 <footer>Made by QrypSol ${escapeHtml(VERSION)} on this machine. This page works offline and sends nothing.</footer>
 <p class="sr" id="status" role="status"></p>
-${
-  hasFindings
-    ? `<script type="application/json" id="prompts">${embedJson({ plan, findings: findings.map(findingPrompt) })}</script>
-<script>${SCRIPT}</script>`
-    : ''
-}
+${data}
+<script>${SCRIPT}</script>
 </body>
 </html>
 `;
+}
+
+export function buildHtml(result: ScanResult, plan: string): string {
+  const { scores, coverage, compliance } = result;
+  const groups = groupAssets(result.assets);
+  const notes = coverageNotes(result);
+  // A rated framework also covers servers and containers, so their findings are the evidence for it.
+  const problems = problemsIn(compliance ? evidenceOf(result) : result.findings);
+  const findings = problems.flatMap((problem) => problem.findings);
+  const hasFindings = findings.length > 0;
+  const now = new Date(result.scannedAt);
+  const date = `${result.scannedAt.slice(0, 10)} at ${result.scannedAt.slice(11, 16)} UTC`;
+
+  return htmlPage({
+    title: `QrypSol report: ${result.target}`,
+    heading: result.target,
+    intro: [verdict(findings), `${plural(coverage.filesScanned, 'file')} scanned on ${date}. Detected secrets are redacted.`],
+    ...(hasFindings ? { action: '<button type="button" class="button primary" data-copy="plan">Copy fix plan</button>' } : {}),
+    links: [
+      ...(compliance ? [['compliance', 'Compliance'] as const] : []),
+      ['findings', `Findings (${findings.length})`],
+      ['cbom', `Cryptography (${groups.length})`],
+      ...(result.libraries.length > 0 ? [['deps', `Packages (${groupLibraries(result.libraries).length})`] as const] : []),
+      ['guide', 'How to read this report'],
+    ],
+    body: `<div class="overview panel">
+<div class="grades">${gradeRow('Security hygiene', 'What an attacker can use today', scores.security)}${gradeRow('Quantum readiness', 'How well your cryptography will age', scores.quantum)}</div>
+${deadline(result, groups)}
+</div>
+${notes.length > 0 ? `<div class="notes">${notes.map((note) => `<p>${escapeHtml(note)}</p>`).join('')}</div>` : ''}
+${startSection(problems)}
+${compliance ? complianceSection(compliance) : ''}
+${findingsSection(findings, (finding) => (compliance ? controlLabels(finding, compliance, now) : []))}
+${cbomSection(groups)}
+${dependencySection(result.libraries)}
+${guideSection()}`,
+    ...(compliance ? { styles: COMPLIANCE_STYLES } : {}),
+    data: hasFindings ? `<script type="application/json" id="prompts">${embedJson({ plan, findings: findings.map(findingPrompt) })}</script>` : '',
+  });
 }

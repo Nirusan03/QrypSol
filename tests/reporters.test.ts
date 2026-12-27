@@ -1,13 +1,17 @@
+import { createHash } from 'node:crypto';
 import { Validation } from '@cyclonedx/cyclonedx-library';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { scan, scanFile } from '../src/engine/index.js';
 import { score } from '../src/engine/scorer.js';
-import type { ScanResult } from '../src/engine/types.js';
+import { type ScanResult, SEVERITIES } from '../src/engine/types.js';
+import { BASICS, topicFor } from '../src/explain/index.js';
 import { buildCbom, groupAssets } from '../src/reporters/cbom.js';
-import { buildHtml } from '../src/reporters/html.js';
+import { buildHtml, escapeHtml } from '../src/reporters/html.js';
+import { problemsIn } from '../src/reporters/problems.js';
+import { themeCss } from '../src/ui/theme.js';
 import { AGENTS } from '../src/agents.js';
 import { buildPlan, findingPrompt, planFileName } from '../src/reporters/markdown.js';
-import { banner, renderTerminal } from '../src/reporters/terminal.js';
+import { renderTerminal } from '../src/reporters/terminal.js';
 import { FIXTURE } from './helpers.js';
 
 let result: ScanResult;
@@ -114,23 +118,58 @@ describe('fix plan', () => {
 });
 
 describe('HTML dashboard', () => {
-  it('contains gauges, filters, every finding and the CBOM', () => {
+  it('contains both grades, filters, every finding and the CBOM', () => {
     const html = buildHtml(result, buildPlan(result, 'claude'));
     expect(html).toMatch(/^<!DOCTYPE html>/);
-    expect(html.match(/<svg viewBox="0 0 180 160" role="img"/g)).toHaveLength(2);
+    for (const [label, { grade, score: points }] of [['Security hygiene', result.scores.security], ['Quantum readiness', result.scores.quantum]] as const) expect(html).toContain(`aria-label="${label}: grade ${grade}, ${points} out of 100"`);
     expect(html.match(/<tbody data-severity=/g)).toHaveLength(result.findings.length);
-    expect(html.match(/class="severity"/g)).toHaveLength(4);
+    for (const severity of SEVERITIES) expect(html).toMatch(new RegExp(`<button[^>]+data-filter="${severity}"[^>]*>[\\s\\S]*?<b>${result.findings.filter((finding) => finding.severity === severity).length}</b>`));
     expect(html).toContain('id="search"');
-    expect(html).toContain('Copy full fix plan');
+    expect(html).toContain('Copy fix plan');
     expect(html).toContain('Cryptographic bill of materials');
     for (const group of groupAssets(result.assets)) expect(html).toContain(`<strong>${group.name}</strong>`);
+  });
+
+  it('starts with the most urgent problems and explains every finding in plain words', () => {
+    const html = buildHtml(result, buildPlan(result, 'claude'));
+    const start = /<ol class="start">([\s\S]*?)<\/ol>/.exec(html)?.[1] ?? '';
+    const topics = [...start.matchAll(/data-show="([^"]+)"/g)].map(([, id]) => id);
+    const byUrgency = problemsIn(result.findings).map(({ finding }) => topicFor(finding.ruleId)?.id);
+    expect(topics).toEqual([...new Set(byUrgency)].slice(0, 3));
+    // The table follows the same order, so the first row is the first thing to fix.
+    expect(/<tbody data-severity[\s\S]*?data-topic="([^"]+)"/.exec(html)?.[1]).toBe(topics[0]);
+    for (const { ruleId } of result.findings) {
+      const { id = '', what = '' } = topicFor(ruleId) ?? {};
+      expect(html).toContain(`data-topic="${id}"`);
+      expect(html.split(`<template id="about-${id}">`)).toHaveLength(2);
+      expect(html).toContain(escapeHtml(what));
+    }
+    for (const { title } of BASICS.filter(({ id }) => ['grades', 'severity', 'deadlines', 'false-alarm'].includes(id))) expect(html).toContain(escapeHtml(title));
+  });
+
+  it('has a light and a dark theme with readable colours', () => {
+    const html = buildHtml(result, '');
+    expect(html).toContain('color-scheme: light dark');
+    for (const choice of ['system', 'light', 'dark']) expect(html).toContain(`data-choose="${choice}"`);
+    // Every colour comes from the theme, which has its own contrast tests.
+    const styles = /<style>([\s\S]*?)<\/style>/.exec(html)?.[1]?.replace(themeCss(), '') ?? '';
+    expect(styles.match(/#[0-9a-f]{3,8}\b/gi) ?? []).toEqual([]);
+  });
+
+  it('links only to places that exist in the page', () => {
+    for (const html of [buildHtml(result, ''), buildHtml(resultFor('a.js', ''), '')]) {
+      const targets = [...html.matchAll(/(?:href="#|aria-controls="|aria-labelledby=")([^"]+)"/g)].map(([, id]) => id as string);
+      expect(targets.length).toBeGreaterThan(2);
+      for (const id of targets) expect(html, id).toContain(`id="${id}"`);
+    }
   });
 
   it('loads nothing from the network', () => {
     const html = buildHtml(result, buildPlan(result, 'claude'));
     expect(html).not.toMatch(/<(?:script|img|iframe|link)[^>]+(?:src|href)=/i);
     expect(html).not.toMatch(/@import|url\(/i);
-    expect(html).toMatch(/default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-[A-Za-z0-9+/=]{44}'/);
+    expect(html).toMatch(/default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-[A-Za-z0-9+/=]{44}' 'sha256-[A-Za-z0-9+/=]{44}'; base-uri 'none'/);
+    for (const [, code = ''] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) expect(html).toContain(createHash('sha256').update(code).digest('base64'));
   });
 
   it('escapes hostile code, file names and project names', () => {
@@ -139,7 +178,7 @@ describe('HTML dashboard', () => {
     const html = buildHtml(hostile, buildPlan(hostile, 'claude'));
     expect(html).not.toContain('<img src=x');
     expect(html).not.toMatch(/<script>alert/);
-    expect(html.match(/<script/g)).toHaveLength(2);
+    expect(html.match(/<script/g)).toHaveLength(3);
     const embedded = /<script type="application\/json" id="prompts">(.*?)<\/script>/s.exec(html)?.[1] ?? '';
     expect(JSON.parse(embedded).findings[0]).toContain('</script><script>alert(1)</script>');
   });
@@ -147,19 +186,14 @@ describe('HTML dashboard', () => {
   it('renders a clean project without filters or copy buttons', () => {
     const html = buildHtml(resultFor('a.js', ''), '');
     expect(html).toContain('Nothing to fix');
-    expect(html).not.toContain('<script');
+    expect(html).not.toMatch(/data-copy=|id="search"|<template|class="start"/);
   });
 });
 
 describe('terminal', () => {
-  it('shows both grades, the severity table and the report paths', () => {
+  it('shows both grades, every severity and the report paths', () => {
     const output = renderTerminal(result, [{ label: 'Fix plan', path: 'CLAUDE_SECURITY_FIX.md' }]);
-    for (const text of ['Security hygiene', 'Quantum readiness', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW', '0/100', 'CLAUDE_SECURITY_FIX.md']) expect(output).toContain(text);
-  });
-
-  it('draws a banner with aligned rows', () => {
-    const rows = banner().split('\n').slice(1, 7);
-    expect(new Set(rows.map((row) => [...row.replace(/\u001b\[[\d;]*m/g, '')].length)).size).toBe(1);
+    for (const text of ['Security hygiene', 'Quantum readiness', 'Critical', 'High', 'Medium', 'Low', 'CLAUDE_SECURITY_FIX.md']) expect(output).toContain(text);
   });
 
   it('says which files the quantum score does not cover', () => {
