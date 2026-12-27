@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem in QrypSol
+    url: https://github.com/Nirusan03/QrypSol/security
+    about: Report it privately, so that it can be fixed before others know about it.
+  - name: What does this finding mean?
+    url: https://nirusan03.github.io/QrypSol/explain.html
+    about: Every rule is explained in plain words, with an example.
