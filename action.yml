@@ -18,6 +18,9 @@ inputs:
   output:
     description: Folder for the reports, relative to the workspace.
     default: .
+  compliance:
+    description: Rate the project against nist, soc2, iso27001, owasp, a list of them with commas, or all.
+    default: ''
   harden:
     description: Set to true to also check Dockerfiles, Compose files, Kubernetes manifests and Terraform. Uses the same threshold.
     default: 'false'
@@ -59,10 +62,12 @@ runs:
         QRYPSOL_OUTPUT: ${{ inputs.output }}
         QRYPSOL_FAIL_ON: ${{ inputs.fail-on }}
         QRYPSOL_BASELINE: ${{ inputs.baseline }}
+        QRYPSOL_COMPLIANCE: ${{ inputs.compliance }}
       run: |
         options=(--sarif --output "$QRYPSOL_OUTPUT")
         if [ -n "$QRYPSOL_FAIL_ON" ]; then options+=(--fail-on "$QRYPSOL_FAIL_ON"); fi
         if [ -n "$QRYPSOL_BASELINE" ]; then options+=(--baseline "$QRYPSOL_BASELINE"); fi
+        if [ -n "$QRYPSOL_COMPLIANCE" ]; then options+=(--compliance "$QRYPSOL_COMPLIANCE"); fi
         node "$QRYPSOL_CLI" scan "${options[@]}" -- "$QRYPSOL_PATH"
 
     - name: Check infrastructure
