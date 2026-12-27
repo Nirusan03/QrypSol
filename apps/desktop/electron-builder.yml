@@ -1,0 +1,78 @@
+# https://www.electron.build/configuration
+appId: dev.qrypsol.desktop
+productName: QrypSol
+copyright: Copyright © 2026 Nirusan Hariharan
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+
+directories:
+  output: release
+  buildResources: build
+
+# The build in dist/ contains everything, so the app ships without node_modules.
+files:
+  - dist/**
+  - resources/**
+  - build/icon.png
+  - package.json
+asar: true
+npmRebuild: false
+# The app never looks for updates by itself. New versions are on the releases page.
+publish: null
+
+electronLanguages: [en-US, en]
+
+# Switches off the ways in which other programs could run their own code inside the app.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: true
+  perMachine: false
+  deleteAppDataOnUninstall: true
+  differentialPackage: false
+
+mac:
+  icon: build/icon.icns
+  category: public.app-category.developer-tools
+  darkModeSupport: true
+  # "-" signs without a certificate, which Apple silicon needs to start the app at all.
+  # With a Developer ID, remove these two lines and add notarization.
+  identity: "-"
+  hardenedRuntime: false
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+dmg:
+  title: ${productName} ${version}
+  writeUpdateInfo: false
+
+linux:
+  icon: build/icon.png
+  executableName: qrypsol-desktop
+  # Names the .desktop file after desktopName in package.json, so the dock shows the right icon.
+  syncDesktopName: true
+  category: Development
+  synopsis: Security and post-quantum readiness scanner
+  maintainer: Nirusan Hariharan <Nirusan03@users.noreply.github.com>
+  desktop:
+    entry:
+      Keywords: security;secrets;cryptography;quantum;
+  target:
+    - target: deb
+      arch: [x64]
+    - target: AppImage
+      arch: [x64]
+deb:
+  packageCategory: devel
