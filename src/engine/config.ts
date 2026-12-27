@@ -1,0 +1,72 @@
+import { UserError } from './errors.js';
+import { RULES } from './rules/catalog.js';
+import { PathFilter } from './ignore.js';
+import { SEVERITIES, type Severity } from './types.js';
+
+export const CONFIG_FILE = '.qrypsolrc.json';
+export const IGNORE_FILE = '.qrypsolignore';
+
+export class ConfigError extends UserError {}
+
+export interface ProjectConfig {
+  failOn?: Severity;
+  /** Full rule IDs. Patterns such as `web/*` are already expanded. */
+  disabledRules: ReadonlySet<string>;
+  filter: PathFilter;
+}
+
+export function parseSeverity(value: string): Severity | null {
+  return SEVERITIES.find((severity) => severity === value.toUpperCase()) ?? null;
+}
+
+const KEYS = ['failOn', 'disabledRuleIds', 'ruleIds', 'exclude', '$schema'];
+
+function fail(problem: string): never {
+  throw new ConfigError(`${CONFIG_FILE}: ${problem}`);
+}
+
+function stringList(value: unknown, key: string): string[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) fail(`"${key}" must be a list of strings.`);
+  return value as string[];
+}
+
+function expandRule(id: string): string[] {
+  const known = Object.keys(RULES);
+  if (id.endsWith('/*')) {
+    const group = known.filter((rule) => rule.startsWith(id.slice(0, -1)));
+    if (group.length > 0) return group;
+  } else if (known.includes(id)) {
+    return [id];
+  }
+  const name = id.split('/').pop() ?? id;
+  const close = known.filter((rule) => name.length > 2 && rule.includes(name)).slice(0, 3);
+  return fail(`there is no rule "${id}".${close.length > 0 ? ` Did you mean ${close.join(' or ')}?` : ' Rule IDs are shown in the fix plan and in the dashboard.'}`);
+}
+
+/** Strict on purpose: a misspelled key that is silently skipped would leave a gate open. */
+export function parseConfig(rcFile: string | null, ignoreFile: string | null): ProjectConfig {
+  let raw: Record<string, unknown> = {};
+  if (rcFile !== null) {
+    try {
+      raw = JSON.parse(rcFile) as Record<string, unknown>;
+    } catch (error) {
+      fail(`not valid JSON. ${(error as Error).message}`);
+    }
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) fail('the file must contain one JSON object.');
+  }
+  for (const key of Object.keys(raw)) if (!KEYS.includes(key)) fail(`unknown setting "${key}". Use failOn, disabledRuleIds and exclude.`);
+
+  const failOn = raw['failOn'] === undefined ? undefined : parseSeverity(String(raw['failOn']));
+  if (failOn === null) fail(`"failOn" must be critical, high, medium or low, not ${JSON.stringify(raw['failOn'])}.`);
+  const disabled = [...stringList(raw['disabledRuleIds'], 'disabledRuleIds'), ...stringList(raw['ruleIds'], 'ruleIds')];
+  const exclude = stringList(raw['exclude'], 'exclude').map((pattern) => {
+    if (/\{[^}]*,[^}]*\}/.test(pattern)) fail(`"exclude" uses gitignore patterns, which have no {a,b} groups. Split "${pattern}" into one pattern per entry.`);
+    return pattern.replace(/^(!?)\.\//, '$1/');
+  });
+  return {
+    ...(failOn ? { failOn } : {}),
+    disabledRules: new Set(disabled.flatMap(expandRule)),
+    filter: new PathFilter([...exclude, ...(ignoreFile ?? '').split('\n')]),
+  };
+}
