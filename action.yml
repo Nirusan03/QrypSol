@@ -12,6 +12,9 @@ inputs:
   fail-on:
     description: Fail the job if a finding is this severe or worse (critical, high, medium or low). When empty, failOn in .qrypsolrc.json decides, and without it the job never fails.
     default: ''
+  baseline:
+    description: Baseline file, relative to the workspace. Findings in it are left out, so only new ones are reported and can fail the job. Create it with qrypsol baseline create.
+    default: ''
   output:
     description: Folder for the reports, relative to the workspace.
     default: .
@@ -55,9 +58,11 @@ runs:
         QRYPSOL_PATH: ${{ inputs.path }}
         QRYPSOL_OUTPUT: ${{ inputs.output }}
         QRYPSOL_FAIL_ON: ${{ inputs.fail-on }}
+        QRYPSOL_BASELINE: ${{ inputs.baseline }}
       run: |
         options=(--sarif --output "$QRYPSOL_OUTPUT")
         if [ -n "$QRYPSOL_FAIL_ON" ]; then options+=(--fail-on "$QRYPSOL_FAIL_ON"); fi
+        if [ -n "$QRYPSOL_BASELINE" ]; then options+=(--baseline "$QRYPSOL_BASELINE"); fi
         node "$QRYPSOL_CLI" scan "${options[@]}" -- "$QRYPSOL_PATH"
 
     - name: Check infrastructure

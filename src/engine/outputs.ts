@@ -7,3 +7,6 @@ export const OUTPUT_FILES = {
   cursor: '.cursorrules-security',
   generic: 'QRYPSOL_FIX_PLAN.md',
 } as const;
+
+/** Unlike the reports, this one belongs in Git. */
+export const BASELINE_FILE = '.qrypsol-baseline.json';

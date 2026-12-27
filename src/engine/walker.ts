@@ -5,7 +5,7 @@ import AdmZip from 'adm-zip';
 import { CONFIG_FILE, IGNORE_FILE, parseConfig, type ProjectConfig } from './config.js';
 import { manifestKind } from './deps/manifests.js';
 import { UserError } from './errors.js';
-import { OUTPUT_FILES } from './outputs.js';
+import { BASELINE_FILE, OUTPUT_FILES } from './outputs.js';
 import type { SourceFile } from './types.js';
 
 export const MAX_FILE_BYTES = 2 * 1024 * 1024;
@@ -40,7 +40,7 @@ const IGNORED_DIRS = new Set([
   '__MACOSX',
 ]);
 
-const OWN_OUTPUT = new Set<string>(Object.values(OUTPUT_FILES));
+const OWN_OUTPUT = new Set<string>([...Object.values(OUTPUT_FILES), BASELINE_FILE]);
 
 const BINARY_EXTENSIONS = new Set(
   ('png jpg jpeg gif webp avif ico bmp tiff psd pdf zip gz tgz bz2 xz 7z rar jar war class so dylib dll exe bin wasm ' +

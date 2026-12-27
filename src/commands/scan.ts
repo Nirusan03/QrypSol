@@ -5,6 +5,7 @@ import open from 'open';
 import ora from 'ora';
 import { detectProvider, enrichFindings, NO_KEY_HINT, selectForEnrichment } from '../ai/enrich.js';
 import type { Agent } from '../agents.js';
+import { applyBaseline } from '../engine/baseline.js';
 import { scan, type ScanRun } from '../engine/index.js';
 import { OUTPUT_FILES } from '../engine/outputs.js';
 import type { ScanResult, Severity } from '../engine/types.js';
@@ -13,6 +14,7 @@ import { buildHtml } from '../reporters/html.js';
 import { buildPlan, planFileName } from '../reporters/markdown.js';
 import { buildSarif } from '../reporters/sarif.js';
 import { banner, renderTerminal, type WrittenReport } from '../reporters/terminal.js';
+import { loadBaseline } from './baseline.js';
 import { applyGate } from './gate.js';
 
 export interface ScanCommandOptions {
@@ -25,6 +27,8 @@ export interface ScanCommandOptions {
   format?: 'sarif';
   /** Overrides `failOn` in .qrypsolrc.json. */
   failOn?: Severity;
+  /** File with known findings, which are left out of the reports and the gate. */
+  baseline?: string;
 }
 
 export interface ScanOutcome {
@@ -35,6 +39,8 @@ export interface ScanOutcome {
 
 export async function runScan(target: string, options: ScanCommandOptions): Promise<ScanOutcome> {
   console.log(banner());
+  // Read first, so a wrong path does not cost a scan.
+  const baseline = options.baseline === undefined ? undefined : await loadBaseline(options.baseline);
   const spinner = ora({ text: 'Scanning', discardStdin: false }).start();
   let result: ScanRun;
   try {
@@ -50,6 +56,7 @@ export async function runScan(target: string, options: ScanCommandOptions): Prom
   } finally {
     spinner.stop();
   }
+  if (baseline) result = applyBaseline(result, baseline);
 
   if (options.aiFix) await addPatches(result);
   const sarifBase = options.sarif || options.format === 'sarif' ? repositoryPath(target, result) : undefined;

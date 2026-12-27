@@ -13,6 +13,8 @@ It runs on your machine and never uploads your code.
 | Command | What it does |
 | --- | --- |
 | [`qrypsol scan`](#qrypsol-scan-target) | Checks code in nine languages, and writes the fix plan, a dashboard, a CBOM and SARIF |
+| [`qrypsol diff`](#qrypsol-diff-base-ref) | Checks only the lines that changed since a branch or commit |
+| [`qrypsol baseline`](#qrypsol-baseline-create-target) | Records the problems a project already has, so that scans report only new ones |
 | [`qrypsol deps`](#qrypsol-deps-path) | Finds vulnerable, abandoned and quantum-vulnerable crypto packages, without a network |
 | [`qrypsol harden`](#qrypsol-harden-path) | Checks Dockerfiles, Compose files, Kubernetes manifests and Terraform, and prints the fixes |
 | [`qrypsol guard`](#qrypsol-guard) | Stops commits that contain critical secrets or new quantum-vulnerable cryptography |
@@ -62,6 +64,7 @@ The target is a folder or a `.zip` file. Archives are read in memory and never u
 | `-o, --output <dir>` | Where to write the reports. The default is the current folder |
 | `--sarif` | Also writes `qrypsol.sarif`. `--format sarif` does the same |
 | `--fail-on <severity>` | Ends with exit code 1 if a finding is this severe or worse: `critical`, `high`, `medium` or `low` |
+| `--baseline <file>` | Leaves out the findings in this file, so only new ones are reported and can fail the gate. See [`baseline`](#qrypsol-baseline-create-target) |
 | `--open` | Opens the dashboard when the scan finishes |
 | `--ai-fix` | Adds suggested patches from your own AI provider. See [AI patches](#ai-patches-optional) |
 
@@ -73,6 +76,51 @@ Without `--fail-on`, the exit code is 0 when the scan completes, even if it find
 
 > [!NOTE]
 > The reports list your weak spots. Add them to `.gitignore`, or write them somewhere else with `--output`.
+
+### `qrypsol diff [base-ref]`
+
+Checks only the lines that you added or changed. Old problems in the rest of the code stay out of the way.
+
+```bash
+qrypsol diff                      # everything since the main branch, or since the last commit when you are on it
+qrypsol diff origin/main --fail-on high
+```
+
+```text
+Compared with HEAD eb2d6bfd97 (1 changed file, 0.08s)
+
+  CRITICAL Stripe live key in source  secret/stripe-live-key
+    legacy.js:4  const stripe = 'sk_live_[REDACTED]';
+
+1 new finding: 1 critical.
+```
+
+It compares with the point where your branch started, and includes changes that you have not committed and new files. A problem that a change causes on another line counts as new too, for example when you edit a constant that a call further down uses. Code that you only move does not.
+
+| Option | What it does |
+| --- | --- |
+| `--fail-on <severity>` | Ends with exit code 1 if a new finding is this severe or worse |
+| `-o, --output <dir>` | Also writes the reports, for the new findings only |
+| `--sarif` | Also writes the reports, with `qrypsol.sarif` |
+| `-a, --agent <name>` | Who the fix plan is written for |
+
+In CI, fetch the whole history first. With `actions/checkout`, that is `fetch-depth: 0`.
+
+### `qrypsol baseline create [target]`
+
+A project with hundreds of old findings cannot fix them all on the first day. Record them once, and let the gate watch for new ones:
+
+```bash
+qrypsol baseline create                                               # writes .qrypsol-baseline.json
+qrypsol scan . --baseline .qrypsol-baseline.json --fail-on high       # fails on new findings only
+```
+
+Commit the file, so that everyone compares with the same state. It holds the rule, the path and a hash of the code for each finding, and never the code itself. Findings keep their match when lines above them move or when the indentation changes. A second copy of a known problem in the same file is new.
+
+The scores and the CBOM still count known findings, because they are still there. When you have fixed some, create the baseline again to make it smaller.
+
+> [!NOTE]
+> A password that someone could guess leaves no hash in the file, because the hash would help to guess it. If such a password is replaced by another one on the same line, `--baseline` treats it as known. `qrypsol diff` reports it. API keys with a known format are recognised as new in both.
 
 ### `qrypsol deps <path>`
 
@@ -217,6 +265,7 @@ jobs:
 | --- | --- | --- |
 | `path` | `.` | Folder or `.zip` file to scan |
 | `fail-on` | empty | Fails the job if a finding is this severe or worse. When empty, `failOn` in `.qrypsolrc.json` decides |
+| `baseline` | empty | A [baseline file](#qrypsol-baseline-create-target). Findings in it are left out, so only new ones appear and can fail the job |
 | `output` | `.` | Folder for the reports |
 | `harden` | `false` | Set it to `true` to also run `qrypsol harden`. Its checklist appears in the job log, not in the SARIF file |
 
@@ -247,7 +296,7 @@ QrypSol reads two optional files from the folder that you scan. All commands fol
 
 | Setting | What it does |
 | --- | --- |
-| `failOn` | The threshold for `scan` and `harden`. `--fail-on` overrides it |
+| `failOn` | The threshold for `scan`, `diff`, `deps` and `harden`. `--fail-on` overrides it |
 | `disabledRuleIds` | Rules to turn off. `web/*` turns off a whole group. `ruleIds` is accepted as another name |
 | `exclude` | Paths to leave out, with `.gitignore` patterns |
 
@@ -433,6 +482,7 @@ The last command is for maintainers and is the only one that needs a network. It
 | `src/engine` | File walker, syntax tree analysis, language patterns, configuration and scoring |
 | `src/engine/deps` | Readers for dependency files, the list of crypto packages and the known vulnerabilities |
 | `src/engine/iac` | Readers and checks for Dockerfiles, YAML and Terraform |
+| `src/diff` | Reads `git diff` and finds what is new |
 | `src/guard` | The pre-commit hook and the check of staged files |
 | `src/reporters` | Terminal, CBOM, SARIF, Markdown and HTML output |
 | `src/commands` | One file for each command |
