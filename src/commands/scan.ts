@@ -9,6 +9,11 @@ import { applyBaseline } from '../engine/baseline.js';
 import { scan, type ScanRun } from '../engine/index.js';
 import { OUTPUT_FILES } from '../engine/outputs.js';
 import type { ScanResult, Severity } from '../engine/types.js';
+import { loadTarget } from '../engine/walker.js';
+import { type Notification, type NotifyOptions, resolveNotification } from '../notify/options.js';
+import { buildPayload } from '../notify/payload.js';
+import { sendNotification } from '../notify/send.js';
+import { type NotifySummary, summarize } from '../notify/summary.js';
 import { buildCbom } from '../reporters/cbom.js';
 import { buildHtml } from '../reporters/html.js';
 import { buildPlan, planFileName } from '../reporters/markdown.js';
@@ -19,7 +24,7 @@ import { loadBaseline } from './baseline.js';
 import { applyGate } from './gate.js';
 import { openReport, type ReportFile, writeFiles } from './output.js';
 
-export interface ScanCommandOptions {
+export interface ScanCommandOptions extends NotifyOptions {
   agent: Agent;
   output: string;
   open?: boolean;
@@ -47,7 +52,8 @@ export async function runScan(target: string, options: ScanCommandOptions): Prom
   console.log(banner());
   // Read first, so a wrong path does not cost a scan.
   const baseline = options.baseline === undefined ? undefined : await loadBaseline(options.baseline);
-  const needsPosture = Boolean(options.compliance || options.pdf);
+  const notification = await notificationFor(target, options);
+  const needsPosture = Boolean(options.compliance || options.pdf || notification);
   const spinner = ora({ text: 'Scanning', discardStdin: false }).start();
   let result: ScanRun;
   try {
@@ -76,7 +82,27 @@ export async function runScan(target: string, options: ScanCommandOptions): Prom
   console.log(renderTerminal(result, reports));
 
   if (options.open) await openReport(path.resolve(options.output, OUTPUT_FILES.html));
-  return { result, failed: applyGate(result.findings, options.failOn ?? result.failOn) };
+  const threshold = options.failOn ?? result.failOn;
+  const failed = applyGate(result.findings, threshold);
+  if (notification && posture && (failed || notification.on === 'always')) await notify(notification, summarize(result, posture, { ...(threshold ? { threshold } : {}), failed }, process.env));
+  return { result, failed };
+}
+
+/** Reads the threshold of the project only when it matters, so a mistake shows up before the scan. */
+async function notificationFor(target: string, options: ScanCommandOptions): Promise<Notification | undefined> {
+  const failOn = options.failOn ?? (options.notifyOn === 'fail' ? (await loadTarget(target)).config.failOn : undefined);
+  return resolveNotification({ ...options, ...(failOn ? { failOn } : {}) }, process.env);
+}
+
+/** Never fails the scan: a chat that is down must not stop a release. */
+async function notify({ url, format }: Notification, summary: NotifySummary): Promise<void> {
+  const { host } = new URL(url);
+  try {
+    await sendNotification(url, buildPayload(summary, format));
+    console.log(chalk.dim(`\nSent a summary to ${host}: grades, counts and rule names, without code or file names.`));
+  } catch (error) {
+    console.log(chalk.yellow(`\nNo message was sent: ${(error as Error).message}. The scan itself is complete.`));
+  }
 }
 
 /** Path from the current folder to the scanned one. Empty for archives and for folders somewhere else. */
