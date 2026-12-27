@@ -73,7 +73,7 @@ One engine does all the checking. Everything else is a way to reach it.
        |               |               |              |              |
        v               v               v              v              v
    Fix plan        Dashboard         CBOM           SARIF         Terminal
-   (Markdown)      (HTML)        (CycloneDX 1.6)   (2.1.0)
+   (Markdown)      (HTML, PDF)   (CycloneDX 1.6)   (2.1.0)
 
   Separate from this: probe connects to the server you name, and guard runs before a commit.
 ```
@@ -89,6 +89,7 @@ Secrets are masked inside the engine, before a finding exists. No output can con
 | Dashboard | `qrypsol-report.html` | Search, filter and copy a fix prompt for each finding. One file that works offline |
 | CBOM | `qrypsol-cbom.json` | Keep an inventory of every algorithm you use, in CycloneDX 1.6 format |
 | SARIF | `qrypsol.sarif`, with `--sarif` | Show the findings in the Security tab of GitHub and in pull requests |
+| Audit report | `qrypsol-audit-report.pdf`, with `--pdf` | Give managers, clients and auditors a document they can read. See [the audit report](#the-audit-report) |
 
 This is the output for the vulnerable app in [`test-fixtures`](test-fixtures/vulnerable-app), with the banner and most rows left out:
 
@@ -136,6 +137,7 @@ The target is a folder or a `.zip` file. Archives are read in memory and never u
 | `--fail-on <severity>` | Ends with exit code 1 if a finding is this severe or worse: `critical`, `high`, `medium` or `low` |
 | `--baseline <file>` | Leaves out the findings in this file, so only new ones are reported and can fail the gate. See [`baseline`](#qrypsol-baseline-create-target) |
 | `--compliance <framework>` | Rates the project against `nist`, `soc2`, `iso27001`, `owasp` or `all`. See [Compliance](#compliance) |
+| `--pdf` | Also writes `qrypsol-audit-report.pdf`. See [the audit report](#the-audit-report) |
 | `--open` | Opens the dashboard when the scan finishes |
 | `--ai-fix` | Adds suggested patches from your own AI provider. See [AI patches](#ai-patches-optional) |
 
@@ -472,6 +474,7 @@ jobs:
 | `baseline` | empty | A [baseline file](#qrypsol-baseline-create-target). Findings in it are left out, so only new ones appear and can fail the job |
 | `output` | `.` | Folder for the reports |
 | `compliance` | empty | Adds the [compliance](#compliance) rating: `nist`, `soc2`, `iso27001`, `owasp`, a list with commas, or `all` |
+| `pdf` | `false` | Set it to `true` to also write [the audit report](#the-audit-report) |
 | `harden` | `false` | Set it to `true` to also run `qrypsol harden`. Its checklist appears in the job log, not in the SARIF file |
 
 The `sarif` output is the path of the SARIF file. This repository [checks itself](.github/workflows/qrypsol.yml) the same way, with every action pinned to a commit.
@@ -522,6 +525,16 @@ The same information goes into the dashboard, the CBOM (as `qrypsol:compliance:*
 
 > [!IMPORTANT]
 > This is evidence for an audit, not a certification. A scanner sees files. It cannot see your processes, your people or your running systems, and only an auditor can decide that a control is met.
+
+### The audit report
+
+```bash
+qrypsol scan . --pdf
+```
+
+This writes `qrypsol-audit-report.pdf` for people who do not read terminal output. It has a cover with both grades and a verdict in plain English, the compliance matrix, a migration roadmap with the NIST dates 2030 and 2035, and the most severe findings with their business impact and fix. Secrets are masked, as in every report.
+
+QrypSol writes the PDF itself. It needs no browser, no network and no extra package, and works the same on Windows, macOS and Linux. The built-in fonts of PDF cover Western European letters only, so other letters in file names or code appear as `?`.
 
 ## Configuration
 
@@ -706,7 +719,7 @@ QrypSol has no telemetry and no update checks. That also holds for the desktop a
 - `probe` connects to the server you name. The desktop app and the MCP tool `qrypsol_probe_tls` do the same.
 - `--ai-fix` sends redacted snippets to the provider whose key you set.
 
-Detected secrets are masked in every report, including the SARIF file and the output of `harden` and `guard`. A secret that QrypSol does not recognise cannot be masked, so read a report before you share it.
+Detected secrets are masked in every report, including the SARIF file, the PDF and the output of `harden` and `guard`. A secret that QrypSol does not recognise cannot be masked, so read a report before you share it.
 
 ## Development
 
@@ -728,6 +741,7 @@ The last command is for maintainers and is the only one that needs a network. It
 | `src/engine/deps` | Readers for dependency files, the list of crypto packages and the known vulnerabilities |
 | `src/engine/iac` | Readers and checks for Dockerfiles, YAML and Terraform |
 | `src/compliance` | Links between rules and the controls of NIST, SOC 2, ISO 27001 and OWASP |
+| `src/pdf` | Writes the PDF without a browser |
 | `src/diff` | Reads `git diff` and finds what is new |
 | `src/mcp` | The MCP server and its tools |
 | `src/guard` | The pre-commit hook and the check of staged files |
