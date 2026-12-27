@@ -39,6 +39,8 @@ npx qrypsol scan . --open
 
 That scans the current folder, writes three reports next to it, and opens the dashboard in your browser. It needs Node.js 20 or later.
 
+New to this? The website has a [ten-minute tutorial](https://nirusan03.github.io/QrypSol/start.html), a page about [npm and all commands](https://nirusan03.github.io/QrypSol/commands.html), and an [explanation of every finding](https://nirusan03.github.io/QrypSol/explain.html). In the terminal, type `qrypsol` without anything else.
+
 To run it from source:
 
 ```bash
@@ -95,36 +97,35 @@ Secrets are masked inside the engine, before a finding exists. No output can con
 | Audit report | `qrypsol-audit-report.pdf`, with `--pdf` | Give managers, clients and auditors a document they can read. See [the audit report](#the-audit-report) |
 | Workspace dashboard | `qrypsol-workspace.html` and `qrypsol-workspace-cbom.json`, with `scan-workspace` | Compare all projects of a monorepo |
 
-This is the output for the vulnerable app in [`test-fixtures`](test-fixtures/vulnerable-app), with the banner and most rows left out:
+This is the output for the vulnerable app in [`test-fixtures`](test-fixtures/vulnerable-app), shortened:
 
 ```text
-Scanned vulnerable-app (23 files, 0.04s)
+Scanned vulnerable-app (23 files, 0.06s)
 
-  Security hygiene    ░░░░░░░░░░░░░░░░░░░░░░░░  F   0/100
-  Quantum readiness   ░░░░░░░░░░░░░░░░░░░░░░░░  F   0/100
+Grades  A is best, F is worst
+  Security hygiene   F    0  ●─────────────────────────────────────────────────
+  Quantum readiness  F    0  ●─────────────────────────────────────────────────
+                             F                             D    C    B    A
 
-┌──────────┬──────────────────┬───────────────────┬───────┐
-│ Severity │ Security hygiene │ Quantum readiness │ Total │
-├──────────┼──────────────────┼───────────────────┼───────┤
-│ CRITICAL │               12 │                 4 │    16 │
-├──────────┼──────────────────┼───────────────────┼───────┤
-│ HIGH     │               20 │                43 │    63 │
-├──────────┼──────────────────┼───────────────────┼───────┤
-│ MEDIUM   │                6 │                28 │    34 │
-├──────────┼──────────────────┼───────────────────┼───────┤
-│ LOW      │                1 │                 5 │     6 │
-└──────────┴──────────────────┴───────────────────┴───────┘
+Findings  119 in total
+  ■ Critical    16  ██████████
+  ▲ High        63  ████████████████████████████████████████
+  ◆ Medium      34  ██████████████████████
+  ○ Low          6  ████
 
-┌──────────┬──────────────────────────────────────────────────┬──────────────────────────────────────┐
-│ Severity │ Finding                                          │ Location                             │
-├──────────┼──────────────────────────────────────────────────┼──────────────────────────────────────┤
-│ CRITICAL │ RSA key generation (RSA-1024)                    │ server.ts:23                         │
-├──────────┼──────────────────────────────────────────────────┼──────────────────────────────────────┤
-│ CRITICAL │ SSLv2 or SSLv3 enabled (SSLv3)                   │ nginx.conf:13                        │
-└──────────┴──────────────────────────────────────────────────┴──────────────────────────────────────┘
+Fix first  one line for each kind of problem
+  ■ Critical  Anthropic API key in source  secret/anthropic-key
+              .env.example:4
+  ■ Critical  AWS secret access key in source  secret/aws-secret-key
+              .env.example:3
+  ■ Critical  GitHub token in source  secret/github-token
+              auth.py:15
+  ...
+              40 more kinds of problem in the reports
 
-Algorithms found  16 quantum-vulnerable, 10 weak, 7 quantum-safe
-Crypto packages   9 to replace, 4 to review, 1 post-quantum ready
+Cryptography
+  Algorithms       16 quantum-vulnerable, 10 weak today, 7 quantum-safe
+  Crypto packages  9 to replace, 4 to review, 1 post-quantum ready
 ```
 
 ## Commands
@@ -202,10 +203,11 @@ qrypsol diff origin/main --fail-on high
 ```
 
 ```text
-Compared with HEAD eb2d6bfd97 (1 changed file, 0.08s)
+Compared with HEAD 1f0c9a47d2 (1 changed file, 0.09s)
 
-  CRITICAL Stripe live key in source  secret/stripe-live-key
-    legacy.js:4  const stripe = 'sk_live_[REDACTED]';
+■ Critical  Stripe live key in source  secret/stripe-live-key
+            pay.js:3
+            const stripe = new Stripe('sk_live_[REDACTED]');
 
 ◆ Medium    Classical digital signature (RSA or ECDSA) (RSA)  pqc/classical-signature
             pay.js:2
@@ -254,14 +256,14 @@ qrypsol deps . --fail-on high
 ```
 
 ```text
-✗ CRITICAL  pycrypto 2.6.1  Crypto dependency that is no longer maintained
-    requirements.txt:2  deps/unmaintained
-    Its last release is from 2014, and its known vulnerabilities will not be fixed. New problems in
-    pycrypto stay open, and it will never support post-quantum algorithms. Known problems:
-    CVE-2013-7459 (critical): Buffer Overflow in pycrypto. CVE-2018-6594 (high): Pycrypto generates
-    weak key parameters.
-    Move to cryptography 48 or later, which supports ML-DSA and ML-KEM. pycryptodome keeps the same
-            Crypto module names, which makes it the quickest first step
+■ Critical  pycrypto 2.6.1  Crypto dependency that is no longer maintained
+            requirements.txt:2  deps/unmaintained
+            Its last release is from 2014, and its known vulnerabilities will not be fixed. New
+            problems in pycrypto stay open, and it will never support post-quantum algorithms. Known
+            problems: CVE-2013-7459 (critical): Buffer Overflow in pycrypto. CVE-2018-6594 (high):
+            Pycrypto generates weak key parameters.
+            Move to cryptography 48 or later, which supports ML-DSA and ML-KEM. pycryptodome keeps
+            the same Crypto module names, which makes it the quickest first step
 ```
 
 | Rule | What it finds |
@@ -299,16 +301,26 @@ qrypsol harden . --fail-on high
 Each problem comes with a fix for your file:
 
 ```text
-✗ CRITICAL  Credential written into deployment config  iac/hardcoded-secret
-    deploy/k8s/api.yaml:23  STRIPE_WEBHOOK_SECRET
+■ Critical  Container can control the container runtime  iac/docker-socket
+            deploy/k8s/api.yaml:32  /var/run/docker.sock
+            docker-compose.yml:30   /var/run/docker.sock in agent
 
-    Fix for deploy/k8s/api.yaml:23
-      containers:
-        - name: api
-          env:
-            - name: STRIPE_WEBHOOK_SECRET
-              valueFrom:
-                secretKeyRef: { name: api-secrets, key: stripe-webhook-secret }
+            The runtime socket accepts commands from anyone who can open it. A process with access
+            can start a privileged container and take over the host. Mounting it read-only does not
+            help.
+
+            Fix for deploy/k8s/api.yaml:32
+              # Remove the volume "docker" and its volumeMounts entry.
+              # To read metadata about pods, use the Kubernetes API with a service account instead.
+
+            Fix for docker-compose.yml:30
+              services:
+                socket-proxy:
+                  image: tecnativa/docker-socket-proxy
+                  environment: { CONTAINERS: 1 } # read access to this part of the API only
+                  volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+                agent:
+                  environment: { DOCKER_HOST: "tcp://socket-proxy:2375" }
 ```
 
 It reads the files as they are. Helm templates, Terraform modules from a registry and values that are only known at deploy time are not resolved. `harden` prints a checklist and writes no report files.
@@ -365,7 +377,7 @@ For a secret, only the name of the variable goes into `.env.example`, never the 
 After `--apply`, QrypSol scans the project again and shows the difference:
 
 ```text
-Applied 4 fixes in 3 files
+✓ Applied 4 fixes in 3 files
   cache.ts:3    MD5 to SHA-256
   nginx.conf:1  Added Strict-Transport-Security, X-Content-Type-Options, X-Frame-Options
   nginx.conf:3  Old TLS versions to TLS 1.3
@@ -403,8 +415,9 @@ The hook reads only what you staged. It stops the commit for:
 ```text
 ✗ QrypSol stopped this commit. 2 problems in the staged files:
 
-  CRITICAL Stripe live key in source  secret/stripe-live-key
-    pay.js:3  const stripe = new Stripe('sk_live_[REDACTED]');
+■ Critical  Stripe live key in source  secret/stripe-live-key
+            pay.js:3
+            const stripe = new Stripe('sk_live_[REDACTED]');
 
 ◆ Medium    Classical digital signature (RSA or ECDSA) (RSA)  pqc/classical-signature
             pay.js:2
@@ -920,7 +933,7 @@ npm install
 npm run typecheck
 npm run build
 npm test
-npm run site         # after a change to the output: updates the examples in docs/index.html
+npm run site         # after a change to the output, the options or the texts: builds the website in docs
 npm run playground   # after a change to the engine: updates docs/playground.js
 npm run advisories   # updates the list of known vulnerabilities from osv.dev
 ```
@@ -949,7 +962,8 @@ The last command is for maintainers and is the only one that needs a network. It
 | `apps/desktop` | The desktop app. Its packages, Electron among them, stay out of the command line tool |
 | `extensions/vscode-qrypsol` | The VS Code extension |
 | `playground` | Source of the playground |
-| `docs` | The landing page and the playground. To publish it, open Settings → Pages and choose the `/docs` folder of `main` |
+| `site` | Source of the website. `npm run site` builds the pages |
+| `docs` | The built website with the playground. To publish it, open Settings → Pages and choose the `/docs` folder of `main` |
 | `test-fixtures/vulnerable-app` | A small app with planted problems. Every credential in it is fake |
 
 ## License

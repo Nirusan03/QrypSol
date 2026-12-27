@@ -1,4 +1,5 @@
 import type { Finding, Score, Severity } from '../src/engine/types.js';
+import { topicFor, URGENCY } from '../src/explain/index.js';
 import { findingPrompt } from '../src/reporters/markdown.js';
 import { analyze, FILE_TYPES, guessType, type Report } from './engine.js';
 import { PRESETS } from './presets.js';
@@ -33,24 +34,19 @@ function drawing(name: string, attributes: Record<string, string>, ...children: 
   return node;
 }
 
-function gauge(label: string, { score, grade }: Score): HTMLElement {
-  const radius = 72;
-  const sweep = 0.75 * 2 * Math.PI * radius;
-  const arc = (length: number, name: string): SVGElement =>
-    drawing('circle', { class: name, cx: '90', cy: '90', r: String(radius), fill: 'none', 'stroke-width': '12', 'stroke-linecap': 'round', 'stroke-dasharray': `${length.toFixed(1)} 1000`, transform: 'rotate(135 90 90)' });
-  return element(
-    'figure',
-    { class: `gauge ${score >= 80 ? 'good' : score >= 60 ? 'fair' : 'poor'}` },
-    drawing(
-      'svg',
-      { viewBox: '0 0 180 160', role: 'img', 'aria-label': `${label}: grade ${grade}, ${score} out of 100` },
-      arc(sweep, 'rail'),
-      ...(score > 0 ? [arc((sweep * score) / 100, 'arc')] : []),
-      drawing('text', { class: 'grade', x: '90', y: '100', 'text-anchor': 'middle' }, grade),
-      drawing('text', { class: 'points', x: '90', y: '128', 'text-anchor': 'middle' }, `${score} of 100`),
-    ),
-    element('figcaption', {}, label),
+const LETTERS = ['F', 'D', 'C', 'B', 'A'];
+/** The grade on a ruler from 0 to 100, like in the report. */
+function gradeRuler(label: string, { score, grade }: Score): HTMLElement {
+  const ruler = element(
+    'div',
+    { class: 'ruler', role: 'img', 'aria-label': `${label}: grade ${grade}, ${score} out of 100` },
+    element('div', { class: 'track' }, element('i')),
+    element('b', { class: 'mark' }),
+    element('div', { class: 'bands' }, ...LETTERS.map((letter) => element('span', grade.startsWith(letter) ? { class: 'on' } : {}, letter))),
   );
+  const node = element('div', { class: `grade ${score >= 80 ? 'good' : score >= 60 ? 'fair' : 'poor'}` }, element('p', {}, label, element('strong', { 'aria-hidden': 'true' }, grade)), ruler);
+  node.style.setProperty('--score', `${score}%`);
+  return node;
 }
 
 async function copy(button: HTMLElement, text: string): Promise<void> {
@@ -82,6 +78,7 @@ function showLine(line: number): void {
 }
 
 function findingItem(finding: Finding): HTMLElement {
+  const topic = topicFor(finding.ruleId);
   const button = element('button', { type: 'button', class: 'link copy-one' }, 'Copy prompt for this one');
   button.addEventListener('click', () => void copy(button, findingPrompt(finding)));
   const details = element(
@@ -97,9 +94,10 @@ function findingItem(finding: Finding): HTMLElement {
     element(
       'div',
       { class: 'more' },
-      element('p', {}, finding.why),
-      ...(finding.replacement ? [element('p', {}, element('b', {}, 'Move to: '), finding.replacement)] : []),
+      ...(topic ? [element('p', {}, topic.what), element('h3', {}, 'What can happen'), element('p', {}, topic.harm), element('h3', {}, URGENCY[topic.urgency]), element('p', {}, topic.timing)] : [element('p', {}, finding.why)]),
+      element('h3', {}, 'How to fix it'),
       element('ol', {}, ...finding.fix.map((step) => element('li', {}, step))),
+      ...(finding.replacement ? [element('p', {}, element('b', {}, 'Move to: '), finding.replacement)] : []),
       button,
     ),
   ) as HTMLDetailsElement;
@@ -134,7 +132,7 @@ function update(): void {
   if (isTooLong) $('mirror').replaceChildren();
   else drawLines(report?.findings ?? []);
   $('sheet').classList.toggle('long', isTooLong);
-  $('gauges').replaceChildren(...(report ? [gauge('Security hygiene', report.scores.security), gauge('Quantum readiness', report.scores.quantum)] : []));
+  $('grades').replaceChildren(...(report ? [gradeRuler('Security hygiene', report.scores.security), gradeRuler('Quantum readiness', report.scores.quantum)] : []));
   $('findings').replaceChildren(...(report?.findings ?? []).map(findingItem));
   $('summary').textContent = report
     ? summarize(report)

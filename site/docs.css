@@ -1,0 +1,108 @@
+/* Documentation: a list of pages on the left, one column of text. */
+.reading { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 64px; align-items: start; }
+.side { position: sticky; top: 60px; max-height: calc(100vh - 60px); overflow-y: auto; padding-block: 40px; font-size: 15px; line-height: 1.45; scrollbar-width: thin; }
+.side ul { list-style: none; }
+.side a { display: block; padding: 6px 12px; border-radius: 7px; color: var(--ink-2); text-decoration: none; }
+.side a:hover { color: var(--ink); background: var(--sunken); }
+.side [aria-current] { background: var(--brand-soft); color: var(--ink); font-weight: 620; }
+.side ul ul { margin: 4px 0 12px 12px; padding-left: 8px; border-left: 1px solid var(--line); font-size: 14px; }
+.side ul ul a { padding-block: 4px; }
+
+main { max-width: 800px; padding-block: 44px 96px; }
+main > p, main > ul, main > ol, main section > p, main section > ul, main section > ol { max-width: 72ch; }
+h1 { font-size: clamp(30px, 4vw, 40px); line-height: 1.15; font-weight: 690; letter-spacing: -0.024em; }
+h1 + p, .lead { margin-top: 12px; font-size: 18px; color: var(--ink-2); }
+h2 { margin-top: 64px; font-size: 25px; line-height: 1.25; font-weight: 670; letter-spacing: -0.014em; scroll-margin-top: 0; }
+h3 { margin-top: 34px; font-size: 18px; line-height: 1.35; font-weight: 640; }
+h4 { margin-top: 22px; font-size: 16px; line-height: 1.4; font-weight: 640; }
+p + p, h2 + *, h3 + *, h4 + *, p + ul, p + ol, ul + p, ol + p, .scroll { margin-top: 10px; }
+h2 + h3 { margin-top: 22px; }
+main ul, main ol { padding-left: 22px; }
+main li + li { margin-top: 6px; }
+main :not(pre, figcaption) > code { padding: 0.12em 0.38em; border-radius: 5px; background: var(--sunken); }
+.screen + p, .cmd + p, .file + p, .scroll + p, table + p { margin-top: 18px; }
+.scroll + .scroll { margin-top: 30px; }
+.reading .screen pre { font-size: 12.4px; }
+.say { margin-top: 18px; }
+.say + .cmd { margin-top: 8px; }
+.note { margin-block: 20px; padding: 14px 18px; border-radius: 9px; background: var(--brand-soft); }
+.options th[scope="row"] { width: 1%; white-space: nowrap; font-weight: 400; padding-right: 28px; }
+.options td { min-width: 260px; }
+
+/* One command of the reference. */
+.command h2 code { padding: 0; background: none; font-size: 27px; font-weight: 700; letter-spacing: -0.02em; }
+.command { padding-top: 4px; }
+.command + .command { margin-top: 56px; border-top: 1px solid var(--line); }
+.command + .command h2 { margin-top: 44px; }
+.usage { margin-block: 18px 22px; overflow-x: auto; padding: 12px 16px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.usage code { padding: 0 !important; background: none !important; }
+
+/* Tutorial steps. The order matters, so they are numbered. */
+.tutorial { counter-reset: step; }
+.tutorial h2 { display: grid; grid-template-columns: 46px 1fr; align-items: baseline; counter-increment: step; }
+.tutorial h2::before { content: counter(step); color: var(--brand); font-size: 32px; font-weight: 700; }
+.tutorial section > :not(h2) { margin-left: 46px; }
+
+/* Explanations. */
+.finder { position: sticky; top: 60px; z-index: 2; margin: 24px -12px 0; padding: 12px; background: var(--page); }
+.finder input { width: 100%; height: 48px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 10px; background: var(--surface); }
+.finder input::placeholder { color: var(--ink-3); }
+.finder output { display: block; min-height: 22px; margin-top: 6px; font-size: 14px; color: var(--ink-2); }
+.group h2 { margin-top: 48px; margin-bottom: 14px; }
+.topic { border-top: 1px solid var(--line); scroll-margin-top: 150px; }
+.topic:last-of-type { border-bottom: 1px solid var(--line); }
+.topic > summary { display: flex; align-items: baseline; gap: 12px; padding: 15px 4px; font-weight: 600; list-style: none; }
+.topic > summary::-webkit-details-marker { display: none; }
+.topic > summary::before { content: ""; flex: none; width: 8px; height: 8px; border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3); transform: translateY(-2px) rotate(-45deg); transition: transform 0.15s; }
+.topic[open] > summary::before { transform: translateY(-3px) rotate(45deg); }
+.topic > summary:hover { color: var(--brand); }
+.urgency { margin-left: auto; white-space: nowrap; font-size: 14px; font-weight: 560; }
+.urgency.today { color: var(--critical); }
+.urgency.soon { color: var(--high); }
+.urgency.plan { color: var(--ink-2); }
+.answer { padding: 0 4px 30px 26px; }
+.answer p, .answer ol { max-width: 70ch; }
+.answer h4:first-of-type { margin-top: 20px; }
+.like { color: var(--ink-2); }
+.pair { display: grid; gap: 14px; margin-top: 24px; }
+.pair .file { margin: 0; }
+.before figcaption strong { color: var(--critical); }
+.after figcaption strong { color: var(--good); }
+.file figcaption strong { margin-right: 10px; }
+.before figcaption, .after figcaption { justify-content: flex-start; }
+.rules { margin-top: 22px; font-size: 15px; color: var(--ink-2); }
+.cases { margin-top: 8px; }
+.cases details { padding-block: 8px; scroll-margin-top: 150px; }
+.cases summary { font-weight: 560; }
+.cases summary code { margin-left: 6px; font-weight: 400; }
+.cases ol { margin: 8px 0 8px 18px; }
+.cases p { margin-left: 18px; }
+.none { margin-top: 28px; }
+
+.shot { margin-block: 22px 28px; }
+.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+.shot figcaption { margin-top: 10px; font-size: 15px; color: var(--ink-2); }
+:root:not([data-theme="dark"]) .only-dark, :root[data-theme="dark"] .only-light { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .only-dark { display: block; }
+  :root:not([data-theme]) .only-light { display: none; }
+}
+
+@media (max-width: 960px) {
+  .reading { grid-template-columns: minmax(0, 1fr); }
+  .side { display: none; }
+  main { max-width: none; padding-top: 30px; }
+}
+@media (max-width: 600px) {
+  h2 { margin-top: 48px; }
+  .tutorial h2 { grid-template-columns: 34px 1fr; }
+  .tutorial section > :not(h2) { margin-left: 0; }
+  .topic > summary { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; }
+  .urgency { grid-column: 2; margin-left: 0; }
+  .answer { padding-left: 4px; }
+  .options th[scope="row"] { white-space: normal; min-width: 130px; padding-right: 14px; }
+  .options td { min-width: 190px; padding-right: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topic > summary::before { transition: none; }
+}
