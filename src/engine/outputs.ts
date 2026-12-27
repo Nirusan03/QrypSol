@@ -7,6 +7,8 @@ export const OUTPUT_FILES = {
   claude: 'CLAUDE_SECURITY_FIX.md',
   cursor: '.cursorrules-security',
   generic: 'QRYPSOL_FIX_PLAN.md',
+  workspaceHtml: 'qrypsol-workspace.html',
+  workspaceCbom: 'qrypsol-workspace-cbom.json',
 } as const;
 
 /** Unlike the reports, this one belongs in Git. */

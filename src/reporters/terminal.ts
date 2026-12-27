@@ -76,7 +76,7 @@ function severityTable(findings: readonly Finding[]): string {
   return table.toString();
 }
 
-const truncate = (text: string, width: number): string => (text.length > width ? `…${text.slice(-(width - 1))}` : text);
+export const truncate = (text: string, width: number): string => (text.length > width ? `…${text.slice(-(width - 1))}` : text);
 
 function findingsTable(findings: readonly Finding[], limit: number): string {
   const table = new Table({
