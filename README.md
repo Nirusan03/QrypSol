@@ -13,6 +13,7 @@ It runs on your machine and never uploads your code.
 | Command | What it does |
 | --- | --- |
 | [`qrypsol scan`](#qrypsol-scan-target) | Checks code in nine languages, and writes the fix plan, a dashboard, a CBOM and SARIF |
+| [`qrypsol scan-workspace`](#qrypsol-scan-workspace-path) | Scans every project of a monorepo on its own and ranks them |
 | [`qrypsol diff`](#qrypsol-diff-base-ref) | Checks only the lines that changed since a branch or commit |
 | [`qrypsol baseline`](#qrypsol-baseline-create-target) | Records the problems a project already has, so that scans report only new ones |
 | [`qrypsol deps`](#qrypsol-deps-path) | Finds vulnerable, abandoned and quantum-vulnerable crypto packages, without a network |
@@ -90,6 +91,7 @@ Secrets are masked inside the engine, before a finding exists. No output can con
 | CBOM | `qrypsol-cbom.json` | Keep an inventory of every algorithm you use, in CycloneDX 1.6 format |
 | SARIF | `qrypsol.sarif`, with `--sarif` | Show the findings in the Security tab of GitHub and in pull requests |
 | Audit report | `qrypsol-audit-report.pdf`, with `--pdf` | Give managers, clients and auditors a document they can read. See [the audit report](#the-audit-report) |
+| Workspace dashboard | `qrypsol-workspace.html` and `qrypsol-workspace-cbom.json`, with `scan-workspace` | Compare all projects of a monorepo |
 
 This is the output for the vulnerable app in [`test-fixtures`](test-fixtures/vulnerable-app), with the banner and most rows left out:
 
@@ -153,6 +155,40 @@ Without `--fail-on`, the exit code is 0 when the scan completes, even if it find
 
 > [!NOTE]
 > The reports list your weak spots. Add them to `.gitignore`, or write them somewhere else with `--output`.
+
+### `qrypsol scan-workspace <path>`
+
+Scans each project of a monorepo, or of a folder with several repositories, and gives each one its own grades.
+
+```bash
+qrypsol scan-workspace . --output ./reports --fail-on critical
+```
+
+```text
+Leaderboard
+┌───┬─────────────────────┬──────────┬──────────┬──────────┬──────┬────────┬─────┐
+│ # │ Project             │ Security │ Quantum  │ Critical │ High │ Medium │ Low │
+│ 1 │ packages/ui         │ A+ (100) │ A+ (100) │        0 │    0 │      0 │   0 │
+│ 2 │ apps/web            │ A+ (100) │ C (76)   │        0 │    2 │      0 │   0 │
+│ 3 │ services/legacy-api │ F (0)    │ F (0)    │       16 │   63 │     34 │   6 │
+└───┴─────────────────────┴──────────┴──────────┴──────────┴──────┴────────┴─────┘
+```
+
+It finds projects in three ways:
+
+- each folder inside `packages`, `apps`, `services` and `libs`
+- the workspaces listed in `package.json` (npm and Yarn) or `pnpm-workspace.yaml`
+- nested Git repositories and submodules
+
+Files outside every project get a row of their own, so nothing is missed. The settings of the workspace apply to every project, and a project can add its own. A project can also set its own `failOn`.
+
+| Option | What it does |
+| --- | --- |
+| `-o, --output <dir>` | Where to write `qrypsol-workspace.html` and `qrypsol-workspace-cbom.json`. The default is the current folder |
+| `--fail-on <severity>` | Ends with exit code 1 if any project has a finding this severe or worse |
+| `--open` | Opens the dashboard when the scan finishes |
+
+The CBOM lists each algorithm once for the whole workspace, and says which projects use it.
 
 ### `qrypsol diff [base-ref]`
 
@@ -775,6 +811,7 @@ The last command is for maintainers and is the only one that needs a network. It
 | `src/compliance` | Links between rules and the controls of NIST, SOC 2, ISO 27001 and OWASP |
 | `src/pdf` | Writes the PDF without a browser |
 | `src/notify` | Messages for Slack, Discord, Teams and other webhooks |
+| `src/workspace` | Finds the projects of a monorepo and combines their results |
 | `src/diff` | Reads `git diff` and finds what is new |
 | `src/mcp` | The MCP server and its tools |
 | `src/guard` | The pre-commit hook and the check of staged files |
