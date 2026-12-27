@@ -24,6 +24,12 @@ inputs:
   pdf:
     description: Set to true to also write qrypsol-audit-report.pdf.
     default: 'false'
+  webhook-url:
+    description: Address of a Slack, Discord or Teams channel that gets a summary without code or file names. Pass it from a secret.
+    default: ''
+  notify-on:
+    description: When to send the summary, always or fail.
+    default: always
   harden:
     description: Set to true to also check Dockerfiles, Compose files, Kubernetes manifests and Terraform. Uses the same threshold.
     default: 'false'
@@ -67,12 +73,16 @@ runs:
         QRYPSOL_BASELINE: ${{ inputs.baseline }}
         QRYPSOL_COMPLIANCE: ${{ inputs.compliance }}
         QRYPSOL_PDF: ${{ inputs.pdf }}
+        QRYPSOL_WEBHOOK_URL: ${{ inputs.webhook-url }}
+        QRYPSOL_NOTIFY_ON: ${{ inputs.notify-on }}
       run: |
         options=(--sarif --output "$QRYPSOL_OUTPUT")
         if [ -n "$QRYPSOL_FAIL_ON" ]; then options+=(--fail-on "$QRYPSOL_FAIL_ON"); fi
         if [ -n "$QRYPSOL_BASELINE" ]; then options+=(--baseline "$QRYPSOL_BASELINE"); fi
         if [ -n "$QRYPSOL_COMPLIANCE" ]; then options+=(--compliance "$QRYPSOL_COMPLIANCE"); fi
         if [ "$QRYPSOL_PDF" = true ]; then options+=(--pdf); fi
+        # The CLI reads the address from the variable, so it never appears in a command.
+        if [ -n "$QRYPSOL_WEBHOOK_URL" ]; then options+=(--notify-on "$QRYPSOL_NOTIFY_ON"); fi
         node "$QRYPSOL_CLI" scan "${options[@]}" -- "$QRYPSOL_PATH"
 
     - name: Check infrastructure
