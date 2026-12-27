@@ -7,7 +7,7 @@ import type { ScanCommandOptions } from './commands/scan.js';
 import { UserError } from './engine/errors.js';
 import { VERSION } from './version.js';
 
-// Commands are imported when they run. Startup stays short that way.
+// Commands are imported when they run. The pre-commit hook starts QrypSol on every commit, so startup has to be short.
 
 function seconds(value: string): number {
   const parsed = Number(value);
@@ -36,6 +36,23 @@ program
     const { runScan } = await import('./commands/scan.js');
     const { failed } = await runScan(target, options);
     if (failed) process.exitCode = 1;
+  });
+
+const guard = program.command('guard').description('stop commits that contain critical secrets or new quantum-vulnerable cryptography');
+guard
+  .command('install')
+  .description('add the check to the Git pre-commit hook of this repository')
+  .action(async () => (await import('./commands/guard.js')).runGuardInstall());
+guard
+  .command('uninstall')
+  .description('remove the check from the pre-commit hook, and keep everything else in it')
+  .action(async () => (await import('./commands/guard.js')).runGuardUninstall());
+guard
+  .command('run')
+  .description('check the staged files now, as the hook does')
+  .action(async () => {
+    const { runGuardCheck } = await import('./commands/guard.js');
+    if (await runGuardCheck()) process.exitCode = 1;
   });
 
 program
