@@ -2,7 +2,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import AdmZip from 'adm-zip';
-import { CONFIG_FILE, IGNORE_FILE, parseConfig, type ProjectConfig } from './config.js';
+import { CONFIG_FILE, IGNORE_FILE, nestedConfig, parseConfig, type ProjectConfig } from './config.js';
 import { manifestKind } from './deps/manifests.js';
 import { UserError } from './errors.js';
 import { BASELINE_FILE, OUTPUT_FILES } from './outputs.js';
@@ -73,6 +73,9 @@ export function classifyPath(file: string): 'source' | 'generated' | 'skip' {
   return parts.some((part) => IGNORED_DIRS.has(part)) ? 'generated' : 'source';
 }
 
+/** Folders with installed packages, build results and caches. */
+export const isIgnoredFolder = (name: string): boolean => IGNORED_DIRS.has(name);
+
 export const isBinary = (data: Buffer): boolean => data.subarray(0, 8192).includes(0);
 const hasBinaryExtension = (name: string): boolean => BINARY_EXTENSIONS.has(path.extname(name).toLowerCase());
 export const decode = (data: Buffer): string => data.toString('utf8').replace(/^\uFEFF/, '');
@@ -84,16 +87,21 @@ export interface LoadOptions {
   allowFile?: boolean;
   /** Skips files by path before they are read. */
   accept?: (path: string) => boolean;
+  /** Skips folders by path, without counting them as excluded. */
+  skipFolder?: (path: string) => boolean;
+  /** Settings of the workspace that contains this project. They apply on top of its own. */
+  workspace?: { config: ProjectConfig; prefix: string };
 }
 
-export async function loadTarget(target: string, { allowFile = false, accept = () => true }: LoadOptions = {}): Promise<LoadedTarget> {
+export async function loadTarget(target: string, { allowFile = false, accept = () => true, skipFolder = () => false, workspace }: LoadOptions = {}): Promise<LoadedTarget> {
   const stat = await fs.stat(target).catch(() => null);
   if (!stat) throw new TargetError(`Nothing found at ${target}. Check the path and try again.`);
 
   const stats: LoadStats = { skippedLarge: 0, skippedBinary: 0, excluded: 0 };
   if (stat.isDirectory()) {
-    const config = await readConfig(target);
-    return { kind: 'directory', stats, config, files: withPauses(walkDirectory(target, stats, config, accept)) };
+    const own = await readConfig(target);
+    const config = workspace ? nestedConfig(own, workspace.config, workspace.prefix) : own;
+    return { kind: 'directory', stats, config, files: withPauses(walkDirectory(target, stats, config, accept, skipFolder)) };
   }
   if (stat.isFile() && (await isZip(target))) {
     const entries = openArchive(target);
@@ -138,7 +146,7 @@ export async function readConfig(root: string): Promise<ProjectConfig> {
   return parseConfig(rcFile, ignoreFile);
 }
 
-async function* walkDirectory(root: string, stats: LoadStats, { filter }: ProjectConfig, accept: (path: string) => boolean): AsyncGenerator<SourceFile> {
+async function* walkDirectory(root: string, stats: LoadStats, { filter }: ProjectConfig, accept: (path: string) => boolean, skipFolder: (path: string) => boolean): AsyncGenerator<SourceFile> {
   const pending = [''];
   while (pending.length > 0) {
     const dir = pending.pop() as string;
@@ -152,7 +160,7 @@ async function* walkDirectory(root: string, stats: LoadStats, { filter }: Projec
       const relative = dir ? `${dir}/${entry.name}` : entry.name;
       // Symlinks report neither isDirectory nor isFile here, so they are never followed out of the project.
       if (entry.isDirectory()) {
-        if (IGNORED_DIRS.has(entry.name)) continue;
+        if (isIgnoredFolder(entry.name) || skipFolder(relative)) continue;
         if (filter.ignores(relative, true)) stats.excluded++;
         else pending.push(relative);
         continue;

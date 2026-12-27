@@ -8,15 +8,13 @@ import { Auditor } from './iac/auditor.js';
 import { compareFindings } from './scorer.js';
 import { stripControl } from './text.js';
 import type { CryptoAsset, CryptoLibrary, Finding, ScanResult, Severity, SourceFile } from './types.js';
-import { loadTarget, MAX_FILE_BYTES } from './walker.js';
+import { type LoadOptions, loadTarget, MAX_FILE_BYTES } from './walker.js';
 
 export { type FileReport, scanFile } from './file.js';
 
-export interface ScanOptions {
+export interface ScanOptions extends Pick<LoadOptions, 'allowFile' | 'skipFolder' | 'workspace'> {
   /** Called for each file. When it throws, the scan stops with that error. */
   onProgress?: (filesScanned: number, file: string) => void;
-  /** Also accept the path of a single file. */
-  allowFile?: boolean;
   /** Also audit Dockerfiles, Compose files, Kubernetes manifests and Terraform. Findings, scores and the gate stay as they are. */
   infrastructure?: boolean;
 }
@@ -28,7 +26,7 @@ export interface ScanRun extends ScanResult {
 
 export async function scan(target: string, options: ScanOptions = {}): Promise<ScanRun> {
   const started = performance.now();
-  const loaded = await loadTarget(target, { allowFile: options.allowFile ?? false });
+  const loaded = await loadTarget(target, options);
   const findings: Finding[] = [];
   const assets: CryptoAsset[] = [];
   const libraries: CryptoLibrary[] = [];
