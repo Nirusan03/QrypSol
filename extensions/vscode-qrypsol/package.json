@@ -1,0 +1,65 @@
+{
+  "name": "vscode-qrypsol",
+  "displayName": "QrypSol",
+  "description": "Finds leaked secrets, unsafe patterns and quantum-vulnerable cryptography while you code. Runs on your machine.",
+  "version": "2.0.0",
+  "publisher": "qrypsol",
+  "license": "MIT",
+  "icon": "icon.png",
+  "galleryBanner": { "color": "#10151e", "theme": "dark" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Nirusan03/QrypSol.git",
+    "directory": "extensions/vscode-qrypsol"
+  },
+  "homepage": "https://github.com/Nirusan03/QrypSol/tree/main/extensions/vscode-qrypsol#readme",
+  "bugs": { "url": "https://github.com/Nirusan03/QrypSol/issues" },
+  "categories": ["Linters", "Programming Languages"],
+  "keywords": ["security", "post-quantum", "secrets", "cryptography", "sast"],
+  "engines": { "vscode": "^1.100.0" },
+  "main": "./dist/extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": true },
+    "virtualWorkspaces": { "supported": "limited", "description": "Open files are checked. Scanning a whole folder needs a folder on this machine." }
+  },
+  "contributes": {
+    "commands": [
+      { "command": "qrypsol.scanWorkspace", "title": "Scan Workspace", "category": "QrypSol" },
+      { "command": "qrypsol.copyFixPrompt", "title": "Copy Agent Fix Prompt", "category": "QrypSol" }
+    ],
+    "configuration": {
+      "title": "QrypSol",
+      "properties": {
+        "qrypsol.scanWorkspaceOnStartup": {
+          "type": "boolean",
+          "default": true,
+          "description": "Scan the whole workspace when it opens. The grades in the status bar need this. When it is off, only open files are checked until you run Scan Workspace."
+        },
+        "qrypsol.minimumSeverity": {
+          "type": "string",
+          "enum": ["critical", "high", "medium", "low"],
+          "default": "low",
+          "description": "Do not underline findings that are less severe than this. The grades still count them."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "test": "vitest run",
+    "test:editor": "npm run build && node scripts/test-in-editor.mjs",
+    "vscode:prepublish": "npm run typecheck && node scripts/build.mjs --minify",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/vscode": "1.100.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
