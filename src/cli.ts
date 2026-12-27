@@ -8,6 +8,7 @@ import type { DepsCommandOptions } from './commands/deps.js';
 import type { DiffCommandOptions } from './commands/diff.js';
 import type { HardenCommandOptions } from './commands/harden.js';
 import type { ScanCommandOptions } from './commands/scan.js';
+import type { WorkspaceCommandOptions } from './commands/scan-workspace.js';
 import { UserError } from './engine/errors.js';
 import { BASELINE_FILE } from './engine/outputs.js';
 import { NOTIFY_ON, WEBHOOK_VARIABLE } from './notify/options.js';
@@ -50,6 +51,18 @@ program
     const { runScan } = await import('./commands/scan.js');
     const { failed } = await runScan(target, options);
     if (failed) process.exitCode = 1;
+  });
+
+program
+  .command('scan-workspace')
+  .description('scan every project of a monorepo, or of a folder with several repositories, and rank them')
+  .argument('<path>', 'folder that contains the projects')
+  .option('-o, --output <dir>', 'folder to write the dashboard and the CBOM to', '.')
+  .option('--fail-on <severity>', 'exit with code 1 if a project has a finding this severe or worse: critical, high, medium or low', parseThreshold)
+  .option('--open', 'open the dashboard in your browser when the scan finishes')
+  .action(async (target: string, options: WorkspaceCommandOptions) => {
+    const { runScanWorkspace } = await import('./commands/scan-workspace.js');
+    if ((await runScanWorkspace(target, options)).failed) process.exitCode = 1;
   });
 
 program
