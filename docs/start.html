@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- Built by "npm run site" from site/pages/start.html. Change it there. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your first scan with QrypSol</title>
+<meta name="description" content="A step by step tutorial for people who have never used QrypSol. From installing Node.js to fixing your first finding in about ten minutes.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-f62EmpYJM7/XxB7gxb14nx1ThC0ODirQVtNeaoB++PM=' 'sha256-VkpgFT7nLxS/J3/HhlCPHO082u0v8a3eT7YNxj4GJz4=' 'sha256-CUCsUwTTxwdV/My4o6nYKxB/w3Wobnb0JdLwmUjbo6I='; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0b2a78">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Your first scan with QrypSol">
+<meta property="og:description" content="A step by step tutorial for people who have never used QrypSol. From installing Node.js to fixing your first finding in about ten minutes.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%20style%3D%22color%3A%23fff%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227.5%22%20fill%3D%22%231450d8%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2215%22%20r%3D%227.8%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%223.2%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2213.4%22%20r%3D%222.1%22%20fill%3D%22currentColor%22%2F%3E%3Cpath%20d%3D%22M16%2013.4v4.2%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M20.6%2020.4l3.8%204%22%20stroke%3D%22currentColor%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
+<style>
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f3f6fd, #0a1328);
+  --surface: light-dark(#ffffff, #101c38);
+  --sunken: light-dark(#e9effb, #070e1f);
+  --line: light-dark(#d3def1, #22345a);
+  --edge: light-dark(#7689b0, #6078a8);
+  --ink: light-dark(#0a1a3c, #e9effc);
+  --ink-2: light-dark(#435479, #abbad9);
+  --ink-3: light-dark(#5d6e94, #8798bd);
+  --brand: light-dark(#1450d8, #7aa7ff);
+  --brand-strong: light-dark(#0d3eaf, #a3c2ff);
+  --brand-soft: light-dark(#e0eaff, #172d5e);
+  --on-brand: light-dark(#ffffff, #071126);
+  --rail: light-dark(#0b2a78, #0b1d4a);
+  --rail-on: light-dark(#1a41a3, #1b387f);
+  --rail-ink: light-dark(#ffffff, #ffffff);
+  --rail-ink-2: light-dark(#c3d3fa, #b4c7f3);
+  --critical: light-dark(#c4183a, #ff7285);
+  --high: light-dark(#b84a05, #ff9d5c);
+  --medium: light-dark(#8a5f00, #f2c14b);
+  --low: light-dark(#47628c, #9db3d8);
+  --good: light-dark(#0a7347, #4bd396);
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Ubuntu, Cantarell, "Noto Sans", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, "Cascadia Code", Consolas, "Ubuntu Mono", "DejaVu Sans Mono", monospace;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+/* Shared by all pages. The colours come from src/ui/theme.ts. */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 84px; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.65 var(--sans); overflow-wrap: break-word; }
+h1, h2, h3, h4, p, pre, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+h1, h2, h3, h4 { text-wrap: balance; }
+a { color: var(--brand); text-underline-offset: 3px; }
+a:hover { color: var(--brand-strong); }
+button, input, select { font: inherit; color: inherit; }
+code, pre { font-family: var(--mono); font-size: 0.875em; }
+pre code { font-size: 1em; }
+summary { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+[hidden] { display: none !important; }
+.wrap { max-width: 1280px; margin-inline: auto; padding-inline: clamp(18px, 4vw, 40px); }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 12px; z-index: 9; background: var(--surface); padding: 8px 14px; border-radius: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.bar { position: sticky; top: 0; z-index: 5; background: var(--rail); color: var(--rail-ink); }
+.bar .wrap { display: flex; align-items: center; gap: 28px; min-height: 60px; }
+.bar :focus-visible { outline-color: var(--rail-ink); }
+.bar a { color: var(--rail-ink-2); text-decoration: none; }
+.bar a:hover, .bar [aria-current] { color: var(--rail-ink); }
+.bar .brand { display: flex; align-items: center; gap: 10px; color: var(--rail-ink); font-size: 18px; font-weight: 660; letter-spacing: -0.012em; }
+.menu { display: flex; align-self: stretch; gap: 26px; margin-left: 12px; font-size: 15px; font-weight: 520; }
+.menu a { display: flex; align-items: center; border-block: 2px solid transparent; }
+.menu [aria-current] { border-bottom-color: var(--rail-ink); }
+.github { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 15px; font-weight: 520; }
+.themes { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--rail-on); }
+.themes button { width: 32px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--rail-ink-2); cursor: pointer; }
+.themes button:hover { color: var(--rail-ink); }
+.themes [aria-pressed="true"] { background: var(--rail); color: var(--rail-ink); }
+.themes svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.drawer { display: none; }
+
+.button { display: inline-flex; align-items: center; gap: 9px; padding: 11px 20px; border: 1px solid var(--edge); border-radius: 9px; background: var(--surface); color: var(--ink); font-weight: 580; text-decoration: none; cursor: pointer; }
+.button:hover { border-color: var(--brand); color: var(--brand); }
+.button.primary { border-color: transparent; background: var(--brand); color: var(--on-brand); }
+.button.primary:hover { background: var(--brand-strong); }
+
+/* A command to copy. */
+.cmd { position: relative; display: flex; align-items: center; margin-block: 10px 22px; border: 1px solid var(--line); border-radius: 9px; background: var(--sunken); }
+.cmd pre { flex: 1; min-width: 0; overflow-x: auto; padding: 12px 16px; line-height: 1.6; }
+.copy { flex: none; margin: 5px 6px; padding: 5px 12px; border: 0; border-radius: 6px; background: none; color: var(--brand); font-size: 14px; font-weight: 600; cursor: pointer; }
+.copy:hover { background: var(--brand-soft); }
+.file { margin-block: 10px 22px; border: 1px solid var(--line); border-radius: 9px; background: var(--sunken); overflow: hidden; }
+.file figcaption { display: flex; align-items: center; justify-content: space-between; min-height: 42px; padding-left: 16px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
+.file pre { overflow-x: auto; padding: 14px 16px; line-height: 1.6; }
+
+/* Real terminal output. It is dark in both themes, like most terminals. */
+.screen { color-scheme: dark; margin-block: 10px 22px; border: 1px solid var(--line); border-radius: 10px; background: var(--sunken); color: var(--ink); overflow: hidden; }
+.screen figcaption { padding: 11px 18px; border-bottom: 1px solid var(--line); background: var(--surface); font-size: 15px; overflow-x: auto; white-space: nowrap; }
+.screen figcaption code::before { content: "$ "; color: var(--ink-3); }
+.screen pre { overflow: auto; max-height: 460px; padding: 16px 18px; font-size: 13px; line-height: 1.5; }
+.screen i { font-style: normal; }
+.screen .b { font-weight: 700; }
+.screen .d { color: var(--ink-3); }
+.screen .brand { color: var(--brand); }
+.screen .critical { color: var(--critical); }
+.screen .high { color: var(--high); }
+.screen .medium { color: var(--medium); }
+.screen .low { color: var(--low); }
+.screen .good { color: var(--good); }
+
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 11px 18px 11px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+thead th { padding-block: 0 8px; font-size: 14px; font-weight: 560; color: var(--ink-2); }
+
+footer { border-top: 1px solid var(--line); padding-block: 26px 44px; font-size: 15px; color: var(--ink-2); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+footer span { margin-right: auto; }
+footer a { color: inherit; }
+
+@media (max-width: 960px) {
+  .menu, .github { display: none; }
+  .themes { margin-left: auto; }
+  .bar .wrap { gap: 16px; }
+  .drawer { display: block; }
+  .drawer summary { padding: 8px 14px; border-radius: 8px; background: var(--rail-on); font-weight: 560; list-style: none; }
+  .drawer summary::-webkit-details-marker { display: none; }
+  .drawer nav { position: absolute; inset-inline: 0; top: 100%; display: grid; padding: 8px clamp(18px, 4vw, 40px) 20px; background: var(--rail); border-top: 1px solid var(--rail-on); }
+  .drawer nav a { padding-block: 11px; border-bottom: 1px solid var(--rail-on); font-weight: 520; }
+  .drawer nav a:last-child { border: 0; }
+}
+@media print {
+  .bar, .side, .copy, footer { display: none !important; }
+}
+
+/* Documentation: a list of pages on the left, one column of text. */
+.reading { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 64px; align-items: start; }
+.side { position: sticky; top: 60px; max-height: calc(100vh - 60px); overflow-y: auto; padding-block: 40px; font-size: 15px; line-height: 1.45; scrollbar-width: thin; }
+.side ul { list-style: none; }
+.side a { display: block; padding: 6px 12px; border-radius: 7px; color: var(--ink-2); text-decoration: none; }
+.side a:hover { color: var(--ink); background: var(--sunken); }
+.side [aria-current] { background: var(--brand-soft); color: var(--ink); font-weight: 620; }
+.side ul ul { margin: 4px 0 12px 12px; padding-left: 8px; border-left: 1px solid var(--line); font-size: 14px; }
+.side ul ul a { padding-block: 4px; }
+
+main { max-width: 800px; padding-block: 44px 96px; }
+main > p, main > ul, main > ol, main section > p, main section > ul, main section > ol { max-width: 72ch; }
+h1 { font-size: clamp(30px, 4vw, 40px); line-height: 1.15; font-weight: 690; letter-spacing: -0.024em; }
+h1 + p, .lead { margin-top: 12px; font-size: 18px; color: var(--ink-2); }
+h2 { margin-top: 64px; font-size: 25px; line-height: 1.25; font-weight: 670; letter-spacing: -0.014em; scroll-margin-top: 0; }
+h3 { margin-top: 34px; font-size: 18px; line-height: 1.35; font-weight: 640; }
+h4 { margin-top: 22px; font-size: 16px; line-height: 1.4; font-weight: 640; }
+p + p, h2 + *, h3 + *, h4 + *, p + ul, p + ol, ul + p, ol + p, .scroll { margin-top: 10px; }
+h2 + h3 { margin-top: 22px; }
+main ul, main ol { padding-left: 22px; }
+main li + li { margin-top: 6px; }
+main :not(pre, figcaption) > code { padding: 0.12em 0.38em; border-radius: 5px; background: var(--sunken); }
+.screen + p, .cmd + p, .file + p, .scroll + p, table + p { margin-top: 18px; }
+.scroll + .scroll { margin-top: 30px; }
+.reading .screen pre { font-size: 12.4px; }
+.say { margin-top: 18px; }
+.say + .cmd { margin-top: 8px; }
+.note { margin-block: 20px; padding: 14px 18px; border-radius: 9px; background: var(--brand-soft); }
+.options th[scope="row"] { width: 1%; white-space: nowrap; font-weight: 400; padding-right: 28px; }
+.options td { min-width: 260px; }
+
+/* One command of the reference. */
+.command h2 code { padding: 0; background: none; font-size: 27px; font-weight: 700; letter-spacing: -0.02em; }
+.command { padding-top: 4px; }
+.command + .command { margin-top: 56px; border-top: 1px solid var(--line); }
+.command + .command h2 { margin-top: 44px; }
+.usage { margin-block: 18px 22px; overflow-x: auto; padding: 12px 16px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.usage code { padding: 0 !important; background: none !important; }
+
+/* Tutorial steps. The order matters, so they are numbered. */
+.tutorial { counter-reset: step; }
+.tutorial h2 { display: grid; grid-template-columns: 46px 1fr; align-items: baseline; counter-increment: step; }
+.tutorial h2::before { content: counter(step); color: var(--brand); font-size: 32px; font-weight: 700; }
+.tutorial section > :not(h2) { margin-left: 46px; }
+
+/* Explanations. */
+.finder { position: sticky; top: 60px; z-index: 2; margin: 24px -12px 0; padding: 12px; background: var(--page); }
+.finder input { width: 100%; height: 48px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 10px; background: var(--surface); }
+.finder input::placeholder { color: var(--ink-3); }
+.finder output { display: block; min-height: 22px; margin-top: 6px; font-size: 14px; color: var(--ink-2); }
+.group h2 { margin-top: 48px; margin-bottom: 14px; }
+.topic { border-top: 1px solid var(--line); scroll-margin-top: 150px; }
+.topic:last-of-type { border-bottom: 1px solid var(--line); }
+.topic > summary { display: flex; align-items: baseline; gap: 12px; padding: 15px 4px; font-weight: 600; list-style: none; }
+.topic > summary::-webkit-details-marker { display: none; }
+.topic > summary::before { content: ""; flex: none; width: 8px; height: 8px; border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3); transform: translateY(-2px) rotate(-45deg); transition: transform 0.15s; }
+.topic[open] > summary::before { transform: translateY(-3px) rotate(45deg); }
+.topic > summary:hover { color: var(--brand); }
+.urgency { margin-left: auto; white-space: nowrap; font-size: 14px; font-weight: 560; }
+.urgency.today { color: var(--critical); }
+.urgency.soon { color: var(--high); }
+.urgency.plan { color: var(--ink-2); }
+.answer { padding: 0 4px 30px 26px; }
+.answer p, .answer ol { max-width: 70ch; }
+.answer h4:first-of-type { margin-top: 20px; }
+.like { color: var(--ink-2); }
+.pair { display: grid; gap: 14px; margin-top: 24px; }
+.pair .file { margin: 0; }
+.before figcaption strong { color: var(--critical); }
+.after figcaption strong { color: var(--good); }
+.file figcaption strong { margin-right: 10px; }
+.before figcaption, .after figcaption { justify-content: flex-start; }
+.rules { margin-top: 22px; font-size: 15px; color: var(--ink-2); }
+.cases { margin-top: 8px; }
+.cases details { padding-block: 8px; scroll-margin-top: 150px; }
+.cases summary { font-weight: 560; }
+.cases summary code { margin-left: 6px; font-weight: 400; }
+.cases ol { margin: 8px 0 8px 18px; }
+.cases p { margin-left: 18px; }
+.none { margin-top: 28px; }
+
+.shot { margin-block: 22px 28px; }
+.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+.shot figcaption { margin-top: 10px; font-size: 15px; color: var(--ink-2); }
+:root:not([data-theme="dark"]) .only-dark, :root[data-theme="dark"] .only-light { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .only-dark { display: block; }
+  :root:not([data-theme]) .only-light { display: none; }
+}
+
+@media (max-width: 960px) {
+  .reading { grid-template-columns: minmax(0, 1fr); }
+  .side { display: none; }
+  main { max-width: none; padding-top: 30px; }
+}
+@media (max-width: 600px) {
+  h2 { margin-top: 48px; }
+  .tutorial h2 { grid-template-columns: 34px 1fr; }
+  .tutorial section > :not(h2) { margin-left: 0; }
+  .topic > summary { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; }
+  .urgency { grid-column: 2; margin-left: 0; }
+  .answer { padding-left: 4px; }
+  .options th[scope="row"] { white-space: normal; min-width: 130px; padding-right: 14px; }
+  .options td { min-width: 190px; padding-right: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topic > summary::before { transition: none; }
+}
+
+</style>
+<script>
+try {
+  const theme = localStorage.getItem('qrypsol-theme');
+  if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+} catch {}
+</script>
+</head>
+<body class="docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="index.html"><svg class="logo" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" style="color:#fff"><rect width="32" height="32" rx="7.5" fill="#1450d8"/><circle cx="16" cy="15" r="7.8" fill="none" stroke="currentColor" stroke-width="3.2"/><circle cx="16" cy="13.4" r="2.1" fill="currentColor"/><path d="M16 13.4v4.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20.6 20.4l3.8 4" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg><span>QrypSol</span></a>
+  <nav class="menu" aria-label="Main"><a href="start.html" aria-current="page">Get started</a><a href="commands.html">Commands</a><a href="explain.html">Explain</a><a href="desktop.html">Desktop app</a><a href="playground.html">Playground</a></nav>
+  <a class="github" href="https://github.com/Nirusan03/QrypSol"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38l-.01-1.49c-2.23.48-2.7-.95-2.7-.95-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.83-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg><span>GitHub</span></a>
+  <div class="themes" role="group" aria-label="Colours"><button type="button" data-choose="system" aria-pressed="true" title="Same as system"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3h11v7.5h-11zM6 13.5h4M8 10.5v3"/></svg><span class="sr">Same as system</span></button><button type="button" data-choose="light" aria-pressed="false" title="Light"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3.1 3.1l1.1 1.1M11.8 11.8l1.1 1.1M3.1 12.9l1.1-1.1M11.8 4.2l1.1-1.1"/></svg><span class="sr">Light</span></button><button type="button" data-choose="dark" aria-pressed="false" title="Dark"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8z"/></svg><span class="sr">Dark</span></button></div>
+  <details class="drawer"><summary>Menu</summary><nav aria-label="All pages"><a href="index.html">Home</a><a href="start.html" aria-current="page">Your first scan</a><a href="commands.html">npm and commands</a><a href="explain.html">Explain a finding</a><a href="report.html">Read the report</a><a href="desktop.html">Desktop app</a><a href="automate.html">Git, CI and AI agents</a><a href="playground.html">Playground</a><a href="https://github.com/Nirusan03/QrypSol">GitHub</a></nav></details>
+</div></header>
+<div class="wrap reading">
+<nav class="side" aria-label="Documentation"><ul><li><a href="start.html" aria-current="page">Your first scan</a><ul><li><a href="#node">Check that Node.js is there</a></li><li><a href="#folder">Go to your project</a></li><li><a href="#scan">Run the scan</a></li><li><a href="#read">Read the result</a></li><li><a href="#understand">Understand one finding</a></li><li><a href="#fix">Fix it</a></li><li><a href="#again">Scan again</a></li><li><a href="#keep">Keep it that way</a></li><li><a href="#next">Where to go from here</a></li></ul></li><li><a href="commands.html">npm and commands</a></li><li><a href="explain.html">Explain a finding</a></li><li><a href="report.html">Read the report</a></li><li><a href="desktop.html">Desktop app</a></li><li><a href="automate.html">Git, CI and AI agents</a></li></ul></nav>
+<main id="main">
+<h1>Your first scan</h1>
+<p>This tutorial takes you from nothing to your first fixed problem in about ten minutes. You do not need to know anything about security. Every step says what you should see.</p>
+
+<div class="tutorial">
+<section>
+<h2 id="node">Check that Node.js is there</h2>
+<p>QrypSol runs on Node.js, a program that runs JavaScript outside the browser. Open a terminal and type:</p>
+<div class="cmd"><pre tabindex="0"><code>node --version</code></pre><button type="button" class="copy">Copy</button></div>
+<p>You should see <code>v20</code> or a higher number. If you see "command not found" instead, install the LTS version from <a href="https://nodejs.org">nodejs.org</a>, close the terminal and open it again.</p>
+<p class="note"><strong>Where is the terminal?</strong> On macOS, press Command and Space and type Terminal. On Windows, open the Start menu and type PowerShell. On Ubuntu, press Ctrl, Alt and T. If you use VS Code, choose Terminal, then New Terminal.</p>
+</section>
+
+<section>
+<h2 id="folder">Go to your project</h2>
+<p>A terminal always works in one folder. Go to the folder of your project with <code>cd</code>, which stands for "change directory":</p>
+<div class="cmd"><pre tabindex="0"><code>cd path/to/your/project</code></pre><button type="button" class="copy">Copy</button></div>
+<p>You can also type <code>cd</code> and a space, then drag the folder from your file manager into the terminal.</p>
+</section>
+
+<section>
+<h2 id="scan">Run the scan</h2>
+<div class="cmd"><pre tabindex="0"><code>npx qrypsol scan . --open</code></pre><button type="button" class="copy">Copy</button></div>
+<p>What the parts mean:</p>
+<ul>
+<li><code>npx</code> comes with Node.js. It downloads QrypSol and runs it, without installing it for good.</li>
+<li><code>scan .</code> checks this folder. The dot stands for "here".</li>
+<li><code>--open</code> opens the report in your browser at the end.</li>
+</ul>
+<p>The first time, npx asks "Ok to proceed?". Type <code>y</code> and press Enter. The scan itself takes a few seconds, changes none of your files and sends nothing anywhere.</p>
+</section>
+
+<section>
+<h2 id="read">Read the result</h2>
+<p>This is the result for a small app that is full of mistakes on purpose. Yours will look better.</p>
+<figure class="screen"><figcaption><code>npx qrypsol scan .</code></figcaption><pre tabindex="0" aria-label="Output of the command"><i class="b">Scanned</i> vulnerable-app <i class="d">(23 files, 0.06s)</i>
+
+<i class="b brand">Grades</i>  <i class="d">A is best, F is worst</i>
+  Security hygiene   <i class="b critical">F </i>   0  <i class="critical">●</i><i class="d">─────────────────────────────────────────────────</i>
+  Quantum readiness  <i class="b critical">F </i>   0  <i class="critical">●</i><i class="d">─────────────────────────────────────────────────</i>
+<i class="d">                             F                             D    C    B    A</i>
+
+<i class="b brand">Findings</i>  <i class="d">119 in total</i>
+  <i class="b critical">■ Critical</i>    16  <i class="b critical">██████████</i>
+  <i class="high">▲ High</i>        63  <i class="high">████████████████████████████████████████</i>
+  <i class="medium">◆ Medium</i>      34  <i class="medium">██████████████████████</i>
+  <i class="low">○ Low</i>          6  <i class="low">████</i>
+
+<i class="b brand">Fix first</i>  <i class="d">one line for each kind of problem</i>
+  <i class="b critical">■ Critical</i>  Anthropic API key in source  <i class="d">secret/anthropic-key</i>
+              <i class="brand">.env.example:4</i>
+  <i class="b critical">■ Critical</i>  AWS secret access key in source  <i class="d">secret/aws-secret-key</i>
+              <i class="brand">.env.example:3</i>
+  <i class="b critical">■ Critical</i>  GitHub token in source  <i class="d">secret/github-token</i>
+              <i class="brand">auth.py:15</i>
+  <i class="b critical">■ Critical</i>  OpenAI API key in source  <i class="d">secret/openai-key</i>
+              <i class="brand">server.ts:11</i>
+  <i class="b critical">■ Critical</i>  Private key in source  <i class="d">secret/private-key</i>
+              <i class="brand">deploy/dev-key.pem:1</i>
+  <i class="b critical">■ Critical</i>  Stripe live key in source  <i class="d">secret/stripe-live-key</i>
+              <i class="brand">server.ts:12</i>
+  <i class="b critical">■ Critical</i>  Supabase service_role key in source  <i class="d">secret/supabase-service-role</i>
+              <i class="brand">.env.example:7</i>
+  <i class="b critical">■ Critical</i>  Shell command built from variables  <i class="d">web/command-injection</i>
+              <i class="brand">server.ts:64</i>
+<i class="d">              40 more kinds of problem in the reports</i>
+
+<i class="b brand">Cryptography</i>
+  Algorithms       <i class="critical">16 quantum-vulnerable</i>, <i class="medium">10 weak today</i>, <i class="good">7 quantum-safe</i>
+  Crypto packages  <i class="critical">9 to replace</i>, <i class="medium">4 to review</i>, <i class="good">1 post-quantum ready</i>
+
+  NIST retires quantum-vulnerable cryptography on this schedule, at every key size:
+  <i class="brand">━━━━━</i><i class="b brand">●</i><i class="d">───────────────────</i><i class="b medium">┼</i><i class="d">───────────────────────</i><i class="b critical">┼</i><i class="d">─────────────▶</i>
+       today               end of 2030             end of 2035
+                           <i class="medium">deprecated</i>              <i class="critical">disallowed</i>
+
+<i class="b brand">Reports</i>
+  Fix plan   <i class="brand">CLAUDE_SECURITY_FIX.md</i>
+  Dashboard  <i class="brand">qrypsol-report.html</i>
+  CBOM       <i class="brand">qrypsol-cbom.json</i>
+
+<i class="b brand">What to do next</i>
+  <i class="b brand">1</i>  Learn what the first problem means
+     <i class="b">npx qrypsol explain secret/anthropic-key</i>
+  <i class="b brand">2</i>  See every finding with its code and fix
+     <i class="b">open qrypsol-report.html</i>
+  <i class="b brand">3</i>  Let your AI agent repair it. Give it
+     <i class="b">CLAUDE_SECURITY_FIX.md</i>
+
+<i class="b critical">✗ Gate failed</i>: 16 findings are critical. Exiting with code 1.
+- Scanning</pre></figure>
+<p>Read it from top to bottom:</p>
+<ul>
+<li><strong>Grades.</strong> Security hygiene is about what an attacker can use today. Quantum readiness is about cryptography that has an end date. An F is normal for a first scan.</li>
+<li><strong>Findings.</strong> How many problems there are, and how serious. Look at the critical ones first.</li>
+<li><strong>Fix first.</strong> The worst problems, with the file and the line.</li>
+<li><strong>What to do next.</strong> Three commands that you can copy.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="understand">Understand one finding</h2>
+<p>Do not try to understand everything at once. Take the first finding in the list. Its name in grey, such as <code>secret/stripe-live-key</code>, is the rule. Ask what it means:</p>
+<div class="cmd"><pre tabindex="0"><code>npx qrypsol explain secret/stripe-live-key</code></pre><button type="button" class="copy">Copy</button></div>
+<p>You get the reason in plain words, an example from daily life, what can happen, how soon to fix it, and the steps. The report shows the same text next to each finding, and so does <a href="explain.html">Explain a finding</a> on this website.</p>
+</section>
+
+<section>
+<h2 id="fix">Fix it</h2>
+<p>There are two ways, and both are fine:</p>
+<ul>
+<li><strong>By hand.</strong> Open the file at the line in the report, and follow the steps.</li>
+<li><strong>With an AI agent.</strong> Open Claude Code, Cursor or another agent in the project, and give it the plan that the scan has written:</li>
+</ul>
+<figure class="file"><figcaption>Message to your agent<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code>Follow CLAUDE_SECURITY_FIX.md. Start with priority 1 and stop after each priority so I can review.</code></pre></figure>
+<p class="note"><strong>A leaked key is special.</strong> Deleting it from the code is not enough, because Git keeps every old version. Create a new key at the provider and switch the old one off. No agent can do that part for you.</p>
+</section>
+
+<section>
+<h2 id="again">Scan again</h2>
+<div class="cmd"><pre tabindex="0"><code>npx qrypsol scan . --open</code></pre><button type="button" class="copy">Copy</button></div>
+<p>The finding is gone and the number is smaller. One open critical finding keeps the grade at F, so the letter only moves when the last one is fixed. That is on purpose: one open door is enough to get in.</p>
+</section>
+
+<section>
+<h2 id="keep">Keep it that way</h2>
+<p>Let QrypSol look at every commit before it is saved. You set this up once per project:</p>
+<div class="cmd"><pre tabindex="0"><code>npx qrypsol guard install</code></pre><button type="button" class="copy">Copy</button></div>
+<p>If you now try to commit a key, the commit stops and tells you why.</p>
+<p>Too many old findings to fix today? Record them, so that later scans only report new ones:</p>
+<div class="cmd"><pre tabindex="0"><code>npx qrypsol baseline create</code></pre><button type="button" class="copy">Copy</button></div>
+</section>
+</div>
+
+<h2 id="next">Where to go from here</h2>
+<ul>
+<li><a href="report.html">Read the report</a> shows what each part of the report is for.</li>
+<li><a href="commands.html">npm and commands</a> lists everything that you can type.</li>
+<li><a href="desktop.html">The desktop app</a> does the same without a terminal, and has a guide for your first scan too.</li>
+<li><a href="playground.html">The playground</a> checks a piece of code in your browser.</li>
+</ul>
+
+</main>
+</div>
+<footer><div class="wrap">
+  <span>QrypSol 6.0.0, MIT licence</span>
+  <a href="start.html">Get started</a>
+  <a href="explain.html">Explain a finding</a>
+  <a href="https://github.com/Nirusan03/QrypSol#readme">Full documentation</a>
+  <a href="https://github.com/Nirusan03/QrypSol/issues">Report a problem</a>
+</div></footer>
+<p class="sr" id="status" role="status"></p>
+<script>
+(() => {
+  const root = document.documentElement;
+  const choices = [...document.querySelectorAll('[data-choose]')];
+  const showTheme = () => {
+    for (const button of choices) button.setAttribute('aria-pressed', String(button.dataset.choose === (root.dataset.theme || 'system')));
+  };
+  showTheme();
+  document.addEventListener('click', (event) => {
+    const choice = event.target.closest('[data-choose]');
+    if (!choice) return;
+    const theme = choice.dataset.choose;
+    if (theme === 'system') delete root.dataset.theme;
+    else root.dataset.theme = theme;
+    // Some browsers keep nothing for a file that was opened from the disk.
+    try { localStorage.setItem('qrypsol-theme', theme); } catch {}
+    showTheme();
+  });
+})();
+</script>
+<script>
+// Copy buttons. They copy the code that stands next to them.
+document.addEventListener('click', async (event) => {
+  const button = event.target.closest('.copy');
+  if (!button) return;
+  const code = button.closest('.cmd, .file').querySelector('code');
+  const status = document.getElementById('status');
+  try {
+    await navigator.clipboard.writeText(code.textContent);
+    button.textContent = 'Copied';
+    status.textContent = 'Copied';
+  } catch {
+    getSelection().selectAllChildren(code);
+    button.textContent = 'Selected';
+    status.textContent = 'The text is selected. Copy it with your keyboard.';
+  }
+  setTimeout(() => {
+    button.textContent = 'Copy';
+    status.textContent = '';
+  }, 1800);
+});
+</script>
+</body>
+</html>

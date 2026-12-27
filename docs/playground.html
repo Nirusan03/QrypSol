@@ -1,114 +1,197 @@
 <!doctype html>
 <html lang="en">
 <head>
+<!-- Built by "npm run site" from site/pages/playground.html. Change it there. -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QrypSol playground: check a file in your browser</title>
-<meta name="description" content="Paste code and see leaked secrets, weak settings and quantum-vulnerable cryptography, marked line by line. The scanner runs inside the page and sends nothing.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#10151f">
+<meta name="description" content="Paste code and see leaked secrets, weak settings and quantum-vulnerable cryptography, marked line by line and explained in plain words. The scanner runs inside the page and sends nothing.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'sha256-f62EmpYJM7/XxB7gxb14nx1ThC0ODirQVtNeaoB++PM=' 'sha256-VkpgFT7nLxS/J3/HhlCPHO082u0v8a3eT7YNxj4GJz4='; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0b2a78">
 <meta property="og:type" content="website">
-<meta property="og:title" content="QrypSol playground">
-<meta property="og:description" content="Paste code and see what is wrong with it. The scanner runs inside the page and sends nothing.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2310151f'/%3E%3Cpath fill='%238ba8f8' transform='translate(8.5 5.5) scale(3)' d='M1 0h3v1h-3zM0 1h1v5h-1zM4 1h1v4h-1zM2 4h1v1h-1zM3 5h1v1h-1zM1 6h2v1h-2zM4 6h1v1h-1z'/%3E%3C/svg%3E">
+<meta property="og:title" content="QrypSol playground: check a file in your browser">
+<meta property="og:description" content="Paste code and see leaked secrets, weak settings and quantum-vulnerable cryptography, marked line by line and explained in plain words. The scanner runs inside the page and sends nothing.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%20style%3D%22color%3A%23fff%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227.5%22%20fill%3D%22%231450d8%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2215%22%20r%3D%227.8%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%223.2%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2213.4%22%20r%3D%222.1%22%20fill%3D%22currentColor%22%2F%3E%3Cpath%20d%3D%22M16%2013.4v4.2%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M20.6%2020.4l3.8%204%22%20stroke%3D%22currentColor%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 <style>
 :root {
-  color-scheme: dark;
-  --page: #10151f;
-  --surface: #181f2c;
-  --well: #0b0f17;
-  --line: #2e3a4e;
-  --ink: #e9eef6;
-  --ink-2: #a3b0c4;
-  --accent: #8ba8f8;
-  --critical: #f2686c;
-  --high: #f0924a;
-  --medium: #fbb315;
-  --low: #8ba8f8;
-  --good: #45c963;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mono: Menlo, Consolas, "DejaVu Sans Mono", "Roboto Mono", ui-monospace, monospace;
-  --gutter: clamp(20px, 4vw, 48px);
+  color-scheme: light dark;
+  --page: light-dark(#f3f6fd, #0a1328);
+  --surface: light-dark(#ffffff, #101c38);
+  --sunken: light-dark(#e9effb, #070e1f);
+  --line: light-dark(#d3def1, #22345a);
+  --edge: light-dark(#7689b0, #6078a8);
+  --ink: light-dark(#0a1a3c, #e9effc);
+  --ink-2: light-dark(#435479, #abbad9);
+  --ink-3: light-dark(#5d6e94, #8798bd);
+  --brand: light-dark(#1450d8, #7aa7ff);
+  --brand-strong: light-dark(#0d3eaf, #a3c2ff);
+  --brand-soft: light-dark(#e0eaff, #172d5e);
+  --on-brand: light-dark(#ffffff, #071126);
+  --rail: light-dark(#0b2a78, #0b1d4a);
+  --rail-on: light-dark(#1a41a3, #1b387f);
+  --rail-ink: light-dark(#ffffff, #ffffff);
+  --rail-ink-2: light-dark(#c3d3fa, #b4c7f3);
+  --critical: light-dark(#c4183a, #ff7285);
+  --high: light-dark(#b84a05, #ff9d5c);
+  --medium: light-dark(#8a5f00, #f2c14b);
+  --low: light-dark(#47628c, #9db3d8);
+  --good: light-dark(#0a7347, #4bd396);
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Ubuntu, Cantarell, "Noto Sans", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, "Cascadia Code", Consolas, "Ubuntu Mono", "DejaVu Sans Mono", monospace;
 }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+/* Shared by all pages. The colours come from src/ui/theme.ts. */
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.55 var(--sans); overflow-wrap: break-word; }
-h1, h2, p, pre, ul, ol, figure { margin: 0; padding: 0; }
-a { color: var(--accent); text-underline-offset: 3px; }
-button, select { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 84px; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.65 var(--sans); overflow-wrap: break-word; }
+h1, h2, h3, h4, p, pre, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+h1, h2, h3, h4 { text-wrap: balance; }
+a { color: var(--brand); text-underline-offset: 3px; }
+a:hover { color: var(--brand-strong); }
+button, input, select { font: inherit; color: inherit; }
+code, pre { font-family: var(--mono); font-size: 0.875em; }
+pre code { font-size: 1em; }
+summary { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
 [hidden] { display: none !important; }
-.wrap { max-width: 1440px; margin-inline: auto; padding-inline: var(--gutter); }
+.wrap { max-width: 1280px; margin-inline: auto; padding-inline: clamp(18px, 4vw, 40px); }
 .skip { position: absolute; left: -999px; }
-.skip:focus { left: 16px; top: 16px; z-index: 1; background: var(--page); padding: 8px 12px; }
+.skip:focus { left: 16px; top: 12px; z-index: 9; background: var(--surface); padding: 8px 14px; border-radius: 6px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; padding-top: 28px; }
-.logo { display: block; width: 180px; height: auto; }
-.logo .solid { fill: var(--ink); }
-.logo .edge { fill: none; stroke: #5d7198; stroke-width: 0.22; }
-.top nav { display: flex; flex-wrap: wrap; gap: 6px 26px; }
-.top nav a { color: var(--ink-2); text-decoration: none; padding-block: 6px; }
-.top nav a:hover { color: var(--ink); text-decoration: underline; }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--rail); color: var(--rail-ink); }
+.bar .wrap { display: flex; align-items: center; gap: 28px; min-height: 60px; }
+.bar :focus-visible { outline-color: var(--rail-ink); }
+.bar a { color: var(--rail-ink-2); text-decoration: none; }
+.bar a:hover, .bar [aria-current] { color: var(--rail-ink); }
+.bar .brand { display: flex; align-items: center; gap: 10px; color: var(--rail-ink); font-size: 18px; font-weight: 660; letter-spacing: -0.012em; }
+.menu { display: flex; align-self: stretch; gap: 26px; margin-left: 12px; font-size: 15px; font-weight: 520; }
+.menu a { display: flex; align-items: center; border-block: 2px solid transparent; }
+.menu [aria-current] { border-bottom-color: var(--rail-ink); }
+.github { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 15px; font-weight: 520; }
+.themes { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--rail-on); }
+.themes button { width: 32px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--rail-ink-2); cursor: pointer; }
+.themes button:hover { color: var(--rail-ink); }
+.themes [aria-pressed="true"] { background: var(--rail); color: var(--rail-ink); }
+.themes svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.drawer { display: none; }
 
-.intro { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px 32px; align-items: end; padding-block: 44px 28px; }
-h1 { font-size: clamp(32px, 4vw, 52px); line-height: 1.08; font-weight: 670; letter-spacing: -0.032em; text-wrap: balance; }
-.intro p { color: var(--ink-2); max-width: 58ch; }
+.button { display: inline-flex; align-items: center; gap: 9px; padding: 11px 20px; border: 1px solid var(--edge); border-radius: 9px; background: var(--surface); color: var(--ink); font-weight: 580; text-decoration: none; cursor: pointer; }
+.button:hover { border-color: var(--brand); color: var(--brand); }
+.button.primary { border-color: transparent; background: var(--brand); color: var(--on-brand); }
+.button.primary:hover { background: var(--brand-strong); }
 
-.bench { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px; height: clamp(520px, 74vh, 860px); }
-.editor { display: flex; flex-direction: column; min-width: 0; background: var(--well); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.presets { display: flex; overflow-x: auto; scrollbar-width: none; background: var(--surface); border-bottom: 1px solid var(--line); }
-.presets button { flex: none; padding: 13px 18px; border: 0; background: none; color: var(--ink-2); font-size: 15px; cursor: pointer; }
+/* A command to copy. */
+.cmd { position: relative; display: flex; align-items: center; margin-block: 10px 22px; border: 1px solid var(--line); border-radius: 9px; background: var(--sunken); }
+.cmd pre { flex: 1; min-width: 0; overflow-x: auto; padding: 12px 16px; line-height: 1.6; }
+.copy { flex: none; margin: 5px 6px; padding: 5px 12px; border: 0; border-radius: 6px; background: none; color: var(--brand); font-size: 14px; font-weight: 600; cursor: pointer; }
+.copy:hover { background: var(--brand-soft); }
+.file { margin-block: 10px 22px; border: 1px solid var(--line); border-radius: 9px; background: var(--sunken); overflow: hidden; }
+.file figcaption { display: flex; align-items: center; justify-content: space-between; min-height: 42px; padding-left: 16px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
+.file pre { overflow-x: auto; padding: 14px 16px; line-height: 1.6; }
+
+/* Real terminal output. It is dark in both themes, like most terminals. */
+.screen { color-scheme: dark; margin-block: 10px 22px; border: 1px solid var(--line); border-radius: 10px; background: var(--sunken); color: var(--ink); overflow: hidden; }
+.screen figcaption { padding: 11px 18px; border-bottom: 1px solid var(--line); background: var(--surface); font-size: 15px; overflow-x: auto; white-space: nowrap; }
+.screen figcaption code::before { content: "$ "; color: var(--ink-3); }
+.screen pre { overflow: auto; max-height: 460px; padding: 16px 18px; font-size: 13px; line-height: 1.5; }
+.screen i { font-style: normal; }
+.screen .b { font-weight: 700; }
+.screen .d { color: var(--ink-3); }
+.screen .brand { color: var(--brand); }
+.screen .critical { color: var(--critical); }
+.screen .high { color: var(--high); }
+.screen .medium { color: var(--medium); }
+.screen .low { color: var(--low); }
+.screen .good { color: var(--good); }
+
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 11px 18px 11px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+thead th { padding-block: 0 8px; font-size: 14px; font-weight: 560; color: var(--ink-2); }
+
+footer { border-top: 1px solid var(--line); padding-block: 26px 44px; font-size: 15px; color: var(--ink-2); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+footer span { margin-right: auto; }
+footer a { color: inherit; }
+
+@media (max-width: 960px) {
+  .menu, .github { display: none; }
+  .themes { margin-left: auto; }
+  .bar .wrap { gap: 16px; }
+  .drawer { display: block; }
+  .drawer summary { padding: 8px 14px; border-radius: 8px; background: var(--rail-on); font-weight: 560; list-style: none; }
+  .drawer summary::-webkit-details-marker { display: none; }
+  .drawer nav { position: absolute; inset-inline: 0; top: 100%; display: grid; padding: 8px clamp(18px, 4vw, 40px) 20px; background: var(--rail); border-top: 1px solid var(--rail-on); }
+  .drawer nav a { padding-block: 11px; border-bottom: 1px solid var(--rail-on); font-weight: 520; }
+  .drawer nav a:last-child { border: 0; }
+}
+@media print {
+  .bar, .side, .copy, footer { display: none !important; }
+}
+
+/* The playground: the editor on the left, results on the right. */
+.playground .wrap { max-width: 1480px; }
+.intro { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 14px 40px; align-items: end; padding-block: 38px 26px; }
+h1 { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.1; font-weight: 690; letter-spacing: -0.028em; }
+.intro p { max-width: 60ch; color: var(--ink-2); }
+
+.bench { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 40px; height: clamp(540px, 76vh, 880px); }
+.editor { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.presets { display: flex; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
+.presets button { flex: none; padding: 13px 18px; border: 0; border-block: 2px solid transparent; background: none; color: var(--ink-2); font-size: 15px; font-weight: 540; cursor: pointer; }
 .presets button:hover { color: var(--ink); }
-.presets button:focus-visible { outline-offset: -3px; }
-.presets [aria-pressed="true"] { background: var(--well); color: var(--ink); font-weight: 600; box-shadow: inset 0 2px var(--accent); }
+.presets button:focus-visible { outline-offset: -4px; }
+.presets [aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--brand); }
 .tools { display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 18px; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--ink-2); }
 .tools label { display: flex; align-items: center; gap: 10px; min-width: 0; white-space: nowrap; }
-select { min-width: 0; max-width: 100%; padding: 6px 8px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; }
-.link { padding: 6px 8px; border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; border-radius: 6px; }
+select { min-width: 0; max-width: 100%; padding: 6px 8px; border: 1px solid var(--edge); border-radius: 7px; background: var(--surface); color: var(--ink); }
+.link { padding: 6px 8px; border: 0; border-radius: 6px; background: none; color: var(--brand); font-weight: 600; cursor: pointer; }
 .link:hover { text-decoration: underline; text-underline-offset: 3px; }
-.link:disabled { color: var(--ink-2); cursor: default; text-decoration: none; opacity: 0.7; }
+.link:disabled { color: var(--ink-3); cursor: default; text-decoration: none; }
 .tools .link { margin-left: auto; }
-.scroll { position: relative; flex: 1; overflow: auto; scrollbar-color: var(--line) transparent; }
+.scroll { position: relative; flex: 1; overflow: auto; background: var(--surface); scrollbar-color: var(--line) transparent; }
 .sheet { position: relative; display: grid; min-height: 100%; width: max-content; min-width: 100%; padding-block: 14px; font: 13.5px/22px var(--mono); tab-size: 4; }
 .mirror { counter-reset: line; color: transparent; white-space: pre; user-select: none; }
 .mirror div { position: relative; height: 22px; padding: 0 24px 0 64px; counter-increment: line; }
-.mirror div::before { content: counter(line); position: absolute; left: 0; width: 44px; text-align: right; color: #64748d; }
-.mirror .hit { --tone: var(--low); background: color-mix(in srgb, var(--tone) 15%, transparent); box-shadow: inset 3px 0 var(--tone); }
+.mirror div::before { content: counter(line); position: absolute; left: 0; width: 44px; text-align: right; color: var(--ink-3); }
+.mirror .hit { --tone: var(--low); background: color-mix(in srgb, var(--tone) 13%, transparent); box-shadow: inset 3px 0 var(--tone); }
 .mirror .hit::before { color: var(--ink); }
 .mirror .critical { --tone: var(--critical); }
 .mirror .high { --tone: var(--high); }
 .mirror .medium { --tone: var(--medium); }
-.mirror .current { background: color-mix(in srgb, var(--tone) 36%, transparent); }
+.mirror .current { background: color-mix(in srgb, var(--tone) 32%, transparent); }
 textarea { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 14px 24px 14px 64px; border: 0; background: none; color: var(--ink); font: inherit; tab-size: inherit; white-space: pre; resize: none; overflow: hidden; }
 textarea:focus-visible { outline: none; }
-.editor:has(textarea:focus-visible) { border-color: var(--accent); }
-.long textarea { position: static; min-height: 100%; min-width: 0; width: 0; justify-self: stretch; width: 100%; overflow: auto; }
+.editor:has(textarea:focus-visible) { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+.long textarea { position: static; min-height: 100%; min-width: 0; width: 100%; overflow: auto; }
 
 .results { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.gauges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-.gauge { --tone: var(--critical); text-align: center; }
-.gauge.good { --tone: var(--good); }
-.gauge.fair { --tone: var(--medium); }
-.gauge svg { display: block; width: min(100%, 172px); margin-inline: auto; }
-.gauge circle { stroke: var(--tone); transition: stroke-dasharray 0.35s ease-out; }
-.gauge .rail { opacity: 0.2; }
-.grade { fill: var(--ink); font: 680 46px var(--sans); letter-spacing: -0.02em; }
-.points { fill: var(--ink-2); font: 15px var(--sans); }
-.gauge figcaption { font-weight: 600; }
-.verdict { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-block: 20px 14px; }
+.grades { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+.grade { --tone: var(--critical); }
+.grade.good { --tone: var(--good); }
+.grade.fair { --tone: var(--medium); }
+.grade p { display: flex; align-items: baseline; justify-content: space-between; font-weight: 600; }
+.grade strong { font-size: 34px; line-height: 1; font-weight: 710; color: var(--tone); }
+.ruler { position: relative; margin-top: 12px; }
+.track { height: 8px; border-radius: 4px; background: var(--line); }
+.track i { display: block; width: var(--score); height: 100%; border-radius: 4px; background: var(--tone); transition: width 0.3s ease-out; }
+.mark { position: absolute; top: -5px; left: var(--score); width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 2px var(--page); transition: left 0.3s ease-out; }
+.bands { display: flex; margin-top: 7px; font-size: 13px; line-height: 1.3; color: var(--ink-3); }
+.bands span { flex: 10; padding-left: 5px; border-left: 1px solid var(--line); }
+.bands span:first-child { flex: 60; }
+.bands .on { color: var(--ink); font-weight: 650; }
+.verdict { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-block: 24px 16px; }
 .verdict p { flex: 1 1 14ch; color: var(--ink-2); }
-.primary { padding: 11px 18px; border: 0; border-radius: 8px; background: var(--accent); color: #0d1424; font-weight: 640; cursor: pointer; }
-.primary:hover { background: #a9bffb; }
-.primary:disabled { background: var(--surface); color: var(--ink-2); cursor: default; }
+.primary:disabled { background: var(--line); color: var(--ink-2); cursor: default; }
 #findings { list-style: none; overflow-y: auto; min-height: 0; border-top: 1px solid var(--line); scrollbar-color: var(--line) transparent; }
 #findings:empty { border-top: 0; }
 #findings > li { border-bottom: 1px solid var(--line); }
-summary { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 11px 6px 11px 4px; cursor: pointer; list-style: none; }
-summary::-webkit-details-marker { display: none; }
-summary:hover, details[open] summary { background: var(--surface); }
-summary:focus-visible { outline-offset: -2px; }
+#findings summary { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 12px 8px; list-style: none; }
+#findings summary::-webkit-details-marker { display: none; }
+#findings summary:hover, details[open] > summary { background: var(--sunken); }
+#findings summary:focus-visible { outline-offset: -2px; }
 .tag { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--ink-2); }
 .tag svg { width: 13px; height: 13px; flex: none; fill: var(--low); }
 .tag.critical svg { fill: var(--critical); }
@@ -117,39 +200,36 @@ summary:focus-visible { outline-offset: -2px; }
 .title { font-weight: 600; }
 .subject { font: 13px var(--mono); color: var(--ink-2); margin-left: 4px; overflow-wrap: anywhere; }
 .at { font-size: 14px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.more { padding: 4px 12px 14px 108px; background: var(--surface); font-size: 15px; color: var(--ink-2); }
+.more { padding: 6px 14px 18px 112px; font-size: 15px; }
 .more > * + * { margin-top: 10px; }
-.more b { color: var(--ink); font-weight: 600; }
+.more h3 { margin-top: 16px; font-size: 15px; font-weight: 640; }
+.more h3 + * { margin-top: 2px; }
+.more b { font-weight: 600; }
 .more ol { padding-left: 20px; }
 .more li + li { margin-top: 4px; }
 .more .link { margin-left: -8px; }
 
 .cbom { padding-block: 72px 80px; }
 .cbom header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 32px; }
-h2 { font-size: clamp(24px, 2.6vw, 32px); line-height: 1.15; font-weight: 650; letter-spacing: -0.022em; }
+h2 { font-size: clamp(24px, 2.6vw, 30px); line-height: 1.2; font-weight: 670; letter-spacing: -0.02em; }
 .cbom header p { margin-top: 8px; color: var(--ink-2); max-width: 66ch; }
-.inventory { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; margin-top: 28px; align-items: start; }
-table { width: 100%; border-collapse: collapse; }
-thead th { font-size: 14px; font-weight: 600; color: var(--ink-2); }
-th, td { padding: 9px 12px 9px 0; text-align: left; vertical-align: baseline; border-bottom: 1px solid var(--line); }
+.inventory { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px; margin-top: 28px; align-items: start; }
 tbody th { font: 600 14px var(--mono); }
 td.vulnerable { color: var(--critical); }
 td.weak { color: var(--medium); }
 td.quantum-safe { color: var(--good); }
-#cbom { height: 380px; overflow: auto; padding: 16px 20px; background: var(--well); border: 1px solid var(--line); border-radius: 12px; font: 13px/1.55 var(--mono); color: var(--ink-2); scrollbar-color: var(--line) transparent; }
-
-footer { padding-block: 28px 44px; border-top: 1px solid var(--line); font-size: 15px; color: var(--ink-2); }
-footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+#cbom { height: 380px; overflow: auto; padding: 16px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--sunken); font-size: 13px; line-height: 1.55; color: var(--ink-2); scrollbar-color: var(--line) transparent; }
 
 @media (max-width: 960px) {
-  .intro { grid-template-columns: minmax(0, 1fr); padding-block: 32px 24px; }
+  .intro { grid-template-columns: minmax(0, 1fr); padding-block: 30px 22px; }
   .bench { grid-template-columns: minmax(0, 1fr); height: auto; }
-  .scroll { height: 420px; flex: none; }
+  .editor .scroll { height: 420px; flex: none; }
   #findings { overflow: visible; }
   .inventory { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
-  summary { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
+  .grades { gap: 20px; }
+  #findings summary { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
   .title { grid-area: 2 / 1 / auto / span 2; }
   .more { padding-left: 12px; }
   .mirror div { padding-left: 46px; }
@@ -159,25 +239,33 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 28px; }
   .sheet { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gauge circle { transition: none; }
+  .track i, .mark { transition: none; }
 }
-</style>
-</head>
-<body>
-<a class="skip" href="#code">Skip to the editor</a>
-<header class="wrap top">
-  <a href="index.html" aria-label="QrypSol home"><svg class="logo" viewBox="0 0 59 12" role="img" aria-label="QrypSol"><path class="edge" d="M7 1h.5v1M15 1h.5v1M19 1h.5v1M25 1h.5v1M32 1h.5v1M41 1h.5v1M49 1h.5v1M53 1h.5v1M3 3h-.5v1M3 3h1M4 3h1M5 3h1M8 3h.5v1M12 3h-.5v1M12 3h1M13 3h1M16 3h.5v1M17.5 2v1h.5M20 3h.5v1M25 3h-.5v1M25.5 2v1h-.5M29 3h-.5v1M29 3h1M30 3h1M33 3h.5v1M37 3h-.5v1M37 3h1M38 3h1M39 3h1M40 3h1M41.5 2v1h-.5M45 3h-.5v1M45 3h1M46 3h1M47 3h1M50 3h.5v1M53.5 2v2M2.5 4v2M8.5 4v2M16 5h-.5v1M16.5 4v1h-.5M18.5 4v1h.5M24 5h-.5v1M24.5 4v1h-.5M33 5h-.5v1M33.5 4v1h-.5M41 5h.5v1M44.5 4v2M50.5 4v2M53.5 4v2M2.5 6v2M8.5 6v2M12 7h-.5v1M12 7h1M13 7h1M16 7h.5v1M19.5 6v1h.5M23 7h-.5v1M23.5 6v1h-.5M29 7h-.5v1M29 7h1M30 7h1M31 7h1M32.5 6v1h-.5M34.5 6v1h.5M35 7h1M36 7h1M37 7h1M38 7h1M41.5 6v2M44.5 6v2M50.5 6v2M53.5 6v2M0.5 8v1h.5M8 9h-.5v1M8.5 8v1h-.5M11.5 8v2M16.5 8v2M22.5 8v2M28.5 8v2M41.5 8v2M42.5 8v1h.5M50 9h-.5v1M50.5 8v1h-.5M58 9h.5v1M1.5 10v1h.5M2 11h1M3 11h1M6 11h1M7.5 10v1h-.5M9.5 10v1h.5M10 11h1M11.5 10v1h-.5M14.5 10v1h.5M15 11h1M16.5 10v1h-.5M20.5 10v1h.5M21 11h1M22.5 10v1h-.5M26.5 10v1h.5M27 11h1M28.5 10v1h-.5M34.5 10v1h.5M35 11h1M36 11h1M37 11h1M38 11h1M39 11h1M40 11h1M41.5 10v1h-.5M43.5 10v1h.5M44 11h1M45 11h1M46 11h1M47 11h1M48 11h1M49.5 10v1h-.5M51.5 10v1h.5M52 11h1M53 11h1M54 11h1M55 11h1M56 11h1M57 11h1M58.5 10v1h-.5"/><path class="solid" d="M1 0h6v2h-6zM9 0h6v2h-6zM17 0h2v2h-2zM23 0h2v2h-2zM26 0h6v2h-6zM34 0h7v2h-7zM43 0h6v2h-6zM51 0h2v2h-2zM0 2h2v2h-2zM6 2h2v2h-2zM9 2h2v2h-2zM14 2h2v2h-2zM18 2h2v2h-2zM22 2h2v2h-2zM26 2h2v2h-2zM31 2h2v2h-2zM34 2h2v2h-2zM42 2h2v2h-2zM48 2h2v2h-2zM51 2h2v2h-2zM0 4h2v2h-2zM6 4h2v2h-2zM9 4h6v2h-6zM19 4h4v2h-4zM26 4h6v2h-6zM34 4h7v2h-7zM42 4h2v2h-2zM48 4h2v2h-2zM51 4h2v2h-2zM0 6h2v2h-2zM3 7h2v1h-2zM6 6h2v2h-2zM9 6h2v2h-2zM14 6h2v2h-2zM20 6h2v2h-2zM26 6h2v2h-2zM39 6h2v2h-2zM42 6h2v2h-2zM48 6h2v2h-2zM51 6h2v2h-2zM1 8h6v2h-6zM9 8h2v2h-2zM14 8h2v2h-2zM20 8h2v2h-2zM26 8h2v2h-2zM34 8h7v2h-7zM43 8h6v2h-6zM51 8h7v2h-7zM4 10h2v1h-2z"/></svg></a>
-  <nav aria-label="Main">
-    <a href="index.html#checks">What it checks</a>
-    <a href="index.html#dates">Deadlines</a>
-    <a href="https://github.com/Nirusan03/QrypSol">GitHub</a>
-  </nav>
-</header>
+@media (forced-colors: active) {
+  .track i, .mark { forced-color-adjust: none; }
+}
 
-<main class="wrap">
+</style>
+<script>
+try {
+  const theme = localStorage.getItem('qrypsol-theme');
+  if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+} catch {}
+</script>
+</head>
+<body class="playground">
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="index.html"><svg class="logo" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" style="color:#fff"><rect width="32" height="32" rx="7.5" fill="#1450d8"/><circle cx="16" cy="15" r="7.8" fill="none" stroke="currentColor" stroke-width="3.2"/><circle cx="16" cy="13.4" r="2.1" fill="currentColor"/><path d="M16 13.4v4.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20.6 20.4l3.8 4" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg><span>QrypSol</span></a>
+  <nav class="menu" aria-label="Main"><a href="start.html">Get started</a><a href="commands.html">Commands</a><a href="explain.html">Explain</a><a href="desktop.html">Desktop app</a><a href="playground.html" aria-current="page">Playground</a></nav>
+  <a class="github" href="https://github.com/Nirusan03/QrypSol"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38l-.01-1.49c-2.23.48-2.7-.95-2.7-.95-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.83-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg><span>GitHub</span></a>
+  <div class="themes" role="group" aria-label="Colours"><button type="button" data-choose="system" aria-pressed="true" title="Same as system"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3h11v7.5h-11zM6 13.5h4M8 10.5v3"/></svg><span class="sr">Same as system</span></button><button type="button" data-choose="light" aria-pressed="false" title="Light"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3.1 3.1l1.1 1.1M11.8 11.8l1.1 1.1M3.1 12.9l1.1-1.1M11.8 4.2l1.1-1.1"/></svg><span class="sr">Light</span></button><button type="button" data-choose="dark" aria-pressed="false" title="Dark"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8z"/></svg><span class="sr">Dark</span></button></div>
+  <details class="drawer"><summary>Menu</summary><nav aria-label="All pages"><a href="index.html">Home</a><a href="start.html">Your first scan</a><a href="commands.html">npm and commands</a><a href="explain.html">Explain a finding</a><a href="report.html">Read the report</a><a href="desktop.html">Desktop app</a><a href="automate.html">Git, CI and AI agents</a><a href="playground.html" aria-current="page">Playground</a><a href="https://github.com/Nirusan03/QrypSol">GitHub</a></nav></details>
+</div></header>
+<main class="wrap" id="main">
   <div class="intro">
     <h1>Check a file in your browser</h1>
-    <p>Pick an example or paste your own code. The scanner runs inside this page, and the page is not allowed to open network connections, so your code cannot leave it.</p>
+    <p>Pick an example or paste your own code. The scanner runs inside this page. The page is not allowed to open network connections, so your code cannot leave it.</p>
   </div>
 
   <div class="bench">
@@ -201,10 +289,10 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 28px; }
     </div>
 
     <section class="results" aria-label="Results">
-      <div class="gauges" id="gauges"></div>
+      <div class="grades" id="grades"></div>
       <div class="verdict">
         <p id="summary" role="status"></p>
-        <button type="button" class="primary" id="copy-prompt" disabled>Copy Claude fix prompt</button>
+        <button type="button" class="button primary" id="copy-prompt" disabled>Copy fix prompt</button>
       </div>
       <ul id="findings"></ul>
     </section>
@@ -214,7 +302,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 28px; }
     <header>
       <div>
         <h2 id="cbom-title">Its cryptography, as a CBOM</h2>
-        <p>An inventory of every algorithm in the code, in CycloneDX 1.6 format. The command line tool writes one for a whole project.</p>
+        <p>A list of every algorithm in the code, in CycloneDX 1.6 format. The command line tool writes one for a whole project.</p>
       </div>
       <button type="button" class="link" id="copy-cbom" disabled>Copy CBOM</button>
     </header>
@@ -232,11 +320,33 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 28px; }
 </main>
 
 <footer><div class="wrap">
-  <span>QrypSol, MIT licence</span>
-  <a href="https://github.com/Nirusan03/QrypSol#readme">Documentation</a>
+  <span>QrypSol 6.0.0, MIT licence</span>
+  <a href="start.html">Get started</a>
+  <a href="explain.html">Explain a finding</a>
+  <a href="https://github.com/Nirusan03/QrypSol#readme">Full documentation</a>
   <a href="https://github.com/Nirusan03/QrypSol/issues">Report a problem</a>
 </div></footer>
 <p class="sr" id="status" role="status"></p>
 <script src="playground.js"></script>
+<script>
+(() => {
+  const root = document.documentElement;
+  const choices = [...document.querySelectorAll('[data-choose]')];
+  const showTheme = () => {
+    for (const button of choices) button.setAttribute('aria-pressed', String(button.dataset.choose === (root.dataset.theme || 'system')));
+  };
+  showTheme();
+  document.addEventListener('click', (event) => {
+    const choice = event.target.closest('[data-choose]');
+    if (!choice) return;
+    const theme = choice.dataset.choose;
+    if (theme === 'system') delete root.dataset.theme;
+    else root.dataset.theme = theme;
+    // Some browsers keep nothing for a file that was opened from the disk.
+    try { localStorage.setItem('qrypsol-theme', theme); } catch {}
+    showTheme();
+  });
+})();
+</script>
 </body>
 </html>

@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- Built by "npm run site" from site/pages/explain.html. Change it there. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QrypSol explained: security and quantum problems in plain words</title>
+<meta name="description" content="What each QrypSol finding means, what can happen, how soon to fix it and how. Written for people who are new to security and post-quantum cryptography.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-f62EmpYJM7/XxB7gxb14nx1ThC0ODirQVtNeaoB++PM=' 'sha256-VkpgFT7nLxS/J3/HhlCPHO082u0v8a3eT7YNxj4GJz4=' 'sha256-CUCsUwTTxwdV/My4o6nYKxB/w3Wobnb0JdLwmUjbo6I=' 'sha256-L32lWss37qTrQh3Jbaeoh11yy3RVhucn4qpqFFSUoOs='; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0b2a78">
+<meta property="og:type" content="website">
+<meta property="og:title" content="QrypSol explained: security and quantum problems in plain words">
+<meta property="og:description" content="What each QrypSol finding means, what can happen, how soon to fix it and how. Written for people who are new to security and post-quantum cryptography.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%20style%3D%22color%3A%23fff%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227.5%22%20fill%3D%22%231450d8%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2215%22%20r%3D%227.8%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%223.2%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2213.4%22%20r%3D%222.1%22%20fill%3D%22currentColor%22%2F%3E%3Cpath%20d%3D%22M16%2013.4v4.2%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M20.6%2020.4l3.8%204%22%20stroke%3D%22currentColor%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
+<style>
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f3f6fd, #0a1328);
+  --surface: light-dark(#ffffff, #101c38);
+  --sunken: light-dark(#e9effb, #070e1f);
+  --line: light-dark(#d3def1, #22345a);
+  --edge: light-dark(#7689b0, #6078a8);
+  --ink: light-dark(#0a1a3c, #e9effc);
+  --ink-2: light-dark(#435479, #abbad9);
+  --ink-3: light-dark(#5d6e94, #8798bd);
+  --brand: light-dark(#1450d8, #7aa7ff);
+  --brand-strong: light-dark(#0d3eaf, #a3c2ff);
+  --brand-soft: light-dark(#e0eaff, #172d5e);
+  --on-brand: light-dark(#ffffff, #071126);
+  --rail: light-dark(#0b2a78, #0b1d4a);
+  --rail-on: light-dark(#1a41a3, #1b387f);
+  --rail-ink: light-dark(#ffffff, #ffffff);
+  --rail-ink-2: light-dark(#c3d3fa, #b4c7f3);
+  --critical: light-dark(#c4183a, #ff7285);
+  --high: light-dark(#b84a05, #ff9d5c);
+  --medium: light-dark(#8a5f00, #f2c14b);
+  --low: light-dark(#47628c, #9db3d8);
+  --good: light-dark(#0a7347, #4bd396);
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Ubuntu, Cantarell, "Noto Sans", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, "Cascadia Code", Consolas, "Ubuntu Mono", "DejaVu Sans Mono", monospace;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+/* Shared by all pages. The colours come from src/ui/theme.ts. */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 84px; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.65 var(--sans); overflow-wrap: break-word; }
+h1, h2, h3, h4, p, pre, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+h1, h2, h3, h4 { text-wrap: balance; }
+a { color: var(--brand); text-underline-offset: 3px; }
+a:hover { color: var(--brand-strong); }
+button, input, select { font: inherit; color: inherit; }
+code, pre { font-family: var(--mono); font-size: 0.875em; }
+pre code { font-size: 1em; }
+summary { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+[hidden] { display: none !important; }
+.wrap { max-width: 1280px; margin-inline: auto; padding-inline: clamp(18px, 4vw, 40px); }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 12px; z-index: 9; background: var(--surface); padding: 8px 14px; border-radius: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.bar { position: sticky; top: 0; z-index: 5; background: var(--rail); color: var(--rail-ink); }
+.bar .wrap { display: flex; align-items: center; gap: 28px; min-height: 60px; }
+.bar :focus-visible { outline-color: var(--rail-ink); }
+.bar a { color: var(--rail-ink-2); text-decoration: none; }
+.bar a:hover, .bar [aria-current] { color: var(--rail-ink); }
+.bar .brand { display: flex; align-items: center; gap: 10px; color: var(--rail-ink); font-size: 18px; font-weight: 660; letter-spacing: -0.012em; }
+.menu { display: flex; align-self: stretch; gap: 26px; margin-left: 12px; font-size: 15px; font-weight: 520; }
+.menu a { display: flex; align-items: center; border-block: 2px solid transparent; }
+.menu [aria-current] { border-bottom-color: var(--rail-ink); }
+.github { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 15px; font-weight: 520; }
+.themes { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--rail-on); }
+.themes button { width: 32px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--rail-ink-2); cursor: pointer; }
+.themes button:hover { color: var(--rail-ink); }
+.themes [aria-pressed="true"] { background: var(--rail); color: var(--rail-ink); }
+.themes svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.drawer { display: none; }
+
+.button { display: inline-flex; align-items: center; gap: 9px; padding: 11px 20px; border: 1px solid var(--edge); border-radius: 9px; background: var(--surface); color: var(--ink); font-weight: 580; text-decoration: none; cursor: pointer; }
+.button:hover { border-color: var(--brand); color: var(--brand); }
+.button.primary { border-color: transparent; background: var(--brand); color: var(--on-brand); }
+.button.primary:hover { background: var(--brand-strong); }
+
+/* A command to copy. */
+.cmd { position: relative; display: flex; align-items: center; margin-block: 10px 22px; border: 1px solid var(--line); border-radius: 9px; background: var(--sunken); }
+.cmd pre { flex: 1; min-width: 0; overflow-x: auto; padding: 12px 16px; line-height: 1.6; }
+.copy { flex: none; margin: 5px 6px; padding: 5px 12px; border: 0; border-radius: 6px; background: none; color: var(--brand); font-size: 14px; font-weight: 600; cursor: pointer; }
+.copy:hover { background: var(--brand-soft); }
+.file { margin-block: 10px 22px; border: 1px solid var(--line); border-radius: 9px; background: var(--sunken); overflow: hidden; }
+.file figcaption { display: flex; align-items: center; justify-content: space-between; min-height: 42px; padding-left: 16px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
+.file pre { overflow-x: auto; padding: 14px 16px; line-height: 1.6; }
+
+/* Real terminal output. It is dark in both themes, like most terminals. */
+.screen { color-scheme: dark; margin-block: 10px 22px; border: 1px solid var(--line); border-radius: 10px; background: var(--sunken); color: var(--ink); overflow: hidden; }
+.screen figcaption { padding: 11px 18px; border-bottom: 1px solid var(--line); background: var(--surface); font-size: 15px; overflow-x: auto; white-space: nowrap; }
+.screen figcaption code::before { content: "$ "; color: var(--ink-3); }
+.screen pre { overflow: auto; max-height: 460px; padding: 16px 18px; font-size: 13px; line-height: 1.5; }
+.screen i { font-style: normal; }
+.screen .b { font-weight: 700; }
+.screen .d { color: var(--ink-3); }
+.screen .brand { color: var(--brand); }
+.screen .critical { color: var(--critical); }
+.screen .high { color: var(--high); }
+.screen .medium { color: var(--medium); }
+.screen .low { color: var(--low); }
+.screen .good { color: var(--good); }
+
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 11px 18px 11px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+thead th { padding-block: 0 8px; font-size: 14px; font-weight: 560; color: var(--ink-2); }
+
+footer { border-top: 1px solid var(--line); padding-block: 26px 44px; font-size: 15px; color: var(--ink-2); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+footer span { margin-right: auto; }
+footer a { color: inherit; }
+
+@media (max-width: 960px) {
+  .menu, .github { display: none; }
+  .themes { margin-left: auto; }
+  .bar .wrap { gap: 16px; }
+  .drawer { display: block; }
+  .drawer summary { padding: 8px 14px; border-radius: 8px; background: var(--rail-on); font-weight: 560; list-style: none; }
+  .drawer summary::-webkit-details-marker { display: none; }
+  .drawer nav { position: absolute; inset-inline: 0; top: 100%; display: grid; padding: 8px clamp(18px, 4vw, 40px) 20px; background: var(--rail); border-top: 1px solid var(--rail-on); }
+  .drawer nav a { padding-block: 11px; border-bottom: 1px solid var(--rail-on); font-weight: 520; }
+  .drawer nav a:last-child { border: 0; }
+}
+@media print {
+  .bar, .side, .copy, footer { display: none !important; }
+}
+
+/* Documentation: a list of pages on the left, one column of text. */
+.reading { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 64px; align-items: start; }
+.side { position: sticky; top: 60px; max-height: calc(100vh - 60px); overflow-y: auto; padding-block: 40px; font-size: 15px; line-height: 1.45; scrollbar-width: thin; }
+.side ul { list-style: none; }
+.side a { display: block; padding: 6px 12px; border-radius: 7px; color: var(--ink-2); text-decoration: none; }
+.side a:hover { color: var(--ink); background: var(--sunken); }
+.side [aria-current] { background: var(--brand-soft); color: var(--ink); font-weight: 620; }
+.side ul ul { margin: 4px 0 12px 12px; padding-left: 8px; border-left: 1px solid var(--line); font-size: 14px; }
+.side ul ul a { padding-block: 4px; }
+
+main { max-width: 800px; padding-block: 44px 96px; }
+main > p, main > ul, main > ol, main section > p, main section > ul, main section > ol { max-width: 72ch; }
+h1 { font-size: clamp(30px, 4vw, 40px); line-height: 1.15; font-weight: 690; letter-spacing: -0.024em; }
+h1 + p, .lead { margin-top: 12px; font-size: 18px; color: var(--ink-2); }
+h2 { margin-top: 64px; font-size: 25px; line-height: 1.25; font-weight: 670; letter-spacing: -0.014em; scroll-margin-top: 0; }
+h3 { margin-top: 34px; font-size: 18px; line-height: 1.35; font-weight: 640; }
+h4 { margin-top: 22px; font-size: 16px; line-height: 1.4; font-weight: 640; }
+p + p, h2 + *, h3 + *, h4 + *, p + ul, p + ol, ul + p, ol + p, .scroll { margin-top: 10px; }
+h2 + h3 { margin-top: 22px; }
+main ul, main ol { padding-left: 22px; }
+main li + li { margin-top: 6px; }
+main :not(pre, figcaption) > code { padding: 0.12em 0.38em; border-radius: 5px; background: var(--sunken); }
+.screen + p, .cmd + p, .file + p, .scroll + p, table + p { margin-top: 18px; }
+.scroll + .scroll { margin-top: 30px; }
+.reading .screen pre { font-size: 12.4px; }
+.say { margin-top: 18px; }
+.say + .cmd { margin-top: 8px; }
+.note { margin-block: 20px; padding: 14px 18px; border-radius: 9px; background: var(--brand-soft); }
+.options th[scope="row"] { width: 1%; white-space: nowrap; font-weight: 400; padding-right: 28px; }
+.options td { min-width: 260px; }
+
+/* One command of the reference. */
+.command h2 code { padding: 0; background: none; font-size: 27px; font-weight: 700; letter-spacing: -0.02em; }
+.command { padding-top: 4px; }
+.command + .command { margin-top: 56px; border-top: 1px solid var(--line); }
+.command + .command h2 { margin-top: 44px; }
+.usage { margin-block: 18px 22px; overflow-x: auto; padding: 12px 16px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.usage code { padding: 0 !important; background: none !important; }
+
+/* Tutorial steps. The order matters, so they are numbered. */
+.tutorial { counter-reset: step; }
+.tutorial h2 { display: grid; grid-template-columns: 46px 1fr; align-items: baseline; counter-increment: step; }
+.tutorial h2::before { content: counter(step); color: var(--brand); font-size: 32px; font-weight: 700; }
+.tutorial section > :not(h2) { margin-left: 46px; }
+
+/* Explanations. */
+.finder { position: sticky; top: 60px; z-index: 2; margin: 24px -12px 0; padding: 12px; background: var(--page); }
+.finder input { width: 100%; height: 48px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 10px; background: var(--surface); }
+.finder input::placeholder { color: var(--ink-3); }
+.finder output { display: block; min-height: 22px; margin-top: 6px; font-size: 14px; color: var(--ink-2); }
+.group h2 { margin-top: 48px; margin-bottom: 14px; }
+.topic { border-top: 1px solid var(--line); scroll-margin-top: 150px; }
+.topic:last-of-type { border-bottom: 1px solid var(--line); }
+.topic > summary { display: flex; align-items: baseline; gap: 12px; padding: 15px 4px; font-weight: 600; list-style: none; }
+.topic > summary::-webkit-details-marker { display: none; }
+.topic > summary::before { content: ""; flex: none; width: 8px; height: 8px; border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3); transform: translateY(-2px) rotate(-45deg); transition: transform 0.15s; }
+.topic[open] > summary::before { transform: translateY(-3px) rotate(45deg); }
+.topic > summary:hover { color: var(--brand); }
+.urgency { margin-left: auto; white-space: nowrap; font-size: 14px; font-weight: 560; }
+.urgency.today { color: var(--critical); }
+.urgency.soon { color: var(--high); }
+.urgency.plan { color: var(--ink-2); }
+.answer { padding: 0 4px 30px 26px; }
+.answer p, .answer ol { max-width: 70ch; }
+.answer h4:first-of-type { margin-top: 20px; }
+.like { color: var(--ink-2); }
+.pair { display: grid; gap: 14px; margin-top: 24px; }
+.pair .file { margin: 0; }
+.before figcaption strong { color: var(--critical); }
+.after figcaption strong { color: var(--good); }
+.file figcaption strong { margin-right: 10px; }
+.before figcaption, .after figcaption { justify-content: flex-start; }
+.rules { margin-top: 22px; font-size: 15px; color: var(--ink-2); }
+.cases { margin-top: 8px; }
+.cases details { padding-block: 8px; scroll-margin-top: 150px; }
+.cases summary { font-weight: 560; }
+.cases summary code { margin-left: 6px; font-weight: 400; }
+.cases ol { margin: 8px 0 8px 18px; }
+.cases p { margin-left: 18px; }
+.none { margin-top: 28px; }
+
+.shot { margin-block: 22px 28px; }
+.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+.shot figcaption { margin-top: 10px; font-size: 15px; color: var(--ink-2); }
+:root:not([data-theme="dark"]) .only-dark, :root[data-theme="dark"] .only-light { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .only-dark { display: block; }
+  :root:not([data-theme]) .only-light { display: none; }
+}
+
+@media (max-width: 960px) {
+  .reading { grid-template-columns: minmax(0, 1fr); }
+  .side { display: none; }
+  main { max-width: none; padding-top: 30px; }
+}
+@media (max-width: 600px) {
+  h2 { margin-top: 48px; }
+  .tutorial h2 { grid-template-columns: 34px 1fr; }
+  .tutorial section > :not(h2) { margin-left: 0; }
+  .topic > summary { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; }
+  .urgency { grid-column: 2; margin-left: 0; }
+  .answer { padding-left: 4px; }
+  .options th[scope="row"] { white-space: normal; min-width: 130px; padding-right: 14px; }
+  .options td { min-width: 190px; padding-right: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topic > summary::before { transition: none; }
+}
+
+</style>
+<script>
+try {
+  const theme = localStorage.getItem('qrypsol-theme');
+  if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+} catch {}
+</script>
+</head>
+<body class="docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="index.html"><svg class="logo" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" style="color:#fff"><rect width="32" height="32" rx="7.5" fill="#1450d8"/><circle cx="16" cy="15" r="7.8" fill="none" stroke="currentColor" stroke-width="3.2"/><circle cx="16" cy="13.4" r="2.1" fill="currentColor"/><path d="M16 13.4v4.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20.6 20.4l3.8 4" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg><span>QrypSol</span></a>
+  <nav class="menu" aria-label="Main"><a href="start.html">Get started</a><a href="commands.html">Commands</a><a href="explain.html" aria-current="page">Explain</a><a href="desktop.html">Desktop app</a><a href="playground.html">Playground</a></nav>
+  <a class="github" href="https://github.com/Nirusan03/QrypSol"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38l-.01-1.49c-2.23.48-2.7-.95-2.7-.95-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.83-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg><span>GitHub</span></a>
+  <div class="themes" role="group" aria-label="Colours"><button type="button" data-choose="system" aria-pressed="true" title="Same as system"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3h11v7.5h-11zM6 13.5h4M8 10.5v3"/></svg><span class="sr">Same as system</span></button><button type="button" data-choose="light" aria-pressed="false" title="Light"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3.1 3.1l1.1 1.1M11.8 11.8l1.1 1.1M3.1 12.9l1.1-1.1M11.8 4.2l1.1-1.1"/></svg><span class="sr">Light</span></button><button type="button" data-choose="dark" aria-pressed="false" title="Dark"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8z"/></svg><span class="sr">Dark</span></button></div>
+  <details class="drawer"><summary>Menu</summary><nav aria-label="All pages"><a href="index.html">Home</a><a href="start.html">Your first scan</a><a href="commands.html">npm and commands</a><a href="explain.html" aria-current="page">Explain a finding</a><a href="report.html">Read the report</a><a href="desktop.html">Desktop app</a><a href="automate.html">Git, CI and AI agents</a><a href="playground.html">Playground</a><a href="https://github.com/Nirusan03/QrypSol">GitHub</a></nav></details>
+</div></header>
+<div class="wrap reading">
+<nav class="side" aria-label="Documentation"><ul><li><a href="start.html">Your first scan</a></li><li><a href="commands.html">npm and commands</a></li><li><a href="explain.html" aria-current="page">Explain a finding</a><ul><li><a href="#basics">Good to know first</a></li><li><a href="#group-secrets">Leaked keys and passwords</a></li><li><a href="#group-code">Dangerous code</a></li><li><a href="#group-quantum">Cryptography a quantum computer breaks</a></li><li><a href="#group-old">Cryptography that is broken today</a></li><li><a href="#group-transport">Secure connections (TLS)</a></li><li><a href="#group-packages">Packages you depend on</a></li><li><a href="#group-infrastructure">Servers, containers and cloud</a></li></ul></li><li><a href="report.html">Read the report</a></li><li><a href="desktop.html">Desktop app</a></li><li><a href="automate.html">Git, CI and AI agents</a></li></ul></nav>
+<main id="main">
+<h1>Explain a finding</h1>
+<p>Something in your report that you have never heard of? Type the rule, the algorithm or any word. Each explanation says what it is, why QrypSol shows it, what can happen, and how to fix it.</p>
+
+<div class="finder">
+  <input id="search" type="search" placeholder="For example pqc/md5, jwt, docker or stripe" aria-label="Search the explanations" autocomplete="off">
+  <output id="shown" aria-live="polite"></output>
+</div>
+<p class="none" id="none" hidden>Nothing matches. Try one word, such as the name of the algorithm. If you have a report open, use the rule from it, for example <code>secret/generic</code>.</p>
+
+<section class="group" aria-labelledby="basics">
+<h2 id="basics">Good to know first</h2>
+<details class="topic" id="where-to-start" data-text="where-to-start where to start with a long list do not start at the top and work down one by one. start with leaked keys: replace every real key at its provider, because it works for anyone right now. next, take what is broken today, such as old tls versions, eval and open ports. after that come the old hashes and ciphers. quantum findings come last, and they are a plan, not an emergency. begin with key agreement and put all cryptography behind one file of your own. to stop new problems while you work on the old ones, run qrypsol baseline create once. from then on, a scan with this baseline only fails on new findings."><summary><span>Where to start with a long list</span></summary><div class="answer"><p>Do not start at the top and work down one by one. Start with leaked keys: replace every real key at its provider, because it works for anyone right now.</p><p>Next, take what is broken today, such as old TLS versions, eval and open ports. After that come the old hashes and ciphers.</p><p>Quantum findings come last, and they are a plan, not an emergency. Begin with key agreement and put all cryptography behind one file of your own.</p><p>To stop new problems while you work on the old ones, run qrypsol baseline create once. From then on, a scan with this baseline only fails on new findings.</p></div></details><details class="topic" id="quantum" data-text="quantum what a quantum computer changes some cryptography is safe because of a sum that is easy in one direction and practically impossible in the other. multiplying two huge primes is easy. finding them again takes longer than the universe has existed. a quantum computer works differently and can solve exactly these sums. rsa, elliptic curves and diffie-hellman all depend on them, so a large enough machine breaks all three. longer keys do not help. no such machine exists today, and nobody knows the year. but data can be recorded now and opened later, and changing cryptography in real systems takes years. that is why the work starts before the machine exists. not everything breaks. aes-256, sha-256 and good password hashes stay safe."><summary><span>What a quantum computer changes</span></summary><div class="answer"><p>Some cryptography is safe because of a sum that is easy in one direction and practically impossible in the other. Multiplying two huge primes is easy. Finding them again takes longer than the universe has existed.</p><p>A quantum computer works differently and can solve exactly these sums. RSA, elliptic curves and Diffie-Hellman all depend on them, so a large enough machine breaks all three. Longer keys do not help.</p><p>No such machine exists today, and nobody knows the year. But data can be recorded now and opened later, and changing cryptography in real systems takes years. That is why the work starts before the machine exists.</p><p>Not everything breaks. AES-256, SHA-256 and good password hashes stay safe.</p></div></details><details class="topic" id="deadlines" data-text="deadlines what the years 2030 and 2035 mean nist is the us standards body whose rules most of the industry follows. its report ir 8547 says when old public-key cryptography ends. deprecated after 2030 means: you may still use it, but you have to know the risk, and new systems should not. disallowed after 2035 means: it may no longer protect anything. the dates apply to rsa, elliptic curves and diffie-hellman at every key size."><summary><span>What the years 2030 and 2035 mean</span></summary><div class="answer"><p>NIST is the US standards body whose rules most of the industry follows. Its report IR 8547 says when old public-key cryptography ends.</p><p>Deprecated after 2030 means: you may still use it, but you have to know the risk, and new systems should not. Disallowed after 2035 means: it may no longer protect anything.</p><p>The dates apply to RSA, elliptic curves and Diffie-Hellman at every key size.</p></div></details><details class="topic" id="new-algorithms" data-text="new-algorithms the new names: ml-kem, ml-dsa and slh-dsa ml-kem (fips 203) agrees on a secret key between two sides. it replaces ecdh, x25519 and rsa encryption. ml-dsa (fips 204) signs. it replaces rsa signatures, ecdsa and ed25519. slh-dsa (fips 205) also signs. it is slower and has larger signatures, but rests on different mathematics, so it suits keys that live for decades. x25519mlkem768 is a hybrid: the old and the new method together. it stays safe as long as one of the two holds, and modern browsers already use it. the numbers, such as 768 or 65, are the strength. ml-kem-768 and ml-dsa-65 are the usual choice."><summary><span>The new names: ML-KEM, ML-DSA and SLH-DSA</span></summary><div class="answer"><p>ML-KEM (FIPS 203) agrees on a secret key between two sides. It replaces ECDH, X25519 and RSA encryption.</p><p>ML-DSA (FIPS 204) signs. It replaces RSA signatures, ECDSA and Ed25519. SLH-DSA (FIPS 205) also signs. It is slower and has larger signatures, but rests on different mathematics, so it suits keys that live for decades.</p><p>X25519MLKEM768 is a hybrid: the old and the new method together. It stays safe as long as one of the two holds, and modern browsers already use it.</p><p>The numbers, such as 768 or 65, are the strength. ML-KEM-768 and ML-DSA-65 are the usual choice.</p></div></details><details class="topic" id="hash-encrypt-sign" data-text="hash-encrypt-sign hashing, encrypting and signing are three different things a hash is a fingerprint. it goes one way: from the fingerprint you cannot get the data back. use it to notice changes. encryption is a locked box. whoever has the key can open it again. use it to keep something secret. a signature is a seal. everyone can read the data, and everyone can check who sealed it. use it to prove where something comes from. passwords need a special, slow hash such as argon2id or scrypt, so that guessing takes too long."><summary><span>Hashing, encrypting and signing are three different things</span></summary><div class="answer"><p>A hash is a fingerprint. It goes one way: from the fingerprint you cannot get the data back. Use it to notice changes.</p><p>Encryption is a locked box. Whoever has the key can open it again. Use it to keep something secret.</p><p>A signature is a seal. Everyone can read the data, and everyone can check who sealed it. Use it to prove where something comes from.</p><p>Passwords need a special, slow hash such as Argon2id or scrypt, so that guessing takes too long.</p></div></details><details class="topic" id="grades" data-text="grades how the grades are calculated there are two grades. security hygiene is about problems that an attacker can use today. quantum readiness is about cryptography: what is broken already, and what has an end date. both start at 100, and each kind of problem takes points away. the same problem in ten places costs more than in one, but not ten times as much. an open problem also limits the best possible score: 59 with a critical finding, 79 with a high one, 92 with a medium one and 98 with a low one. so one critical finding always means an f. a starts at 90, b at 80, c at 70 and d at 60. everything below is an f."><summary><span>How the grades are calculated</span></summary><div class="answer"><p>There are two grades. Security hygiene is about problems that an attacker can use today. Quantum readiness is about cryptography: what is broken already, and what has an end date.</p><p>Both start at 100, and each kind of problem takes points away. The same problem in ten places costs more than in one, but not ten times as much.</p><p>An open problem also limits the best possible score: 59 with a critical finding, 79 with a high one, 92 with a medium one and 98 with a low one. So one critical finding always means an F.</p><p>A starts at 90, B at 80, C at 70 and D at 60. Everything below is an F.</p></div></details><details class="topic" id="severity" data-text="severity what critical, high, medium and low mean critical: someone can use this now, without anything else going wrong first. stop and fix it. high: a serious weakness that needs one more step, or cryptography that no longer protects much. fix it this week. medium: a weakness in some situations, or an algorithm with an end date. plan it. low: good to know. fix it when you work on that file anyway."><summary><span>What critical, high, medium and low mean</span></summary><div class="answer"><p>Critical: someone can use this now, without anything else going wrong first. Stop and fix it.</p><p>High: a serious weakness that needs one more step, or cryptography that no longer protects much. Fix it this week.</p><p>Medium: a weakness in some situations, or an algorithm with an end date. Plan it.</p><p>Low: good to know. Fix it when you work on that file anyway.</p></div></details><details class="topic" id="cbom" data-text="cbom what the cbom file is for cbom stands for cryptographic bill of materials. it is a list of all cryptography in your project: which algorithm, which key size, and where. it works like the list of ingredients on food. when a new problem with one algorithm appears, you look it up instead of searching all your code. large customers and public authorities have started to ask for it. the file follows the cyclonedx standard, so other tools can read it."><summary><span>What the CBOM file is for</span></summary><div class="answer"><p>CBOM stands for cryptographic bill of materials. It is a list of all cryptography in your project: which algorithm, which key size, and where.</p><p>It works like the list of ingredients on food. When a new problem with one algorithm appears, you look it up instead of searching all your code.</p><p>Large customers and public authorities have started to ask for it. The file follows the CycloneDX standard, so other tools can read it.</p></div></details><details class="topic" id="false-alarm" data-text="false-alarm when a finding is wrong qrypsol reads code but does not run it. sometimes it warns about something that is fine, such as a made-up key in a test. write a comment on the line above with qrypsol-ignore, the rule and the reason. for example: // qrypsol-ignore pqc/md5 only a cache key to leave out whole folders, list them in a file named .qrypsolignore. to turn off a rule everywhere, add it to disabledruleids in .qrypsolrc.json. do not silence a finding just because the fix takes time. use a baseline for that, so it stays visible."><summary><span>When a finding is wrong</span></summary><div class="answer"><p>QrypSol reads code but does not run it. Sometimes it warns about something that is fine, such as a made-up key in a test.</p><p>Write a comment on the line above with qrypsol-ignore, the rule and the reason. For example: // qrypsol-ignore pqc/md5 only a cache key</p><p>To leave out whole folders, list them in a file named .qrypsolignore. To turn off a rule everywhere, add it to disabledRuleIds in .qrypsolrc.json.</p><p>Do not silence a finding just because the fix takes time. Use a baseline for that, so it stays visible.</p></div></details><details class="topic" id="privacy" data-text="privacy what happens to your code qrypsol reads your files on this computer and writes its reports to this computer. it needs no account and sends no statistics. keys it finds are blacked out in every report, so a report does not become a second leak. two things use the network, and only when you ask for them: qrypsol probe connects to the server you name, and --ai-fix sends short, redacted pieces of code to the ai provider whose key you set."><summary><span>What happens to your code</span></summary><div class="answer"><p>QrypSol reads your files on this computer and writes its reports to this computer. It needs no account and sends no statistics.</p><p>Keys it finds are blacked out in every report, so a report does not become a second leak.</p><p>Two things use the network, and only when you ask for them: qrypsol probe connects to the server you name, and --ai-fix sends short, redacted pieces of code to the AI provider whose key you set.</p></div></details>
+</section>
+
+<section class="group" aria-labelledby="group-secrets"><h2 id="group-secrets">Leaked keys and passwords</h2><details class="topic" id="leaked-key" data-text="leaked-key a secret key is written in your code secret/openai-key secret/anthropic-key secret/aws-access-key-id secret/aws-secret-key secret/stripe-live-key secret/stripe-test-key secret/github-token secret/supabase-service-role secret/slack-token secret/slack-webhook secret/generic openai api key in source anthropic api key in source aws access key id in source aws secret access key in source stripe live key in source stripe test key in source github token in source supabase service_role key in source slack token in source slack webhook url in source hardcoded high-entropy secret an api key is a password for a program. your code sends it to a service such as stripe or aws, and the service then does what the code asks and charges your account. qrypsol knows what the keys of common services look like. it also notices long random values that are assigned to names such as password, secret or token."><summary><span>A secret key is written in your code</span><span class="urgency today">Fix it today</span></summary><div class="answer"><p class="what">An API key is a password for a program. Your code sends it to a service such as Stripe or AWS, and the service then does what the code asks and charges your account.</p>
+<p class="like">It is like writing your bank PIN on the card. Whoever holds the card can use it.</p>
+<h4>Why QrypSol shows it</h4><p>QrypSol knows what the keys of common services look like. It also notices long random values that are assigned to names such as password, secret or token.</p>
+<h4>What can happen</h4><p>Everyone who can read the file can use the key: people with access to the repository, visitors of a website that contains it, and bots that search public code. They can spend your money, read customer data or delete servers.</p>
+<h4>Fix it today</h4><p>Bots try a key that was pushed to a public repository within minutes. Deleting the line does not help, because Git keeps every old version. The key itself has to be replaced.</p>
+
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> pay.ts</figcaption><pre tabindex="0"><code>import Stripe from 'stripe';
+
+const stripe = new Stripe('sk_live_••••••••••••••••••••••••');</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> pay.ts</figcaption><pre tabindex="0"><code>import Stripe from 'stripe';
+
+const key = process.env.STRIPE_SECRET_KEY;
+if (!key) throw new Error('STRIPE_SECRET_KEY is not set');
+const stripe = new Stripe(key);</code></pre></figure></div>
+<h4>When you can leave it</h4><p>The value is made up, for example in a test. Add a comment with qrypsol-ignore above the line, so the next person knows that too.</p><h4>Steps for each case</h4><div class="cases"><details id="secret/openai-key"><summary>OpenAI API key in source <code>secret/openai-key</code></summary><ol><li>Revoke this credential now in the OpenAI dashboard and issue a new one. Deleting it from the code is not enough, because it stays in git history.</li><li>Load the new value from an environment variable or a secret manager, and fail at startup if it is missing.</li><li>Make sure the file that holds real values is listed in .gitignore. Keep only placeholder names in example files.</li><li>Check the provider logs for use of the old credential that you do not recognise.</li></ol></details><details id="secret/anthropic-key"><summary>Anthropic API key in source <code>secret/anthropic-key</code></summary><ol><li>Revoke this credential now in the Claude Console and issue a new one. Deleting it from the code is not enough, because it stays in git history.</li><li>Load the new value from an environment variable or a secret manager, and fail at startup if it is missing.</li><li>Make sure the file that holds real values is listed in .gitignore. Keep only placeholder names in example files.</li><li>Check the provider logs for use of the old credential that you do not recognise.</li></ol></details><details id="secret/aws-access-key-id"><summary>AWS access key ID in source <code>secret/aws-access-key-id</code></summary><ol><li>Revoke this credential now in AWS IAM and issue a new one. Deleting it from the code is not enough, because it stays in git history.</li><li>Load the new value from an environment variable or a secret manager, and fail at startup if it is missing.</li><li>Make sure the file that holds real values is listed in .gitignore. Keep only placeholder names in example files.</li><li>Check the provider logs for use of the old credential that you do not recognise.</li></ol></details><details id="secret/aws-secret-key"><summary>AWS secret access key in source <code>secret/aws-secret-key</code></summary><ol><li>Revoke this credential now in AWS IAM and issue a new one. Deleting it from the code is not enough, because it stays in git history.</li><li>Load the new value from an environment variable or a secret manager, and fail at startup if it is missing.</li><li>Make sure the file that holds real values is listed in .gitignore. Keep only placeholder names in example files.</li><li>Check the provider logs for use of the old credential that you do not recognise.</li></ol></details><details id="secret/stripe-live-key"><summary>Stripe live key in source <code>secret/stripe-live-key</code></summary><ol><li>Revoke this credential now in the Stripe dashboard and issue a new one. Deleting it from the code is not enough, because it stays in git history.</li><li>Load the new value from an environment variable or a secret manager, and fail at startup if it is missing.</li><li>Make sure the file that holds real values is listed in .gitignore. Keep only placeholder names in example files.</li><li>Check the provider logs for use of the old credential that you do not recognise.</li></ol></details><details id="secret/stripe-test-key"><summary>Stripe test key in source <code>secret/stripe-test-key</code></summary><ol><li>Revoke this credential now in the Stripe dashboard and issue a new one. Deleting it from the code is not enough, because it stays in git history.</li><li>Load the new value from an environment variable or a secret manager, and fail at startup if it is missing.</li><li>Make sure the file that holds real values is listed in .gitignore. Keep only placeholder names in example files.</li><li>Check the provider logs for use of the old credential that you do not recognise.</li></ol></details><details id="secret/github-token"><summary>GitHub token in source <code>secret/github-token</code></summary><ol><li>Revoke this credential now in GitHub developer settings and issue a new one. Deleting it from the code is not enough, because it stays in git history.</li><li>Load the new value from an environment variable or a secret manager, and fail at startup if it is missing.</li><li>Make sure the file that holds real values is listed in .gitignore. Keep only placeholder names in example files.</li><li>Check the provider logs for use of the old credential that you do not recognise.</li></ol></details><details id="secret/supabase-service-role"><summary>Supabase service_role key in source <code>secret/supabase-service-role</code></summary><ol><li>Revoke this credential now in the Supabase project settings and issue a new one. Deleting it from the code is not enough, because it stays in git history.</li><li>Load the new value from an environment variable or a secret manager, and fail at startup if it is missing.</li><li>Make sure the file that holds real values is listed in .gitignore. Keep only placeholder names in example files.</li><li>Check the provider logs for use of the old credential that you do not recognise.</li></ol></details><details id="secret/slack-token"><summary>Slack token in source <code>secret/slack-token</code></summary><ol><li>Revoke this credential now in the Slack app settings and issue a new one. Deleting it from the code is not enough, because it stays in git history.</li><li>Load the new value from an environment variable or a secret manager, and fail at startup if it is missing.</li><li>Make sure the file that holds real values is listed in .gitignore. Keep only placeholder names in example files.</li><li>Check the provider logs for use of the old credential that you do not recognise.</li></ol></details><details id="secret/slack-webhook"><summary>Slack webhook URL in source <code>secret/slack-webhook</code></summary><ol><li>Revoke this credential now in the Slack app settings and issue a new one. Deleting it from the code is not enough, because it stays in git history.</li><li>Load the new value from an environment variable or a secret manager, and fail at startup if it is missing.</li><li>Make sure the file that holds real values is listed in .gitignore. Keep only placeholder names in example files.</li><li>Check the provider logs for use of the old credential that you do not recognise.</li></ol></details><details id="secret/generic"><summary>Hardcoded high-entropy secret <code>secret/generic</code></summary><ol><li>Revoke this credential now in the system that issued it and issue a new one. Deleting it from the code is not enough, because it stays in git history.</li><li>Load the new value from an environment variable or a secret manager, and fail at startup if it is missing.</li><li>Make sure the file that holds real values is listed in .gitignore. Keep only placeholder names in example files.</li><li>Check the provider logs for use of the old credential that you do not recognise.</li></ol></details></div></div></details><details class="topic" id="private-key" data-text="private-key a private key file is in your project secret/private-key private key in source keys for websites, ssh and signatures come in pairs. the public key may be shared with everyone. the private key proves that you are you, so it must never leave its owner. a file contains the line that starts every private key: begin private key."><summary><span>A private key file is in your project</span><span class="urgency today">Fix it today</span></summary><div class="answer"><p class="what">Keys for websites, SSH and signatures come in pairs. The public key may be shared with everyone. The private key proves that you are you, so it must never leave its owner.</p>
+<p class="like">The public key is like an open padlock that you hand out. The private key is the only key that opens those padlocks.</p>
+<h4>Why QrypSol shows it</h4><p>A file contains the line that starts every private key: BEGIN PRIVATE KEY.</p>
+<h4>What can happen</h4><p>Someone with the file can pretend to be your server, sign as you, or log in where the key is accepted. Nothing looks wrong, because the key is real.</p>
+<h4>Fix it today</h4><p>Treat the key as stolen. Create a new pair, and tell every system to stop trusting the old one.</p>
+<h4>How to fix it</h4><ol><li>Treat the key as compromised. Generate a new pair and revoke or replace certificates issued for the old one.</li><li>Store the new private key in a secret manager, KMS or HSM, and mount it at runtime.</li><li>Remove the file from the repository and its history, then add *.pem and *.key to .gitignore.</li><li>Plan the replacement for a post-quantum algorithm, because this key type is also quantum-vulnerable.</li></ol>
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> deploy/server.pem</figcaption><pre tabindex="0"><code>-----BEGIN PRIVATE KEY-----
+MIIEvQIBADANBgkqhkiG9w0BAQEFAASC••••••••
+-----END PRIVATE KEY-----</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> .gitignore</figcaption><pre tabindex="0"><code># Private keys stay on the server or in a secret manager.
+*.pem
+*.key</code></pre></figure></div>
+<h4>When you can leave it</h4><p>The key was created only for a test, and no real system accepts it. Say so in a comment or in .qrypsolignore.</p><p class="rules">In reports: <code id="secret/private-key">secret/private-key</code></p></div></details></section><section class="group" aria-labelledby="group-code"><h2 id="group-code">Dangerous code</h2><details class="topic" id="unsafe-html" data-text="unsafe-html text is inserted into the page as html web/dangerous-html dangerouslysetinnerhtml bypasses react escaping react normally shows text as text. dangerouslysetinnerhtml turns that off, so the browser reads the text as html and runs scripts that hide in it. this attack is called cross-site scripting, or xss. the code uses dangerouslysetinnerhtml."><summary><span>Text is inserted into the page as HTML</span><span class="urgency soon">Fix it this week</span></summary><div class="answer"><p class="what">React normally shows text as text. dangerouslySetInnerHTML turns that off, so the browser reads the text as HTML and runs scripts that hide in it. This attack is called cross-site scripting, or XSS.</p>
+<p class="like">It is like reading any note aloud over the school speaker without looking at it first. Sooner or later somebody hands you a bad note.</p>
+<h4>Why QrypSol shows it</h4><p>The code uses dangerouslySetInnerHTML.</p>
+<h4>What can happen</h4><p>If a user can influence the text, for example in a comment or a profile, their script runs in the browser of everyone who opens the page. It can act as that person and read what they see.</p>
+<h4>Fix it this week</h4><p>If any part of the text comes from users, fix it today.</p>
+<h4>How to fix it</h4><ol><li>Render the value as normal JSX children if it does not need to be HTML.</li><li>If it must be HTML, sanitize it with DOMPurify immediately before rendering, using a strict allowlist.</li><li>Add a Content-Security-Policy without unsafe-inline as a second layer.</li></ol>
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> Comment.tsx</figcaption><pre tabindex="0"><code>export const Comment = ({ text }: { text: string }) =&gt; (
+  &lt;div dangerouslySetInnerHTML={{ __html: text }} /&gt;
+);</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> Comment.tsx</figcaption><pre tabindex="0"><code>export const Comment = ({ text }: { text: string }) =&gt; (
+  &lt;div&gt;{text}&lt;/div&gt;
+);</code></pre></figure></div>
+<h4>When you can leave it</h4><p>The HTML is written by you and never contains user input, or it was cleaned with DOMPurify right before.</p><p class="rules">In reports: <code id="web/dangerous-html">web/dangerous-html</code></p></div></details><details class="topic" id="eval" data-text="eval text is run as code web/eval eval() runs a string as code eval takes a piece of text and runs it as a program. there is no difference between the code you wrote and the code that somebody else managed to put into that text. the code calls eval() with something that is not a fixed text."><summary><span>Text is run as code</span><span class="urgency soon">Fix it this week</span></summary><div class="answer"><p class="what">eval takes a piece of text and runs it as a program. There is no difference between the code you wrote and the code that somebody else managed to put into that text.</p>
+<p class="like">It is like signing a blank sheet of paper and letting a stranger write the contract above it.</p>
+<h4>Why QrypSol shows it</h4><p>The code calls eval() with something that is not a fixed text.</p>
+<h4>What can happen</h4><p>Whoever controls the text controls the program. On a server that means your files, your database and your keys.</p>
+<h4>Fix it this week</h4><p>If the text can come from a request, a file or a form, fix it today.</p>
+<h4>How to fix it</h4><ol><li>Replace eval with the operation you need: JSON.parse or ast.literal_eval for data, or a lookup table for dynamic dispatch.</li><li>For user-written expressions, use a parser with a fixed grammar.</li></ol>
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> prices.py</figcaption><pre tabindex="0"><code>def total(formula):
+    return eval(formula)</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> prices.py</figcaption><pre tabindex="0"><code>import ast
+
+def total(numbers):
+    return sum(ast.literal_eval(numbers))</code></pre></figure></div>
+<p class="rules">In reports: <code id="web/eval">web/eval</code></p></div></details><details class="topic" id="command-injection" data-text="command-injection a shell command is built from variables web/command-injection shell command built from variables exec gives a whole line of text to the shell, the same program that runs in your terminal. the shell gives characters such as ; and $( ) a special meaning, and starts a new command there. a text with a variable in it is passed to exec."><summary><span>A shell command is built from variables</span><span class="urgency today">Fix it today</span></summary><div class="answer"><p class="what">exec gives a whole line of text to the shell, the same program that runs in your terminal. The shell gives characters such as ; and $( ) a special meaning, and starts a new command there.</p>
+<p class="like">It is like telling a taxi driver &quot;take me to&quot; plus whatever a stranger wrote on a card. The card can say &quot;the airport, and then give me your wallet&quot;.</p>
+<h4>Why QrypSol shows it</h4><p>A text with a variable in it is passed to exec.</p>
+<h4>What can happen</h4><p>A file name such as &quot;notes.txt; rm -rf .&quot; deletes your project. Attackers use the same trick to install their own programs on the server.</p>
+<h4>Fix it today</h4><p>This is one of the shortest ways to take over a server.</p>
+<h4>How to fix it</h4><ol><li>Use execFile or spawn with an argument array, which does not start a shell.</li><li>Check each argument against an allowlist, and put -- before user-supplied paths so they cannot be read as flags.</li></ol>
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> lines.ts</figcaption><pre tabindex="0"><code>import { exec } from 'node:child_process';
+
+export const countLines = (file: string) =&gt; exec(`wc -l ${file}`);</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> lines.ts</figcaption><pre tabindex="0"><code>import { execFile } from 'node:child_process';
+
+export const countLines = (file: string) =&gt; execFile('wc', ['-l', '--', file]);</code></pre></figure></div>
+<p class="rules">In reports: <code id="web/command-injection">web/command-injection</code></p></div></details><details class="topic" id="cors" data-text="cors every website may read your api web/cors-wildcard cors allows every origin a browser does not let one website read data from another one, unless the other one agrees. cors is how a server says who may read. the star means everyone. the server allows the origin *."><summary><span>Every website may read your API</span><span class="urgency soon">Fix it this week</span></summary><div class="answer"><p class="what">A browser does not let one website read data from another one, unless the other one agrees. CORS is how a server says who may read. The star means everyone.</p>
+<p class="like">It is like a guest list at the door that says &quot;anybody&quot;.</p>
+<h4>Why QrypSol shows it</h4><p>The server allows the origin *.</p>
+<h4>What can happen</h4><p>Any page that your visitor opens can read the answers of this server from their browser. That matters most for internal tools and for everything that is not meant for the public.</p>
+<h4>Fix it this week</h4><p>Decide which websites need the API, and list exactly those.</p>
+<h4>How to fix it</h4><ol><li>Replace * with an explicit list of trusted origins, loaded from configuration.</li><li>Never reflect the Origin header together with credentials.</li><li>If the endpoint is a public, unauthenticated API, keep * and add a comment that says so.</li></ol>
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> server.ts</figcaption><pre tabindex="0"><code>import cors from 'cors';
+
+app.use(cors({ origin: '*' }));</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> server.ts</figcaption><pre tabindex="0"><code>import cors from 'cors';
+
+app.use(cors({ origin: ['https://shop.example.com'] }));</code></pre></figure></div>
+<h4>When you can leave it</h4><p>The API is public on purpose and needs no login, such as a weather service. Leave the star and add a comment that says so.</p><p class="rules">In reports: <code id="web/cors-wildcard">web/cors-wildcard</code></p></div></details><details class="topic" id="certificate-checks" data-text="certificate-checks certificate checks are turned off web/tls-verify-disabled tls certificate checks are turned off when your program connects with https, the server shows a certificate. that is its id card. the check makes sure that the card is real and belongs to this server. an option tells the program to accept every certificate. people often add it to silence an error during development."><summary><span>Certificate checks are turned off</span><span class="urgency today">Fix it today</span></summary><div class="answer"><p class="what">When your program connects with HTTPS, the server shows a certificate. That is its ID card. The check makes sure that the card is real and belongs to this server.</p>
+<p class="like">It is like a guard who looks at every ID card but lets everyone in, also with a card drawn by hand.</p>
+<h4>Why QrypSol shows it</h4><p>An option tells the program to accept every certificate. People often add it to silence an error during development.</p>
+<h4>What can happen</h4><p>Someone in the same Wi-Fi or on the way to the server can pretend to be the server. They can then read and change everything, including passwords.</p>
+<h4>Fix it today</h4><p>The lock symbol means nothing while this option is on.</p>
+<h4>How to fix it</h4><ol><li>Remove the setting. Certificate checks are on by default.</li><li>For a private CA, add its root certificate to the trust store of this client instead of accepting every certificate.</li><li>For local development, issue a trusted local certificate with a tool such as mkcert.</li></ol>
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> client.ts</figcaption><pre tabindex="0"><code>import https from 'node:https';
+
+export const agent = new https.Agent({ rejectUnauthorized: false });</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> client.ts</figcaption><pre tabindex="0"><code>import { readFileSync } from 'node:fs';
+import https from 'node:https';
+
+// Trusts the certificates of your own company as well.
+export const agent = new https.Agent({ ca: readFileSync('company-ca.pem') });</code></pre></figure></div>
+<p class="rules">In reports: <code id="web/tls-verify-disabled">web/tls-verify-disabled</code></p></div></details></section><section class="group" aria-labelledby="group-quantum"><h2 id="group-quantum">Cryptography a quantum computer breaks</h2><details class="topic" id="rsa" data-text="rsa rsa keys pqc/rsa-keygen pqc/rsa-encryption rsa key generation rsa encryption or key transport rsa is a way to encrypt and to sign with a pair of keys. it is safe because nobody can split a huge number back into the two primes it was made from. a large quantum computer can do exactly that. the code creates an rsa key or encrypts with one. the finding is more severe for short keys, because 1024 bits are too weak even today."><summary><span>RSA keys</span><span class="urgency plan">Plan it</span></summary><div class="answer"><p class="what">RSA is a way to encrypt and to sign with a pair of keys. It is safe because nobody can split a huge number back into the two primes it was made from. A large quantum computer can do exactly that.</p>
+<p class="like">Mixing two paint colours is easy. Finding out which two colours were mixed is hard, until somebody builds a machine that does it.</p>
+<h4>Why QrypSol shows it</h4><p>The code creates an RSA key or encrypts with one. The finding is more severe for short keys, because 1024 bits are too weak even today.</p>
+<h4>What can happen</h4><p>Today nothing happens with a key of 2048 bits or more. Once large quantum computers exist, every RSA key can be calculated from its public half. Data that someone recorded years earlier can then be opened.</p>
+<h4>Plan it</h4><p>NIST, the US standards body, deprecates RSA after 2030 and disallows it after 2035. A bigger key does not help. RSA below 2048 bits is the exception: replace it now.</p>
+
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> keys.ts</figcaption><pre tabindex="0"><code>import { generateKeyPairSync } from 'node:crypto';
+
+export const keys = generateKeyPairSync('rsa', { modulusLength: 2048 });</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> keys.ts</figcaption><pre tabindex="0"><code>import { generateKeyPairSync } from 'node:crypto';
+
+// ML-DSA signs. For encryption, use 'ml-kem-768'. Needs Node 24.7 or later.
+export const keys = generateKeyPairSync('ml-dsa-65');</code></pre></figure></div>
+<h4>Steps for each case</h4><div class="cases"><details id="pqc/rsa-keygen"><summary>RSA key generation <code>pqc/rsa-keygen</code></summary><ol><li>Decide what the key does. Signing moves to ML-DSA-65, and key transport moves to ML-KEM-768.</li><li>Do not only raise the key size. RSA-4096 falls to the same attack.</li><li>Put key generation behind one module, so the algorithm becomes configuration.</li><li>Run the post-quantum algorithm next to RSA until every consumer supports it, then retire RSA.</li></ol><p>Move to ML-DSA-65 (FIPS 204) for signing, ML-KEM-768 (FIPS 203) for key transport.</p></details><details id="pqc/rsa-encryption"><summary>RSA encryption or key transport <code>pqc/rsa-encryption</code></summary><ol><li>Move this key agreement behind one module that returns a shared secret, so callers do not know the algorithm.</li><li>Run X25519 and ML-KEM-768 together, and derive the session key from both shared secrets with HKDF-SHA-256. The result stays safe while either one holds.</li><li>Version the wire format, so old and new peers can interoperate during the rollout.</li><li>If this protects traffic between services, prefer TLS 1.3 with X25519MLKEM768 over custom key agreement.</li></ol><p>Move to ML-KEM-768 (FIPS 203) in a hybrid with X25519.</p></details></div></div></details><details class="topic" id="key-agreement" data-text="key-agreement agreeing on a secret with ecdh, x25519 or diffie-hellman pqc/ecdh pqc/dh pqc/ec-keygen elliptic-curve key agreement (ecdh, x25519, x448) finite-field diffie-hellman elliptic-curve key generation before two programs can encrypt, they need a shared secret. with diffie-hellman they each send a public value, and both calculate the same secret from it. a listener sees the public values but cannot calculate the secret. a quantum computer can. the code uses ecdh, x25519 or classic diffie-hellman, or it creates a key for elliptic curves."><summary><span>Agreeing on a secret with ECDH, X25519 or Diffie-Hellman</span><span class="urgency plan">Plan it</span></summary><div class="answer"><p class="what">Before two programs can encrypt, they need a shared secret. With Diffie-Hellman they each send a public value, and both calculate the same secret from it. A listener sees the public values but cannot calculate the secret. A quantum computer can.</p>
+<p class="like">Two people send each other locked boxes through the post. The postman can keep a copy of every box and wait for a tool that opens the lock.</p>
+<h4>Why QrypSol shows it</h4><p>The code uses ECDH, X25519 or classic Diffie-Hellman, or it creates a key for elliptic curves.</p>
+<h4>What can happen</h4><p>An attacker can record encrypted traffic today, keep it, and open it later. This is called harvest now, decrypt later. It matters for data that must stay secret for many years, such as health records.</p>
+<h4>Plan it</h4><p>Of all quantum findings, start with this kind, because recorded traffic cannot be protected afterwards. NIST disallows these algorithms after 2035.</p>
+
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> session.ts</figcaption><pre tabindex="0"><code>import { createECDH } from 'node:crypto';
+
+const mine = createECDH('prime256v1');
+mine.generateKeys();</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> session.ts</figcaption><pre tabindex="0"><code>import { encapsulate, type KeyObject } from 'node:crypto';
+
+// ML-KEM-768. In a real protocol, combine it with X25519, so one of the two always holds.
+export const secretFor = (theirMlKemKey: KeyObject) =&gt; encapsulate(theirMlKemKey);</code></pre></figure></div>
+<h4>Steps for each case</h4><div class="cases"><details id="pqc/ecdh"><summary>Elliptic-curve key agreement (ECDH, X25519, X448) <code>pqc/ecdh</code></summary><ol><li>Move this key agreement behind one module that returns a shared secret, so callers do not know the algorithm.</li><li>Run X25519 and ML-KEM-768 together, and derive the session key from both shared secrets with HKDF-SHA-256. The result stays safe while either one holds.</li><li>Version the wire format, so old and new peers can interoperate during the rollout.</li><li>If this protects traffic between services, prefer TLS 1.3 with X25519MLKEM768 over custom key agreement.</li></ol><p>Move to ML-KEM-768 (FIPS 203) in a hybrid with X25519.</p></details><details id="pqc/dh"><summary>Finite-field Diffie-Hellman <code>pqc/dh</code></summary><ol><li>Move this key agreement behind one module that returns a shared secret, so callers do not know the algorithm.</li><li>Run X25519 and ML-KEM-768 together, and derive the session key from both shared secrets with HKDF-SHA-256. The result stays safe while either one holds.</li><li>Version the wire format, so old and new peers can interoperate during the rollout.</li><li>If this protects traffic between services, prefer TLS 1.3 with X25519MLKEM768 over custom key agreement.</li></ol><p>Move to ML-KEM-768 (FIPS 203) in a hybrid with X25519.</p></details><details id="pqc/ec-keygen"><summary>Elliptic-curve key generation <code>pqc/ec-keygen</code></summary><ol><li>Decide whether the key signs (ECDSA) or agrees on secrets (ECDH).</li><li>For signing, plan a dual-signature rollout with ML-DSA-65.</li><li>For key agreement, combine it with ML-KEM-768 in a hybrid instead of removing it straight away.</li><li>Put key generation behind one module, so the algorithm becomes configuration.</li></ol><p>Move to ML-DSA-65 (FIPS 204) for signing, ML-KEM-768 (FIPS 203) for key agreement.</p></details></div></div></details><details class="topic" id="signatures" data-text="signatures digital signatures with rsa, ecdsa or ed25519 pqc/classical-signature pqc/eddsa pqc/dsa classical digital signature (rsa or ecdsa) ed25519 or ed448 signing key dsa keys or signatures a digital signature proves who made a file or a message and that nobody changed it. only the private key can sign, and everyone can check with the public key. a quantum computer can calculate the private key from the public one. the code signs or checks with rsa, ecdsa, ed25519 or dsa."><summary><span>Digital signatures with RSA, ECDSA or Ed25519</span><span class="urgency plan">Plan it</span></summary><div class="answer"><p class="what">A digital signature proves who made a file or a message and that nobody changed it. Only the private key can sign, and everyone can check with the public key. A quantum computer can calculate the private key from the public one.</p>
+<p class="like">It is a wax seal. It works as long as nobody can carve a copy of your stamp by looking at the seal.</p>
+<h4>Why QrypSol shows it</h4><p>The code signs or checks with RSA, ECDSA, Ed25519 or DSA.</p>
+<h4>What can happen</h4><p>With a copied key, an attacker can sign updates, contracts or logins in your name, and every check says the signature is right.</p>
+<h4>Plan it</h4><p>Signatures cannot be broken backwards, so key agreement comes first. Start with signatures that must be valid for more than ten years, such as firmware. DSA is already withdrawn: replace it now.</p>
+
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> release.ts</figcaption><pre tabindex="0"><code>import { createSign, type KeyObject } from 'node:crypto';
+
+export const sign = (file: Buffer, key: KeyObject) =&gt; createSign('RSA-SHA256').update(file).sign(key);</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> release.ts</figcaption><pre tabindex="0"><code>import { sign, type KeyObject } from 'node:crypto';
+
+// The key is an ML-DSA-65 key.
+export const signRelease = (file: Buffer, mlDsaKey: KeyObject) =&gt; sign(null, file, mlDsaKey);</code></pre></figure></div>
+<h4>Steps for each case</h4><div class="cases"><details id="pqc/classical-signature"><summary>Classical digital signature (RSA or ECDSA) <code>pqc/classical-signature</code></summary><ol><li>List every service that verifies these signatures. They need to accept the new algorithm before the signer switches.</li><li>Put the algorithm behind one configurable signing module, so it can be changed without touching callers.</li><li>Issue ML-DSA-65 signatures next to the classical ones (dual signing). Require both once every verifier supports ML-DSA.</li><li>Drop the classical signature when no verifier depends on it any more.</li></ol><p>Move to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) for long-lived roots.</p></details><details id="pqc/eddsa"><summary>Ed25519 or Ed448 signing key <code>pqc/eddsa</code></summary><ol><li>List every service that verifies these signatures. They need to accept the new algorithm before the signer switches.</li><li>Put the algorithm behind one configurable signing module, so it can be changed without touching callers.</li><li>Issue ML-DSA-65 signatures next to the classical ones (dual signing). Require both once every verifier supports ML-DSA.</li><li>Drop the classical signature when no verifier depends on it any more.</li></ol><p>Move to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) for long-lived roots.</p></details><details id="pqc/dsa"><summary>DSA keys or signatures <code>pqc/dsa</code></summary><ol><li>Stop creating DSA signatures now. Move to Ed25519 or ECDSA P-256 if you need a classical step in between.</li><li>List every service that verifies these signatures. They need to accept the new algorithm before the signer switches.</li><li>Put the algorithm behind one configurable signing module, so it can be changed without touching callers.</li><li>Issue ML-DSA-65 signatures next to the classical ones (dual signing). Require both once every verifier supports ML-DSA.</li></ol><p>Move to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) for long-lived roots.</p></details></div></div></details><details class="topic" id="login-tokens" data-text="login-tokens login tokens (jwt) signed with a classical algorithm pqc/jwt-classical jwt signed with a classical algorithm after a login, many websites give the browser a token that says who you are. this token, a jwt, is signed so that nobody can write their own. rs256 and es256 are signatures that a quantum computer can forge. the code signs or checks a jwt with rs256, es256 or a similar algorithm."><summary><span>Login tokens (JWT) signed with a classical algorithm</span><span class="urgency plan">Plan it</span></summary><div class="answer"><p class="what">After a login, many websites give the browser a token that says who you are. This token, a JWT, is signed so that nobody can write their own. RS256 and ES256 are signatures that a quantum computer can forge.</p>
+<p class="like">It is the wristband of a festival. Once somebody can print the same wristband, the guards cannot tell the difference.</p>
+<h4>Why QrypSol shows it</h4><p>The code signs or checks a JWT with RS256, ES256 or a similar algorithm.</p>
+<h4>What can happen</h4><p>A forged token means a forged identity. The attacker can be any user, also an administrator.</p>
+<h4>Plan it</h4><p>Tokens live for minutes or hours, so this can wait for the right libraries. If the same service creates and checks the token, HS256 with a random 256-bit key is already safe against quantum computers.</p>
+<h4>How to fix it</h4><ol><li>Keep token lifetimes short, publish keys through JWKS, and select keys by kid, so algorithms can be rotated.</li><li>Pin the accepted algorithms in every verifier. Never trust the alg header alone.</li><li>If the same service issues and verifies the token, HS256 with a 256-bit random key is quantum-resistant today.</li><li>If other parties verify it, plan for alg ML-DSA-65 (RFC 9964). Check header size limits first, because one signature is 3,309 bytes.</li></ol><p>Move to ML-DSA-65 (FIPS 204, RFC 9964), or HS256 when issuer and verifier are the same service.</p>
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> login.ts</figcaption><pre tabindex="0"><code>import jwt from 'jsonwebtoken';
+
+export const token = (user: string, privateKey: string) =&gt; jwt.sign({ user }, privateKey, { algorithm: 'RS256' });</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> login.ts</figcaption><pre tabindex="0"><code>import jwt from 'jsonwebtoken';
+
+// JWT_KEY holds 32 random bytes, and only this service knows it.
+export const token = (user: string) =&gt; jwt.sign({ user }, process.env.JWT_KEY!, { algorithm: 'HS256', expiresIn: '15m' });</code></pre></figure></div>
+<p class="rules">In reports: <code id="pqc/jwt-classical">pqc/jwt-classical</code></p></div></details><details class="topic" id="certificates" data-text="certificates certificates and public keys pqc/classical-certificate certificate or public key uses a classical algorithm a certificate is the id card of a server. it holds a public key and the signature of the company that issued it. nearly all certificates in use today rely on rsa or elliptic curves. your project contains a certificate or a public key file with a classical algorithm."><summary><span>Certificates and public keys</span><span class="urgency plan">Plan it</span></summary><div class="answer"><p class="what">A certificate is the ID card of a server. It holds a public key and the signature of the company that issued it. Nearly all certificates in use today rely on RSA or elliptic curves.</p>
+<p class="like">It is a passport. The design is still accepted, but the date for a new design is already set.</p>
+<h4>Why QrypSol shows it</h4><p>Your project contains a certificate or a public key file with a classical algorithm.</p>
+<h4>What can happen</h4><p>Nothing happens today. Later, an attacker with a quantum computer could pretend to be your server.</p>
+<h4>Plan it</h4><p>You need the company that issues your certificate to offer ML-DSA first. What you can do now: renew automatically, so that a change takes minutes and not weeks.</p>
+<h4>How to fix it</h4><ol><li>Record who issued it, when it expires and which systems trust it.</li><li>Automate renewal and shorten lifetimes, so the algorithm can be swapped at the next rotation.</li><li>Ask your CA about ML-DSA certificates. For private PKI, test an ML-DSA-65 chain with OpenSSL 3.5 or later.</li></ol><p>Move to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) for long-lived roots.</p>
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> keys/partner.pem</figcaption><pre tabindex="0"><code>-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE22bBDpnSuIjSE7abFi/CGHs2ZFnI
+lAX3Fv2bGIMiEDNB5Ip5UVPNg7JAdAsxgTljF7VoUH8AVrDAVPlfO1A0lw==
+-----END PUBLIC KEY-----</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> renew.sh</figcaption><pre tabindex="0"><code># Renews by itself, so the algorithm can change with the next certificate.
+certbot renew --quiet</code></pre></figure></div>
+<p class="rules">In reports: <code id="pqc/classical-certificate">pqc/classical-certificate</code></p></div></details><details class="topic" id="classical-libraries" data-text="classical-libraries libraries that only know classical cryptography pqc/classical-library deps/quantum-vulnerable library that only provides classical public-key crypto dependency that only offers quantum-vulnerable crypto some packages do one thing: rsa, or elliptic curves. everything you build with them has the same end date as the algorithm. the code imports such a package, or one is listed in your package file."><summary><span>Libraries that only know classical cryptography</span><span class="urgency plan">Plan it</span></summary><div class="answer"><p class="what">Some packages do one thing: RSA, or elliptic curves. Everything you build with them has the same end date as the algorithm.</p>
+<p class="like">It is a phone that only fits an old network. The phone is fine, but the network will be switched off.</p>
+<h4>Why QrypSol shows it</h4><p>The code imports such a package, or one is listed in your package file.</p>
+<h4>What can happen</h4><p>Nothing breaks today. When the switch to post-quantum algorithms comes, all code that calls the package directly has to change at the same time.</p>
+<h4>Plan it</h4><p>Put the package behind one file of your own now. Later you only change that file.</p>
+
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> wallet.ts</figcaption><pre tabindex="0"><code>import elliptic from 'elliptic';
+
+export const curve = new elliptic.ec('secp256k1');</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> signer.ts</figcaption><pre tabindex="0"><code>import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
+
+export const sign = (message: Uint8Array, key: Uint8Array) =&gt; ml_dsa65.sign(message, key);</code></pre></figure></div>
+<h4>Steps for each case</h4><div class="cases"><details id="pqc/classical-library"><summary>Library that only provides classical public-key crypto <code>pqc/classical-library</code></summary><ol><li>Wrap the library in one internal module, so the rest of the code does not import it directly.</li><li>Add an ML-KEM or ML-DSA implementation next to it: node:crypto on Node 24.7 or later, or @noble/post-quantum.</li><li>Move callers to a hybrid of both, then remove this dependency.</li></ol><p>Move to ML-KEM-768 (FIPS 203) or ML-DSA-65 (FIPS 204).</p></details><details id="deps/quantum-vulnerable"><summary>Dependency that only offers quantum-vulnerable crypto <code>deps/quantum-vulnerable</code></summary><ol><li>Put every use of the package behind one internal module.</li><li>Add an ML-DSA or ML-KEM implementation next to it.</li><li>Move callers over, then remove the old package.</li></ol><p>Move to ML-DSA-65 (FIPS 204) or ML-KEM-768 (FIPS 203).</p></details></div></div></details></section><section class="group" aria-labelledby="group-old"><h2 id="group-old">Cryptography that is broken today</h2><details class="topic" id="old-hashes" data-text="old-hashes md5, sha-1 and other old hashes pqc/md5 pqc/sha1 pqc/weak-hash deps/broken-algorithm md5 hash sha-1 hash hash with less than 128-bit collision resistance dependency that exists for a broken algorithm a hash turns any data into a short fingerprint. two different files should never have the same one. for md5 and sha-1, people have found ways to make two files with the same fingerprint. the code calls md5, sha-1 or a hash that is too short, or a package exists only for such a hash."><summary><span>MD5, SHA-1 and other old hashes</span><span class="urgency soon">Fix it this week</span></summary><div class="answer"><p class="what">A hash turns any data into a short fingerprint. Two different files should never have the same one. For MD5 and SHA-1, people have found ways to make two files with the same fingerprint.</p>
+<p class="like">Imagine a town where anybody can order a glove with your fingerprints. The police could no longer trust a fingerprint.</p>
+<h4>Why QrypSol shows it</h4><p>The code calls MD5, SHA-1 or a hash that is too short, or a package exists only for such a hash.</p>
+<h4>What can happen</h4><p>An attacker can swap a checked file for a bad one with the same fingerprint. Passwords stored as MD5 can be guessed at billions of tries per second.</p>
+<h4>Fix it this week</h4><p>These are broken today, without any quantum computer. For passwords, SHA-256 is not enough either: use Argon2id or scrypt.</p>
+
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> check.ts</figcaption><pre tabindex="0"><code>import { createHash } from 'node:crypto';
+
+export const fingerprint = (file: Buffer) =&gt; createHash('md5').update(file).digest('hex');</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> check.ts</figcaption><pre tabindex="0"><code>import { createHash } from 'node:crypto';
+
+export const fingerprint = (file: Buffer) =&gt; createHash('sha256').update(file).digest('hex');</code></pre></figure></div>
+<h4>When you can leave it</h4><p>The hash only names a cache entry, and nobody gains anything from a duplicate. In Python, usedforsecurity=False says so.</p><h4>Steps for each case</h4><div class="cases"><details id="pqc/md5"><summary>MD5 hash <code>pqc/md5</code></summary><ol><li>Find out what the digest is used for: integrity, signatures, passwords or a cache key.</li><li>Replace MD5 with SHA-256, or SHA-384 where you need NIST category 4. Check stored values and column lengths, because digests get longer.</li><li>For passwords, use Argon2id or scrypt instead of any plain hash, and rehash each user at next login.</li><li>If digests are persisted, store the algorithm name next to the value and migrate gradually.</li></ol><p>Move to SHA-256 or SHA-384.</p></details><details id="pqc/sha1"><summary>SHA-1 hash <code>pqc/sha1</code></summary><ol><li>Find out what the digest is used for: integrity, signatures, passwords or a cache key.</li><li>Replace SHA-1 with SHA-256, or SHA-384 where you need NIST category 4. Check stored values and column lengths, because digests get longer.</li><li>For passwords, use Argon2id or scrypt instead of any plain hash, and rehash each user at next login.</li><li>If digests are persisted, store the algorithm name next to the value and migrate gradually.</li></ol><p>Move to SHA-256 or SHA-384.</p></details><details id="pqc/weak-hash"><summary>Hash with less than 128-bit collision resistance <code>pqc/weak-hash</code></summary><ol><li>Find out what the digest is used for: integrity, signatures, passwords or a cache key.</li><li>Replace it with SHA-256, or SHA-384 where you need NIST category 4. Check stored values and column lengths, because digests get longer.</li><li>For passwords, use Argon2id or scrypt instead of any plain hash, and rehash each user at next login.</li><li>If digests are persisted, store the algorithm name next to the value and migrate gradually.</li></ol><p>Move to SHA-256 or SHA-384.</p></details><details id="deps/broken-algorithm"><summary>Dependency that exists for a broken algorithm <code>deps/broken-algorithm</code></summary><ol><li>Find out what each caller uses it for.</li><li>Replace it with a current algorithm from the standard library.</li><li>Remove the package.</li></ol><p>Move to SHA-256 for hashes, AES-256-GCM for encryption.</p></details></div></div></details><details class="topic" id="old-ciphers" data-text="old-ciphers des, 3des, rc4 and blowfish pqc/weak-cipher broken or legacy cipher (des, 3des, rc4, blowfish) a cipher locks data with a secret key. these four are from another time. their keys or their blocks are too short for the computers of today. the code encrypts or decrypts with one of these ciphers."><summary><span>DES, 3DES, RC4 and Blowfish</span><span class="urgency soon">Fix it this week</span></summary><div class="answer"><p class="what">A cipher locks data with a secret key. These four are from another time. Their keys or their blocks are too short for the computers of today.</p>
+<p class="like">It is a bicycle lock from the 1970s. It looks like a lock, but everyone sells the tool that opens it.</p>
+<h4>Why QrypSol shows it</h4><p>The code encrypts or decrypts with one of these ciphers.</p>
+<h4>What can happen</h4><p>A DES key can be found by trying all keys, in about a day on rented hardware. The others leak parts of the data when you encrypt a lot with the same key.</p>
+<h4>Fix it this week</h4><p>New data should use AES-256-GCM from now on. Old data can be converted step by step.</p>
+<h4>How to fix it</h4><ol><li>Encrypt new data with AES-256-GCM, using a fresh random 96-bit nonce for every message.</li><li>Prefix ciphertexts with a version byte. Decrypt old data with the old cipher and re-encrypt it when it is next written.</li><li>Remove the legacy cipher once no old ciphertext is left.</li></ol><p>Move to AES-256-GCM.</p>
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> store.ts</figcaption><pre tabindex="0"><code>import { createCipheriv } from 'node:crypto';
+
+export const lock = (key: Buffer, iv: Buffer) =&gt; createCipheriv('des-ede3-cbc', key, iv);</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> store.ts</figcaption><pre tabindex="0"><code>import { createCipheriv, randomBytes } from 'node:crypto';
+
+export const lock = (key: Buffer) =&gt; createCipheriv('aes-256-gcm', key, randomBytes(12));</code></pre></figure></div>
+<p class="rules">In reports: <code id="pqc/weak-cipher">pqc/weak-cipher</code></p></div></details><details class="topic" id="ecb" data-text="ecb aes in ecb mode pqc/ecb-mode aes in ecb mode aes is a good cipher, but it only locks small blocks of 16 bytes. the mode decides how blocks are joined. ecb locks each block on its own, so the same input always gives the same output. the code asks for ecb, or for plain &quot;aes&quot; in java, which means ecb."><summary><span>AES in ECB mode</span><span class="urgency soon">Fix it this week</span></summary><div class="answer"><p class="what">AES is a good cipher, but it only locks small blocks of 16 bytes. The mode decides how blocks are joined. ECB locks each block on its own, so the same input always gives the same output.</p>
+<p class="like">It is a secret language that replaces every word with a fixed other word. Nobody knows the words, but everybody sees which ones repeat.</p>
+<h4>Why QrypSol shows it</h4><p>The code asks for ECB, or for plain &quot;AES&quot; in Java, which means ECB.</p>
+<h4>What can happen</h4><p>Patterns stay visible. Somebody can see that two customers have the same salary, or swap blocks between two messages without being noticed.</p>
+<h4>Fix it this week</h4><p>The fix is a different mode. GCM hides patterns and also notices changes.</p>
+<h4>How to fix it</h4><ol><li>Encrypt new data with AES-256-GCM, using a fresh random 96-bit nonce for every message.</li><li>Prefix ciphertexts with a version byte. Decrypt old data in ECB mode and re-encrypt it when it is next written.</li><li>Remove the ECB code once no old ciphertext is left.</li></ol><p>Move to AES-256-GCM.</p>
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> store.ts</figcaption><pre tabindex="0"><code>import { createCipheriv } from 'node:crypto';
+
+export const lock = (key: Buffer) =&gt; createCipheriv('aes-256-ecb', key, null);</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> store.ts</figcaption><pre tabindex="0"><code>import { createCipheriv, randomBytes } from 'node:crypto';
+
+export const lock = (key: Buffer) =&gt; createCipheriv('aes-256-gcm', key, randomBytes(12));</code></pre></figure></div>
+<p class="rules">In reports: <code id="pqc/ecb-mode">pqc/ecb-mode</code></p></div></details></section><section class="group" aria-labelledby="group-transport"><h2 id="group-transport">Secure connections (TLS)</h2><details class="topic" id="old-tls" data-text="old-tls old versions of tls pqc/sslv3 pqc/tls-1.0 pqc/tls-1.1 sslv2 or sslv3 enabled tls 1.0 enabled tls 1.1 enabled tls is the s in https. it encrypts the connection between a browser and a server. ssl and tls 1.0 and 1.1 are its old versions, and attacks against them are public. the configuration still allows one of the old versions."><summary><span>Old versions of TLS</span><span class="urgency soon">Fix it this week</span></summary><div class="answer"><p class="what">TLS is the S in HTTPS. It encrypts the connection between a browser and a server. SSL and TLS 1.0 and 1.1 are its old versions, and attacks against them are public.</p>
+<p class="like">A modern front door does not help if the old cellar door is still open. Attackers choose the door.</p>
+<h4>Why QrypSol shows it</h4><p>The configuration still allows one of the old versions.</p>
+<h4>What can happen</h4><p>An attacker on the network can push a connection down to the old version and then read parts of it, such as login cookies.</p>
+<h4>Fix it this week</h4><p>All browsers dropped these versions years ago, so removing them rarely hurts anyone. SSLv2 and SSLv3 should go today.</p>
+
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> nginx.conf</figcaption><pre tabindex="0"><code>server {
+  listen 443 ssl;
+  ssl_protocols TLSv1 TLSv1.1 TLSv1.2 TLSv1.3;
+}</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> nginx.conf</figcaption><pre tabindex="0"><code>server {
+  listen 443 ssl;
+  ssl_protocols TLSv1.3;
+}</code></pre></figure></div>
+<h4>Steps for each case</h4><div class="cases"><details id="pqc/sslv3"><summary>SSLv2 or SSLv3 enabled <code>pqc/sslv3</code></summary><ol><li>Remove SSLv2 and SSLv3 from the protocol list.</li><li>Enable TLS 1.3, and keep TLS 1.2 only while you still have clients that need it.</li></ol><p>Move to TLS 1.3 + X25519MLKEM768 (RFC 10024).</p></details><details id="pqc/tls-1.0"><summary>TLS 1.0 enabled <code>pqc/tls-1.0</code></summary><ol><li>Remove TLS 1.0 from the protocol list, or raise the minimum version.</li><li>Check access logs for clients that still use it, and upgrade them.</li><li>Enable TLS 1.3 with the X25519MLKEM768 group.</li></ol><p>Move to TLS 1.3 + X25519MLKEM768 (RFC 10024).</p></details><details id="pqc/tls-1.1"><summary>TLS 1.1 enabled <code>pqc/tls-1.1</code></summary><ol><li>Remove TLS 1.1 from the protocol list, or raise the minimum version.</li><li>Check access logs for clients that still use it, and upgrade them.</li><li>Enable TLS 1.3 with the X25519MLKEM768 group.</li></ol><p>Move to TLS 1.3 + X25519MLKEM768 (RFC 10024).</p></details></div></div></details><details class="topic" id="tls-12" data-text="tls-12 tls 1.2 is still allowed pqc/tls-1.2 tls 1.2 allowed tls 1.2 is not broken. but the new, quantum-safe way to agree on a key only exists in tls 1.3. a connection with 1.2 can be recorded now and opened later. the configuration sets 1.2 as the lowest version, or lists it."><summary><span>TLS 1.2 is still allowed</span><span class="urgency plan">Plan it</span></summary><div class="answer"><p class="what">TLS 1.2 is not broken. But the new, quantum-safe way to agree on a key only exists in TLS 1.3. A connection with 1.2 can be recorded now and opened later.</p>
+<p class="like">It is a safe with a good lock that nobody will ever update again.</p>
+<h4>Why QrypSol shows it</h4><p>The configuration sets 1.2 as the lowest version, or lists it.</p>
+<h4>What can happen</h4><p>Nothing today. For data that must stay secret for ten years or more, recorded traffic becomes a problem.</p>
+<h4>Plan it</h4><p>Turn on TLS 1.3 now. Check who still connects with 1.2, and remove it when nobody does.</p>
+<h4>How to fix it</h4><ol><li>Enable TLS 1.3 on the server and in every client you control.</li><li>Offer X25519MLKEM768 as the first key-exchange group. This needs OpenSSL 3.5 or later, where it is on by default.</li><li>Measure how much traffic still uses TLS 1.2, then make 1.3 the minimum.</li></ol><p>Move to TLS 1.3 + X25519MLKEM768 (RFC 10024).</p>
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> server.ts</figcaption><pre tabindex="0"><code>import https from 'node:https';
+
+export const server = https.createServer({ minVersion: 'TLSv1.2' });</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> server.ts</figcaption><pre tabindex="0"><code>import https from 'node:https';
+
+export const server = https.createServer({ minVersion: 'TLSv1.3' });</code></pre></figure></div>
+<h4>When you can leave it</h4><p>You have old clients that you cannot update yet. When 1.3 is allowed too, QrypSol only rates this as low.</p><p class="rules">In reports: <code id="pqc/tls-1.2">pqc/tls-1.2</code></p></div></details><details class="topic" id="tls-ciphers" data-text="tls-ciphers weak encryption is allowed in tls pqc/tls-weak-cipher weak tls cipher suite allowed for each connection, the browser and the server choose a set of algorithms, a cipher suite. the server has a list of the sets it accepts. old lists contain sets that can be broken. the list accepts rc4, des, 3des, md5, or suites without any encryption or identity check."><summary><span>Weak encryption is allowed in TLS</span><span class="urgency soon">Fix it this week</span></summary><div class="answer"><p class="what">For each connection, the browser and the server choose a set of algorithms, a cipher suite. The server has a list of the sets it accepts. Old lists contain sets that can be broken.</p>
+<p class="like">It is a menu that still has a dish everybody knows makes you sick. Somebody will order it.</p>
+<h4>Why QrypSol shows it</h4><p>The list accepts RC4, DES, 3DES, MD5, or suites without any encryption or identity check.</p>
+<h4>What can happen</h4><p>An attacker can steer the connection to the weakest set on the list and then read it.</p>
+<h4>Fix it this week</h4><p>With TLS 1.3 the question goes away, because it only has good sets.</p>
+<h4>How to fix it</h4><ol><li>Replace the list with ECDHE suites that use AES-GCM or ChaCha20-Poly1305.</li><li>Exclude the legacy families explicitly with !aNULL:!MD5:!RC4:!3DES.</li><li>Enable TLS 1.3, which removed every weak suite.</li></ol><p>Move to TLS_AES_256_GCM_SHA384 with TLS 1.3.</p>
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> nginx.conf</figcaption><pre tabindex="0"><code>server {
+  listen 443 ssl;
+  ssl_protocols TLSv1.3;
+  ssl_ciphers HIGH:RC4-SHA:DES-CBC3-SHA;
+}</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> nginx.conf</figcaption><pre tabindex="0"><code>server {
+  listen 443 ssl;
+  ssl_protocols TLSv1.3;
+}</code></pre></figure></div>
+<p class="rules">In reports: <code id="pqc/tls-weak-cipher">pqc/tls-weak-cipher</code></p></div></details><details class="topic" id="tls-groups" data-text="tls-groups tls may only use classical key agreement pqc/tls-classical-kex tls key exchange is pinned to classical groups at the start of a connection, both sides agree on a secret. a setting lists the methods for this. if it names only the old ones, the quantum-safe method x25519mlkem768 can never be used, even if your software has it. a setting such as ssl_ecdh_curve names only classical curves."><summary><span>TLS may only use classical key agreement</span><span class="urgency plan">Plan it</span></summary><div class="answer"><p class="what">At the start of a connection, both sides agree on a secret. A setting lists the methods for this. If it names only the old ones, the quantum-safe method X25519MLKEM768 can never be used, even if your software has it.</p>
+<p class="like">You own an electric car, but the garage has a sign: petrol only.</p>
+<h4>Why QrypSol shows it</h4><p>A setting such as ssl_ecdh_curve names only classical curves.</p>
+<h4>What can happen</h4><p>Traffic can be recorded today and opened with a quantum computer later.</p>
+<h4>Plan it</h4><p>Often this is the cheapest quantum fix there is: one line, or deleting the line. It needs OpenSSL 3.5 or later.</p>
+<h4>How to fix it</h4><ol><li>Upgrade the TLS library to OpenSSL 3.5 or later. Older versions reject the new group name and the server will not start.</li><li>Put X25519MLKEM768 first and keep a classical fallback, for example: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;</li><li>Or remove the setting, and use the library defaults.</li></ol><p>Move to TLS 1.3 + X25519MLKEM768 (RFC 10024).</p>
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> nginx.conf</figcaption><pre tabindex="0"><code>server {
+  listen 443 ssl;
+  ssl_protocols TLSv1.3;
+  ssl_ecdh_curve X25519:prime256v1;
+}</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> nginx.conf</figcaption><pre tabindex="0"><code>server {
+  listen 443 ssl;
+  ssl_protocols TLSv1.3;
+  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
+}</code></pre></figure></div>
+<p class="rules">In reports: <code id="pqc/tls-classical-kex">pqc/tls-classical-kex</code></p></div></details></section><section class="group" aria-labelledby="group-packages"><h2 id="group-packages">Packages you depend on</h2><details class="topic" id="vulnerable-package" data-text="vulnerable-package a package version with a known hole deps/vulnerable-version crypto dependency with a known vulnerability your project uses code from other people. when somebody finds a security problem in a version, a public notice explains it, and the authors release a repaired version. your package file allows a version that such a notice names. qrypsol compares it with a list that is built in, so nothing is sent anywhere."><summary><span>A package version with a known hole</span><span class="urgency soon">Fix it this week</span></summary><div class="answer"><p class="what">Your project uses code from other people. When somebody finds a security problem in a version, a public notice explains it, and the authors release a repaired version.</p>
+<p class="like">The maker of your car has called it back to the garage. The letter also tells thieves how the lock opens.</p>
+<h4>Why QrypSol shows it</h4><p>Your package file allows a version that such a notice names. QrypSol compares it with a list that is built in, so nothing is sent anywhere.</p>
+<h4>What can happen</h4><p>Attackers read the same notices and look for projects that did not update.</p>
+<h4>Fix it this week</h4><p>Most of the time the fix is one command that installs the newer version.</p>
+<h4>How to fix it</h4><ol><li>Upgrade to a version that the advisory lists as fixed.</li><li>Read the release notes for breaking changes, and run the tests.</li><li>Commit the lockfile, so every build uses the fixed version.</li></ol>
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> package.json</figcaption><pre tabindex="0"><code>{
+  &quot;dependencies&quot;: {
+    &quot;jsonwebtoken&quot;: &quot;8.5.1&quot;
+  }
+}</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> package.json</figcaption><pre tabindex="0"><code>{
+  &quot;dependencies&quot;: {
+    &quot;jsonwebtoken&quot;: &quot;^9.0.2&quot;
+  }
+}</code></pre></figure></div>
+<p class="rules">In reports: <code id="deps/vulnerable-version">deps/vulnerable-version</code></p></div></details><details class="topic" id="abandoned-package" data-text="abandoned-package a package that nobody looks after deps/unmaintained crypto dependency that is no longer maintained the authors have stopped working on this package. it still installs and it still runs, but nobody repairs it. the package is on a list of abandoned crypto packages that is built into qrypsol."><summary><span>A package that nobody looks after</span><span class="urgency soon">Fix it this week</span></summary><div class="answer"><p class="what">The authors have stopped working on this package. It still installs and it still runs, but nobody repairs it.</p>
+<p class="like">It is a bridge without an inspector. It holds today, and nobody will tell you when it no longer does.</p>
+<h4>Why QrypSol shows it</h4><p>The package is on a list of abandoned crypto packages that is built into QrypSol.</p>
+<h4>What can happen</h4><p>The next security problem will stay open. New algorithms will not be added either.</p>
+<h4>Fix it this week</h4><p>Do not start new code with it. Move old code to the built-in crypto module of your language, piece by piece.</p>
+<h4>How to fix it</h4><ol><li>Put every use of the package behind one internal module.</li><li>Move that module to a maintained library.</li><li>Remove the old package.</li></ol>
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> package.json</figcaption><pre tabindex="0"><code>{
+  &quot;dependencies&quot;: {
+    &quot;crypto-js&quot;: &quot;^4.2.0&quot;
+  }
+}</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> hash.ts</figcaption><pre tabindex="0"><code>// Part of Node.js, so there is nothing to install.
+import { createHash } from 'node:crypto';
+
+export const sha256 = (text: string) =&gt; createHash('sha256').update(text).digest('hex');</code></pre></figure></div>
+<p class="rules">In reports: <code id="deps/unmaintained">deps/unmaintained</code></p></div></details><details class="topic" id="unpinned-package" data-text="unpinned-package a package without a version deps/unpinned crypto dependency without a version the package file can say which version you want. a star means: always take the newest one, whatever it is. a crypto package has no version, or its version is *."><summary><span>A package without a version</span><span class="urgency plan">Plan it</span></summary><div class="answer"><p class="what">The package file can say which version you want. A star means: always take the newest one, whatever it is.</p>
+<p class="like">It is a standing order for &quot;whatever the kitchen sends today&quot;.</p>
+<h4>Why QrypSol shows it</h4><p>A crypto package has no version, or its version is *.</p>
+<h4>What can happen</h4><p>If somebody steals the account of the author and publishes a bad version, your next build installs it.</p>
+<h4>Plan it</h4><p>It takes one line. Commit the lockfile as well, because it records the exact versions.</p>
+<h4>How to fix it</h4><ol><li>Set a version range that starts at the version you tested.</li><li>Commit a lockfile, or pin exact versions with hashes.</li><li>Let a bot such as Dependabot or Renovate propose updates.</li></ol>
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> package.json</figcaption><pre tabindex="0"><code>{
+  &quot;dependencies&quot;: {
+    &quot;jose&quot;: &quot;*&quot;
+  }
+}</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> package.json</figcaption><pre tabindex="0"><code>{
+  &quot;dependencies&quot;: {
+    &quot;jose&quot;: &quot;^6.1.0&quot;
+  }
+}</code></pre></figure></div>
+<p class="rules">In reports: <code id="deps/unpinned">deps/unpinned</code></p></div></details><details class="topic" id="unsafe-download" data-text="unsafe-download a package from an address without encryption deps/insecure-source dependency fetched without encryption the package comes from an address with http instead of https. nothing checks that it arrives the way it was sent. the address of a package starts with http:// or git://."><summary><span>A package from an address without encryption</span><span class="urgency soon">Fix it this week</span></summary><div class="answer"><p class="what">The package comes from an address with http instead of https. Nothing checks that it arrives the way it was sent.</p>
+<p class="like">It is medicine in an open envelope. Anyone who carries it can swap the pills.</p>
+<h4>Why QrypSol shows it</h4><p>The address of a package starts with http:// or git://.</p>
+<h4>What can happen</h4><p>Someone on the network can replace the package. Its code then runs on your computer and in your build.</p>
+<h4>Fix it this week</h4><p>In most cases, one letter is missing: change http to https.</p>
+<h4>How to fix it</h4><ol><li>Change the address to https.</li><li>If the server has no HTTPS, publish the package in a registry that does.</li><li>Pin the package with a hash or a commit ID.</li></ol>
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> package.json</figcaption><pre tabindex="0"><code>{
+  &quot;dependencies&quot;: {
+    &quot;legacy-crypto&quot;: &quot;http://packages.example.com/legacy-crypto-1.0.0.tgz&quot;
+  }
+}</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> package.json</figcaption><pre tabindex="0"><code>{
+  &quot;dependencies&quot;: {
+    &quot;legacy-crypto&quot;: &quot;https://packages.example.com/legacy-crypto-1.0.0.tgz&quot;
+  }
+}</code></pre></figure></div>
+<p class="rules">In reports: <code id="deps/insecure-source">deps/insecure-source</code></p></div></details></section><section class="group" aria-labelledby="group-infrastructure"><h2 id="group-infrastructure">Servers, containers and cloud</h2><details class="topic" id="container-powers" data-text="container-powers a container has power over its host iac/privileged-container iac/docker-socket iac/dangerous-capability iac/host-network iac/host-namespace privileged container container can control the container runtime powerful kernel capability added container shares the network of the host container shares processes or memory with the host a container is a program in a closed box on a server, the host. the box is what protects the host and the other containers. some settings open the box. the container runs as privileged, gets special rights, shares the network or the processes of the host, or can talk to docker itself."><summary><span>A container has power over its host</span><span class="urgency today">Fix it today</span></summary><div class="answer"><p class="what">A container is a program in a closed box on a server, the host. The box is what protects the host and the other containers. Some settings open the box.</p>
+<p class="like">It is a hotel room with a door to the control room. A guest who finds it can open every other room.</p>
+<h4>Why QrypSol shows it</h4><p>The container runs as privileged, gets special rights, shares the network or the processes of the host, or can talk to Docker itself.</p>
+<h4>What can happen</h4><p>If someone breaks into the program in the container, they own the whole server instead of one box.</p>
+<h4>Fix it today</h4><p>Most programs work without these settings. Remove the setting and see what fails.</p>
+
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> docker-compose.yml</figcaption><pre tabindex="0"><code>services:
+  agent:
+    image: example/agent:2.1
+    user: &quot;1000&quot;
+    privileged: true</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> docker-compose.yml</figcaption><pre tabindex="0"><code>services:
+  agent:
+    image: example/agent:2.1
+    user: &quot;1000&quot;
+    cap_drop: [ALL]</code></pre></figure></div>
+<h4>When you can leave it</h4><p>It is a monitoring or network tool that needs one of these rights. Give it only that right, and write down why.</p><h4>Steps for each case</h4><div class="cases"><details id="iac/privileged-container"><summary>Privileged container <code>iac/privileged-container</code></summary><ol><li>Remove the privileged setting.</li><li>If the process needs one kernel feature, drop all capabilities and add back only that one.</li><li>For access to a device, pass only that device to the container.</li></ol></details><details id="iac/docker-socket"><summary>Container can control the container runtime <code>iac/docker-socket</code></summary><ol><li>Remove the socket mount.</li><li>If the tool only reads container metadata, put a filtering proxy such as tecnativa/docker-socket-proxy in front of the socket.</li><li>To build images in CI, use rootless BuildKit or Buildah, which need no socket.</li></ol></details><details id="iac/dangerous-capability"><summary>Powerful kernel capability added <code>iac/dangerous-capability</code></summary><ol><li>Drop all capabilities, then add back only what the process fails without.</li><li>To listen on ports below 1024, NET_BIND_SERVICE is enough. Listening on a high port needs none.</li></ol></details><details id="iac/host-network"><summary>Container shares the network of the host <code>iac/host-network</code></summary><ol><li>Remove the setting and use the normal container network.</li><li>Publish only the ports the service needs.</li><li>If a network agent really needs it, run that agent in its own namespace with tight access rules.</li></ol></details><details id="iac/host-namespace"><summary>Container shares processes or memory with the host <code>iac/host-namespace</code></summary><ol><li>Remove the setting, so the container only sees its own processes.</li><li>To debug a running container, attach to it for a limited time with kubectl debug or docker exec.</li></ol></details></div></div></details><details class="topic" id="container-root" data-text="container-root the program in the container is the administrator iac/container-root container runs as root on linux, root may do everything. if a dockerfile does not say otherwise, the program inside the container runs as root. there is no user line in the dockerfile, or a setting asks for the root user."><summary><span>The program in the container is the administrator</span><span class="urgency soon">Fix it this week</span></summary><div class="answer"><p class="what">On Linux, root may do everything. If a Dockerfile does not say otherwise, the program inside the container runs as root.</p>
+<p class="like">It is like giving every new employee the master key on the first day.</p>
+<h4>Why QrypSol shows it</h4><p>There is no USER line in the Dockerfile, or a setting asks for the root user.</p>
+<h4>What can happen</h4><p>A hole in the program gives the attacker much more than the program ever needed. It also makes it easier to break out of the container.</p>
+<h4>Fix it this week</h4><p>For most images it is one line.</p>
+<h4>How to fix it</h4><ol><li>Create a user without privileges in the image and switch to it with USER in the final stage.</li><li>Give that user write access only to the folders the process writes to.</li><li>Enforce it where the container runs, for example with runAsNonRoot in Kubernetes.</li></ol>
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> Dockerfile</figcaption><pre tabindex="0"><code>FROM node:24-alpine
+WORKDIR /app
+COPY . .
+CMD [&quot;node&quot;, &quot;server.js&quot;]</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> Dockerfile</figcaption><pre tabindex="0"><code>FROM node:24-alpine
+WORKDIR /app
+COPY . .
+USER node
+CMD [&quot;node&quot;, &quot;server.js&quot;]</code></pre></figure></div>
+<p class="rules">In reports: <code id="iac/container-root">iac/container-root</code></p></div></details><details class="topic" id="config-secret" data-text="config-secret a password is written in a deployment file iac/hardcoded-secret credential written into deployment config files such as docker-compose.yml describe how your program runs. they are stored in git, so everything in them is readable for everyone with the code. values in a dockerfile are also stored in the image. a setting with a name such as password or token has a real value."><summary><span>A password is written in a deployment file</span><span class="urgency today">Fix it today</span></summary><div class="answer"><p class="what">Files such as docker-compose.yml describe how your program runs. They are stored in Git, so everything in them is readable for everyone with the code. Values in a Dockerfile are also stored in the image.</p>
+<p class="like">It is the key under the doormat. Everybody knows where to look.</p>
+<h4>Why QrypSol shows it</h4><p>A setting with a name such as password or token has a real value.</p>
+<h4>What can happen</h4><p>Whoever sees the repository or downloads the image gets the password.</p>
+<h4>Fix it today</h4><p>Change the password first. After that, take it out of the file.</p>
+<h4>How to fix it</h4><ol><li>Replace the credential at its provider now, because the old value stays in git history and in published images.</li><li>Pass the new value at runtime from a secret store, and only by reference in this file.</li><li>For secrets that a build needs, use BuildKit secret mounts, which leave nothing in the image.</li></ol>
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> docker-compose.yml</figcaption><pre tabindex="0"><code>services:
+  db:
+    image: postgres:18
+    user: postgres
+    environment:
+      POSTGRES_PASSWORD: w8Nc3Rk5Zt7Hq2Vd</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> docker-compose.yml</figcaption><pre tabindex="0"><code>services:
+  db:
+    image: postgres:18
+    user: postgres
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}</code></pre></figure></div>
+<p class="rules">In reports: <code id="iac/hardcoded-secret">iac/hardcoded-secret</code></p></div></details><details class="topic" id="open-to-internet" data-text="open-to-internet a server or database is open to the internet iac/open-ingress iac/public-database port open to every address database has a public address a firewall decides who may connect. the address range 0.0.0.0/0 means every computer in the world. a rule opens a port to everyone, or a database gets a public address."><summary><span>A server or database is open to the internet</span><span class="urgency today">Fix it today</span></summary><div class="answer"><p class="what">A firewall decides who may connect. The address range 0.0.0.0/0 means every computer in the world.</p>
+<p class="like">It is a back door to the street with a sign: please knock. Somebody tries the handle all day.</p>
+<h4>Why QrypSol shows it</h4><p>A rule opens a port to everyone, or a database gets a public address.</p>
+<h4>What can happen</h4><p>Automated programs find an open port within minutes and try passwords from then on. One weak password or one old version is enough.</p>
+<h4>Fix it today</h4><p>Only the ports of your website, 80 and 443, belong on the internet.</p>
+
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> main.tf</figcaption><pre tabindex="0"><code>resource &quot;aws_security_group&quot; &quot;admin&quot; {
+  ingress {
+    from_port   = 22
+    to_port     = 22
+    protocol    = &quot;tcp&quot;
+    cidr_blocks = [&quot;0.0.0.0/0&quot;]
+  }
+}</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> main.tf</figcaption><pre tabindex="0"><code>resource &quot;aws_security_group&quot; &quot;admin&quot; {
+  ingress {
+    from_port   = 22
+    to_port     = 22
+    protocol    = &quot;tcp&quot;
+    cidr_blocks = [&quot;10.8.0.0/24&quot;] # the company VPN
+  }
+}</code></pre></figure></div>
+<h4>Steps for each case</h4><div class="cases"><details id="iac/open-ingress"><summary>Port open to every address <code>iac/open-ingress</code></summary><ol><li>Limit the source to the networks that need access, such as your VPN range or another security group.</li><li>Reach administration ports through a VPN, a bastion or AWS Session Manager instead of the internet.</li><li>Keep only 80 and 443 public, on the load balancer rather than on the instances.</li></ol></details><details id="iac/public-database"><summary>Database has a public address <code>iac/public-database</code></summary><ol><li>Turn public access off and place the database in private subnets.</li><li>Connect through the application network, a VPN or a bastion host.</li></ol></details></div></div></details><details class="topic" id="exposed-storage" data-text="exposed-storage stored files are public or not encrypted iac/public-storage iac/unencrypted-storage storage bucket is public storage without encryption at rest cloud storage keeps your files and disks. two settings matter most: who may read them, and whether they are encrypted where they are stored. a bucket is readable for everyone, or a disk or database does not turn on encryption."><summary><span>Stored files are public or not encrypted</span><span class="urgency soon">Fix it this week</span></summary><div class="answer"><p class="what">Cloud storage keeps your files and disks. Two settings matter most: who may read them, and whether they are encrypted where they are stored.</p>
+<p class="like">Public storage is a filing cabinet on the pavement. Storage without encryption is a cabinet without a lock in a building that you share.</p>
+<h4>Why QrypSol shows it</h4><p>A bucket is readable for everyone, or a disk or database does not turn on encryption.</p>
+<h4>What can happen</h4><p>Public buckets are found and copied by strangers, and this is a common reason for data leaks. Without encryption, a copied disk or backup can simply be read.</p>
+<h4>Fix it this week</h4><p>If the bucket contains data about people, close it today. Encryption is hard to add later, so turn it on from the start.</p>
+
+<div class="pair"><figure class="file before"><figcaption><strong>Before</strong> storage.tf</figcaption><pre tabindex="0"><code>resource &quot;aws_ebs_volume&quot; &quot;data&quot; {
+  availability_zone = &quot;eu-west-1a&quot;
+  size              = 40
+  encrypted         = false
+}</code></pre></figure><figure class="file after"><figcaption><strong>After</strong> storage.tf</figcaption><pre tabindex="0"><code>resource &quot;aws_ebs_volume&quot; &quot;data&quot; {
+  availability_zone = &quot;eu-west-1a&quot;
+  size              = 40
+  encrypted         = true
+}</code></pre></figure></div>
+<h4>When you can leave it</h4><p>The bucket holds the public files of a website, such as images.</p><h4>Steps for each case</h4><div class="cases"><details id="iac/public-storage"><summary>Storage bucket is public <code>iac/public-storage</code></summary><ol><li>Make the bucket private and block public access for the whole account.</li><li>To publish files, serve them through a CDN with origin access control, or with signed URLs that expire.</li></ol></details><details id="iac/unencrypted-storage"><summary>Storage without encryption at rest <code>iac/unencrypted-storage</code></summary><ol><li>Turn encryption on in the resource itself, so that every environment gets it.</li><li>Use your own KMS key where you need control over who can decrypt, or a record of each use.</li><li>Existing storage usually has to be copied: take a snapshot, copy it with encryption, and restore from the copy.</li></ol></details></div></div></details></section>
+
+</main>
+</div>
+<footer><div class="wrap">
+  <span>QrypSol 6.0.0, MIT licence</span>
+  <a href="start.html">Get started</a>
+  <a href="explain.html">Explain a finding</a>
+  <a href="https://github.com/Nirusan03/QrypSol#readme">Full documentation</a>
+  <a href="https://github.com/Nirusan03/QrypSol/issues">Report a problem</a>
+</div></footer>
+<p class="sr" id="status" role="status"></p>
+<script>
+(() => {
+  const root = document.documentElement;
+  const choices = [...document.querySelectorAll('[data-choose]')];
+  const showTheme = () => {
+    for (const button of choices) button.setAttribute('aria-pressed', String(button.dataset.choose === (root.dataset.theme || 'system')));
+  };
+  showTheme();
+  document.addEventListener('click', (event) => {
+    const choice = event.target.closest('[data-choose]');
+    if (!choice) return;
+    const theme = choice.dataset.choose;
+    if (theme === 'system') delete root.dataset.theme;
+    else root.dataset.theme = theme;
+    // Some browsers keep nothing for a file that was opened from the disk.
+    try { localStorage.setItem('qrypsol-theme', theme); } catch {}
+    showTheme();
+  });
+})();
+</script>
+<script>
+// Copy buttons. They copy the code that stands next to them.
+document.addEventListener('click', async (event) => {
+  const button = event.target.closest('.copy');
+  if (!button) return;
+  const code = button.closest('.cmd, .file').querySelector('code');
+  const status = document.getElementById('status');
+  try {
+    await navigator.clipboard.writeText(code.textContent);
+    button.textContent = 'Copied';
+    status.textContent = 'Copied';
+  } catch {
+    getSelection().selectAllChildren(code);
+    button.textContent = 'Selected';
+    status.textContent = 'The text is selected. Copy it with your keyboard.';
+  }
+  setTimeout(() => {
+    button.textContent = 'Copy';
+    status.textContent = '';
+  }, 1800);
+});
+</script>
+<script>
+// Filters the explanations while you type, and opens the one that a link points to.
+(() => {
+  const search = document.getElementById('search');
+  const topics = [...document.querySelectorAll('.topic')];
+  const groups = [...document.querySelectorAll('.group')];
+  const shown = document.getElementById('shown');
+  const none = document.getElementById('none');
+
+  const apply = () => {
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let count = 0;
+    for (const topic of topics) {
+      topic.hidden = !words.every((word) => topic.dataset.text.includes(word));
+      if (!topic.hidden) count++;
+    }
+    for (const group of groups) group.hidden = !group.querySelector('.topic:not([hidden])');
+    none.hidden = count > 0;
+    shown.textContent = words.length > 0 ? `${count} of ${topics.length} explanations` : '';
+  };
+  search.addEventListener('input', apply);
+
+  const open = () => {
+    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (!target) return;
+    for (let box = target.closest('details'); box; box = box.parentElement.closest('details')) box.open = true;
+    // A link to a rule opens its steps, but reading starts at the top of the explanation.
+    (target.closest('.topic') ?? target).scrollIntoView();
+  };
+  addEventListener('hashchange', open);
+  open();
+  // The browser jumps to the rule itself once the page has loaded. This goes back up to the start of its explanation.
+  addEventListener('load', () => requestAnimationFrame(open));
+})();
+</script>
+</body>
+</html>
