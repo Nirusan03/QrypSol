@@ -1,5 +1,5 @@
 # Scans every pull request and shows the findings in the Security tab and in the diff.
-# To use this in another repository, replace "uses: ./" with "uses: Nirusan03/QrypSol@v2".
+# To use this in another repository, replace "uses: ./" with "uses: Nirusan03/QrypSol@v3".
 name: QrypSol
 
 on:

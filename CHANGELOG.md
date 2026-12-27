@@ -2,6 +2,16 @@
 
 What is new in each version of QrypSol. Versions follow [Semantic Versioning](https://semver.org). The desktop app has its own version number.
 
+## 3.0.0
+
+### Added
+
+- `qrypsol mcp`, a local Model Context Protocol server with four tools.
+- `qrypsol diff` checks only the lines that changed since a branch or commit.
+- `qrypsol baseline` records known findings, so that a gate fails only on new ones.
+- `qrypsol deps` finds vulnerable, abandoned and quantum-vulnerable crypto packages, without a network.
+- The VS Code extension, and a playground that runs in the browser.
+
 ## 2.0.0
 
 ### Added
