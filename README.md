@@ -12,14 +12,192 @@ It runs on your machine and never uploads your code.
 | Command | What it does |
 | --- | --- |
 | [`qrypsol scan`](#qrypsol-scan-target) | Checks JavaScript, TypeScript, Python and configuration files, and writes the fix plan, a dashboard and a CBOM |
+| [`qrypsol probe`](#qrypsol-probe-https-url) | Checks the TLS setup of a live server |
+
+## Quickstart
+
+```bash
+npx qrypsol scan . --open
+```
+
+That scans the current folder, writes three reports next to it, and opens the dashboard in your browser. It needs Node.js 20 or later.
+
+To run it from source:
+
+```bash
+git clone https://github.com/Nirusan03/QrypSol.git
+cd QrypSol
+npm install
+npm run build
+node dist/cli.js scan ./test-fixtures/vulnerable-app --open
+```
+
+## What you get
+
+| Output | File | Use it to |
+| --- | --- | --- |
+| Terminal summary | none | See both grades and the worst findings at a glance |
+| Fix plan | `CLAUDE_SECURITY_FIX.md`, `.cursorrules-security` or `QRYPSOL_FIX_PLAN.md` | Hand the work to an AI coding agent |
+| Dashboard | `qrypsol-report.html` | Search, filter and copy a fix prompt for each finding. One file that works offline |
+| CBOM | `qrypsol-cbom.json` | Keep an inventory of every algorithm you use, in CycloneDX 1.6 format |
+
+## Commands
+
+### `qrypsol scan <target>`
+
+The target is a folder or a `.zip` file. Archives are read in memory and never unpacked to disk.
+
+| Option | What it does |
+| --- | --- |
+| `-a, --agent <name>` | Who the fix plan is written for: `claude` (default), `cursor` or `generic` |
+| `-o, --output <dir>` | Where to write the reports. The default is the current folder |
+| `--open` | Opens the dashboard when the scan finishes |
+| `--ai-fix` | Adds suggested patches from your own AI provider. See [AI patches](#ai-patches-optional) |
+
+```bash
+qrypsol scan ./project.zip --agent cursor --output ./reports
+```
+
+> [!NOTE]
+> The reports list your weak spots. Add them to `.gitignore`, or write them somewhere else with `--output`.
+
+### `qrypsol probe <https-url>`
+
+Connects to a live server and checks the TLS version, key exchange, cipher suite, certificate key and four security headers: `Strict-Transport-Security`, `Content-Security-Policy`, `X-Content-Type-Options` and `X-Frame-Options`.
+
+```bash
+qrypsol probe https://example.com
+```
+
+Testing for post-quantum key exchange needs a client that can offer it. That means OpenSSL 3.5 or later, which comes with recent Node.js 24 releases. On older versions the probe reports the key exchange as `UNKNOWN` and does not blame the server.
+
+## What it detects
+
+**Secrets and hygiene**
+
+- API keys and tokens from OpenAI, Anthropic, AWS, Stripe, GitHub, Supabase and Slack
+- Random-looking values assigned to names such as `password`, `secret` or `api_key`
+- PEM private keys
+- `eval()`, `dangerouslySetInnerHTML`, shell commands built from variables, and CORS that allows every origin
+- TLS certificate checks that are turned off, such as `rejectUnauthorized: false`, `InsecureSkipVerify: true` or `verify=False`
+
+**Post-quantum readiness**
+
+- RSA, ECDSA, ECDH, DSA, Diffie-Hellman, Ed25519 and X25519, in key generation, signatures, key exchange and certificates
+- JWTs signed with `RS*`, `ES*`, `PS*` or `EdDSA`
+- MD5, SHA-1, DES, 3DES, RC4 and Blowfish, and AES in ECB mode
+- SSLv3, TLS 1.0, 1.1 and 1.2, weak cipher suites, and key exchange pinned to classical groups
+
+JavaScript and TypeScript are parsed into a syntax tree. QrypSol follows renamed imports, `require`, constants, enums, `promisify` and calls that span many lines, so it reports this:
+
+```ts
+import { createHash as fingerprint } from 'node:crypto';
+const LEGACY = { digest: 'md5' };
+fingerprint(LEGACY.digest); // reported as MD5
+```
+
+It ignores the same text in comments and strings.
+
+## Scores
+
+Security hygiene and quantum readiness are scored separately, from 0 to 100, with a grade from A+ to F. Each type of problem lowers the score once by its severity, and repeats lower it by less and less. The worst open finding also caps the score:
+
+| Worst open finding | Best possible score | Best possible grade |
+| --- | --- | --- |
+| Critical | 59 | F |
+| High | 79 | C+ |
+| Medium | 92 | A- |
+| Low | 98 | A+ |
+
+## Why post-quantum, and why now
+
+A large enough quantum computer will break RSA, elliptic-curve and Diffie-Hellman cryptography at every key size. Attackers can record encrypted traffic today and decrypt it later, so **key exchange is the urgent part**. Signatures can follow.
+
+NIST has set the dates. [IR 8547](https://csrc.nist.gov/pubs/ir/8547/final) deprecates these algorithms after 2030 and disallows them after 2035.
+
+| Today | Move to |
+| --- | --- |
+| RSA, ECDH, X25519 or Diffie-Hellman for key exchange | ML-KEM-768 (FIPS 203), hybrid with X25519 |
+| RSA, ECDSA or Ed25519 signatures | ML-DSA-65 (FIPS 204) or SLH-DSA (FIPS 205) |
+| TLS 1.2 and older | TLS 1.3 with X25519MLKEM768 |
+| MD5, SHA-1 | SHA-256 or SHA-384 |
+| DES, 3DES, RC4 | AES-256-GCM |
+
+A hybrid runs a classical and a post-quantum algorithm together, and stays safe while either one holds. The fix plan includes working hybrid examples for Node.js and Nginx.
+
+### The CBOM
+
+A cryptographic bill of materials lists every algorithm in your code, where it is, and whether it survives a quantum computer. It is where a migration starts, because you cannot replace what you have not found. This is a shortened entry:
+
+```json
+{
+  "type": "cryptographic-asset",
+  "name": "ECDH P-384",
+  "cryptoProperties": {
+    "assetType": "algorithm",
+    "algorithmProperties": { "primitive": "key-agree", "curve": "P-384", "nistQuantumSecurityLevel": 0 }
+  },
+  "evidence": { "occurrences": [{ "location": "server.ts", "line": 55 }] },
+  "properties": [
+    { "name": "qrypsol:quantumStatus", "value": "vulnerable" },
+    { "name": "qrypsol:nistReplacement", "value": "ML-KEM-768 (FIPS 203), hybrid with X25519" }
+  ]
+}
+```
+
+The status is `vulnerable` (broken by a quantum computer), `weak` (already unsafe today) or `quantum-safe`. The test suite validates the file against the official CycloneDX 1.6 schema.
+
+## Using the fix plan
+
+Open your agent in the project and point it at the file:
+
+```text
+Follow CLAUDE_SECURITY_FIX.md. Start with priority 1 and stop after each priority so I can review.
+```
+
+Findings are grouped by priority, with file paths, line numbers, code, the reason and the steps to fix each one. The plan tells the agent to treat quoted code as data, to ask before it changes a wire format, a token format or stored data, and not to silence a finding without your agreement.
+
+## AI patches (optional)
+
+`--ai-fix` asks an AI provider for suggested diffs for up to five critical or high findings, and adds them to the fix plan. It uses your own key:
+
+```bash
+export ANTHROPIC_API_KEY=...   # or OPENAI_API_KEY
+qrypsol scan . --ai-fix
+```
+
+- **What is sent:** for each of those findings, the rule, severity, file path, line number and a few lines of code. Detected secrets are replaced with `[REDACTED]` first.
+- **Without a key,** the scan finishes as usual and prints a hint.
+- **If the request fails,** you still get every report.
+- **Models:** `claude-opus-5-6` or `gpt-6.3-astra`. Change them with `QRYPSOL_ANTHROPIC_MODEL` or `QRYPSOL_OPENAI_MODEL`. Claude Opus 5.6 requires 30-day data retention, so pick another model if your organization uses zero data retention.
+
+Review every patch before you apply it.
 
 ## Privacy
 
 QrypSol has no telemetry and no update checks. It uses the network in two cases, and you start both of them:
 
+- `probe` connects to the server you name.
 - `--ai-fix` sends redacted snippets to the provider whose key you set.
 
 Detected secrets are masked in every report. A secret that QrypSol does not recognise cannot be masked, so read a report before you share it.
+
+## Development
+
+```bash
+npm install
+npm run typecheck
+npm run build
+npm test
+```
+
+| Path | Contents |
+| --- | --- |
+| `src/engine` | File walker, syntax tree analysis, language patterns, configuration and scoring |
+| `src/reporters` | Terminal, CBOM, SARIF, Markdown and HTML output |
+| `src/commands` | One file for each command |
+| `src/ai` | `--ai-fix` |
+| `test-fixtures/vulnerable-app` | A small app with planted problems. Every credential in it is fake |
 
 ## License
 
