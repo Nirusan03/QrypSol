@@ -19,6 +19,7 @@ It runs on your machine and never uploads your code.
 | [`qrypsol harden`](#qrypsol-harden-path) | Checks Dockerfiles, Compose files, Kubernetes manifests and Terraform, and prints the fixes |
 | [`qrypsol guard`](#qrypsol-guard) | Stops commits that contain critical secrets or new quantum-vulnerable cryptography |
 | [`qrypsol probe`](#qrypsol-probe-https-url) | Checks the TLS setup of a live server |
+| [`qrypsol mcp`](#qrypsol-mcp) | Gives Claude, Cursor, Windsurf and other AI agents these checks as tools |
 
 You can also use it without the command line:
 
@@ -226,6 +227,64 @@ qrypsol probe https://example.com
 ```
 
 Testing for post-quantum key exchange needs a client that can offer it. That means OpenSSL 3.5 or later, which comes with recent Node.js 24 releases. On older versions the probe reports the key exchange as `UNKNOWN` and does not blame the server.
+
+### `qrypsol mcp`
+
+Runs QrypSol as a local [Model Context Protocol](https://modelcontextprotocol.io) server on standard input and output. Your AI agent can then check its own work.
+
+| Tool | What it does |
+| --- | --- |
+| `qrypsol_scan_path` | Scans a folder, `.zip` file or single file, and returns grades and findings as JSON |
+| `qrypsol_generate_cbom` | Returns the CycloneDX 1.6 CBOM for a path |
+| `qrypsol_harden_iac` | Checks Docker, Kubernetes and Terraform files, and returns the corrected settings |
+| `qrypsol_probe_tls` | Checks the TLS setup, post-quantum key exchange and security headers of a live server |
+
+**Claude Desktop:** open Settings → Developer → Edit Config, add this to `claude_desktop_config.json`, and restart Claude. The file is in `~/Library/Application Support/Claude/` on macOS and in `%APPDATA%\Claude\` on Windows.
+
+```json
+{
+  "mcpServers": {
+    "qrypsol": {
+      "command": "npx",
+      "args": ["-y", "qrypsol", "mcp"]
+    }
+  }
+}
+```
+
+**Cursor:** save this as `.cursor/mcp.json` in your project, or as `~/.cursor/mcp.json` for all projects. Windsurf reads the same format from `~/.codeium/windsurf/mcp_config.json`.
+
+```json
+{
+  "mcpServers": {
+    "qrypsol": {
+      "command": "npx",
+      "args": ["-y", "qrypsol", "mcp"]
+    }
+  }
+}
+```
+
+**Claude Code:**
+
+```bash
+claude mcp add qrypsol -- npx -y qrypsol mcp
+```
+
+To use your own build, point to it with an absolute path:
+
+```json
+{
+  "mcpServers": {
+    "qrypsol": {
+      "command": "node",
+      "args": ["/absolute/path/to/QrypSol/dist/cli.js", "mcp"]
+    }
+  }
+}
+```
+
+Then ask your agent something like "Scan this project with QrypSol and fix the critical findings". The tools change no files, and the answers contain no detected secrets. Your agent sends the answers to its AI provider, like everything else it reads, and they include a few lines of code around each finding.
 
 ## GitHub code scanning
 
@@ -460,7 +519,7 @@ Review every patch before you apply it.
 
 QrypSol has no telemetry and no update checks. It uses the network in two cases, and you start both of them:
 
-- `probe` connects to the server you name.
+- `probe` connects to the server you name. The MCP tool `qrypsol_probe_tls` does the same.
 - `--ai-fix` sends redacted snippets to the provider whose key you set.
 
 Detected secrets are masked in every report, including the SARIF file and the output of `harden` and `guard`. A secret that QrypSol does not recognise cannot be masked, so read a report before you share it.
@@ -483,6 +542,7 @@ The last command is for maintainers and is the only one that needs a network. It
 | `src/engine/deps` | Readers for dependency files, the list of crypto packages and the known vulnerabilities |
 | `src/engine/iac` | Readers and checks for Dockerfiles, YAML and Terraform |
 | `src/diff` | Reads `git diff` and finds what is new |
+| `src/mcp` | The MCP server and its tools |
 | `src/guard` | The pre-commit hook and the check of staged files |
 | `src/reporters` | Terminal, CBOM, SARIF, Markdown and HTML output |
 | `src/commands` | One file for each command |
