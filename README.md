@@ -13,6 +13,7 @@ It runs on your machine and never uploads your code.
 | Command | What it does |
 | --- | --- |
 | [`qrypsol scan`](#qrypsol-scan-target) | Checks code in nine languages, and writes the fix plan, a dashboard, a CBOM and SARIF |
+| [`qrypsol guard`](#qrypsol-guard) | Stops commits that contain critical secrets or new quantum-vulnerable cryptography |
 | [`qrypsol probe`](#qrypsol-probe-https-url) | Checks the TLS setup of a live server |
 
 You can also use it without the command line:
@@ -70,6 +71,33 @@ Without `--fail-on`, the exit code is 0 when the scan completes, even if it find
 
 > [!NOTE]
 > The reports list your weak spots. Add them to `.gitignore`, or write them somewhere else with `--output`.
+
+### `qrypsol guard`
+
+```bash
+qrypsol guard install     # adds the check to the pre-commit hook of this repository
+qrypsol guard uninstall   # removes it, and keeps everything else in the hook
+qrypsol guard run         # checks the staged files now
+```
+
+The hook reads only what you staged. It stops the commit for:
+
+- any critical secret in a staged file
+- quantum-vulnerable or broken cryptography that the last commit did not have. Old code that you only move or edit around does not block you
+
+```text
+✗ QrypSol stopped this commit. 2 problems in the staged files:
+
+  CRITICAL Stripe live key in source  secret/stripe-live-key
+    pay.js:3  const stripe = new Stripe('sk_live_[REDACTED]');
+
+  MEDIUM Classical digital signature (RSA or ECDSA) (RSA)  pqc/classical-signature
+    pay.js:2  export const sign = crypto.createSign('RSA-SHA256');
+```
+
+If a commit is intentional, skip the check once with `git commit --no-verify`. An existing hook stays in place, and the check is added to it. If the repository uses Husky, `install` shows the line to add to `.husky/pre-commit` instead.
+
+A hook runs on one machine and can be skipped, so also run QrypSol in CI.
 
 ### `qrypsol probe <https-url>`
 
@@ -325,6 +353,7 @@ npm test
 | Path | Contents |
 | --- | --- |
 | `src/engine` | File walker, syntax tree analysis, language patterns, configuration and scoring |
+| `src/guard` | The pre-commit hook and the check of staged files |
 | `src/reporters` | Terminal, CBOM, SARIF, Markdown and HTML output |
 | `src/commands` | One file for each command |
 | `src/ai` | `--ai-fix` |
