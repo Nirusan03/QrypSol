@@ -7,6 +7,7 @@ Underlines leaked secrets, unsafe patterns, quantum-vulnerable cryptography and 
 - **Underlines findings** when you open or save a file. Critical and high findings are red, medium ones are yellow and low ones are blue. Hover over a line to read why it matters and what to move to.
 - **Copy Agent Fix Prompt** in the light bulb menu copies a prompt for that finding, ready to paste into Claude, Cursor or another agent. Detected secrets are redacted.
 - **Suppress line with `qrypsol-ignore`** in the same menu adds the right comment for the language. Where a comment cannot stand, such as in JSON, the menu says what to do instead.
+- **Explanations in plain words.** Click the rule next to a message, such as `pqc/md5`, to read what it means, what can happen and how to fix it. This opens a page in your browser.
 - **Grades in the status bar** rate the whole workspace for security hygiene and quantum readiness. Click them to scan again.
 
 It follows the project's `.qrypsolrc.json` and `.qrypsolignore`. Findings recorded in a `.qrypsol-baseline.json` are not underlined, but the grades still count them.

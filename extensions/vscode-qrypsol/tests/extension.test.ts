@@ -53,6 +53,7 @@ describe('diagnostics', () => {
     expect(shown('mac.ts')).toEqual(['pqc/md5 1:0-21 Warning']);
     const [diagnostic] = editor.diagnostics.get(Uri.file(path.join(dir, 'a.js')).toString()) ?? [];
     expect(diagnostic?.message).not.toContain(KEY);
+    expect(String(diagnostic?.code?.target)).toBe(`https://nirusan03.github.io/QrypSol/explain.html#${diagnostic?.code?.value}`);
   });
 
   it('checks a file outside of any folder', async () => {

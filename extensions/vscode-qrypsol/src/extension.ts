@@ -12,7 +12,8 @@ const SEVERITY: Record<Finding['severity'], vscode.DiagnosticSeverity> = {
   LOW: vscode.DiagnosticSeverity.Information,
 };
 const ORDER = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
-const RULES_URL = vscode.Uri.parse('https://github.com/Nirusan03/QrypSol#what-it-detects');
+/** The page says in plain words what a rule means. The editor opens it only when somebody clicks the rule. */
+const explanation = (rule: string): vscode.Uri => vscode.Uri.parse(`https://nirusan03.github.io/QrypSol/explain.html#${rule}`);
 const RESCAN_DELAY_MS = 500;
 
 /** Documents that hold text of the user. Others show output, diffs or settings. */
@@ -272,7 +273,7 @@ function toDiagnostic(finding: Finding, document: vscode.TextDocument | undefine
   const target = finding.replacement ? ` Move to ${finding.replacement}.` : '';
   const diagnostic = new vscode.Diagnostic(range, `${finding.title}${subject}. ${finding.why}${target}`, SEVERITY[finding.severity]);
   diagnostic.source = 'QrypSol';
-  diagnostic.code = { value: finding.ruleId, target: RULES_URL };
+  diagnostic.code = { value: finding.ruleId, target: explanation(finding.ruleId) };
   return diagnostic;
 }
 
