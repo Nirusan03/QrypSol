@@ -155,19 +155,22 @@ describe('report', () => {
     const before = chalk.level;
     chalk.level = level;
     try {
-      return renderProbe({ url: 'https://a.test/', status: 200, redirect: null, handshake: {} as Handshake, headers: {}, checks });
+      return renderProbe({ url: 'https://a.test/', status: 200, redirect: null, handshake: {} as Handshake, headers: {}, checks }, 80);
     } finally {
       chalk.level = before;
     }
   };
 
-  it('looks the same with and without colours', () => {
+  it('looks the same with and without colours, and lines up', () => {
     const plain = render(0);
     expect(stripVTControlCharacters(render(1))).toBe(plain);
-    for (const text of ['UNKNOWN', 'MEDIUM', 'this Node.js cannot offer', 'newer version']) expect(plain.replace(/\s*│\n│\s*│\s*│\s*/g, ' ')).toContain(text);
-    expect(plain.replace(/[\s│]/g, '')).toContain(`${'a'.repeat(90)}.example.com`);
-    const widths = new Set(plain.split('\n').filter((line) => /^[│┌├└]/.test(line)).map((line) => line.length));
-    expect(widths.size).toBe(1);
+    const lines = plain.split('\n');
+    for (const line of lines) expect(line.length, line).toBeLessThanOrEqual(80);
+    expect(plain.replace(/\s+/g, ' ')).toContain('this Node.js cannot offer them. Run the probe on a newer version');
+    expect(plain.replace(/\s/g, '')).toContain(`${'a'.repeat(90)}.example.com`);
+    const column = (text: string): number => (lines.find((line) => line.includes(text)) ?? '').indexOf(text);
+    expect(new Set(['X25519', 'ECDSA P-256', 'default-src'].map(column)).size).toBe(1);
+    expect(plain).toMatch(/\? Unknown +Key exchange[\s\S]*◆ Medium +Certificate key[\s\S]*✓ Good +Content-Security-Policy/);
   });
 });
 
