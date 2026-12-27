@@ -2,6 +2,8 @@
 test-fixtures/
 tests/
 
-# Examples with made-up secrets, and the bundle that contains them.
+# Examples with made-up secrets, and the pages and bundles that contain them.
+src/explain/topics.ts
 playground/presets.ts
 docs/playground.js
+docs/explain.html
