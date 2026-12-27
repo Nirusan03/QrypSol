@@ -28,6 +28,7 @@ function librariesOf(libraries: readonly CryptoLibrary[], findings: readonly Fin
   return groupLibraries(libraries).map(({ library, locations }) => ({
     label: libraryLabel(library),
     status: LIBRARY_STATUS[library.status],
+    vulnerabilities: library.advisories.length,
     isFine: !locations.some(({ file, line }) => flagged.has(`${file}:${line}`)),
     places: locations,
   }));
