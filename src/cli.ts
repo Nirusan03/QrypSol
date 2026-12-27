@@ -10,6 +10,8 @@ import type { HardenCommandOptions } from './commands/harden.js';
 import type { ScanCommandOptions } from './commands/scan.js';
 import { UserError } from './engine/errors.js';
 import { BASELINE_FILE } from './engine/outputs.js';
+import { NOTIFY_ON, WEBHOOK_VARIABLE } from './notify/options.js';
+import { NOTIFY_FORMATS } from './notify/payload.js';
 import { VERSION } from './version.js';
 
 // Commands are imported when they run. The pre-commit hook starts QrypSol on every commit, so startup has to be short.
@@ -38,6 +40,10 @@ program
   .option('--baseline <file>', 'leave out the findings in this file, so only new ones are reported and can fail the gate')
   .option('--compliance <framework>', 'rate the controls of a framework and add them to every report: nist, soc2, iso27001, owasp or all', parseFrameworks)
   .option('--pdf', 'also write qrypsol-audit-report.pdf, an audit report for managers, auditors and clients')
+  .addOption(new Option('--notify <service>', 'send a summary without code or file names to a team channel').choices(NOTIFY_FORMATS))
+  .option('--webhook-url <url>', `address of the channel. Better set ${WEBHOOK_VARIABLE}, because commands end up in logs`)
+  .addOption(new Option('--notify-format <service>', 'format of the message, when it does not follow from the address').choices(NOTIFY_FORMATS))
+  .addOption(new Option('--notify-on <when>', 'always, or only when --fail-on fails the scan (default: always)').choices(NOTIFY_ON))
   .option('--open', 'open the dashboard in your browser when the scan finishes')
   .option('--ai-fix', 'add suggested patches to the top findings, using your own ANTHROPIC_API_KEY or OPENAI_API_KEY. Sends redacted snippets to that provider')
   .action(async (target: string, options: ScanCommandOptions) => {
