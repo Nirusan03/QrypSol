@@ -1,0 +1,21 @@
+# Every text file uses LF, also on Windows.
+* text=auto eol=lf
+
+*.pdf binary
+*.icns binary
+*.ico binary
+*.png binary
+*.webp binary
+*.zip binary
+
+# The languages bar on GitHub counts the code that people write here.
+docs/** linguist-generated
+package-lock.json linguist-generated
+**/package-lock.json linguist-generated
+src/engine/deps/advisories.ts linguist-generated
+tests/__snapshots__/** linguist-generated
+tests/schemas/** linguist-vendored
+test-fixtures/** linguist-vendored
+
+# Bundles are too long to read as a diff.
+docs/playground.js -diff
