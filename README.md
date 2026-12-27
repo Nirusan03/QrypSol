@@ -13,6 +13,7 @@ It runs on your machine and never uploads your code.
 | Command | What it does |
 | --- | --- |
 | [`qrypsol scan`](#qrypsol-scan-target) | Checks code in nine languages, and writes the fix plan, a dashboard, a CBOM and SARIF |
+| [`qrypsol harden`](#qrypsol-harden-path) | Checks Dockerfiles, Compose files, Kubernetes manifests and Terraform, and prints the fixes |
 | [`qrypsol guard`](#qrypsol-guard) | Stops commits that contain critical secrets or new quantum-vulnerable cryptography |
 | [`qrypsol probe`](#qrypsol-probe-https-url) | Checks the TLS setup of a live server |
 
@@ -71,6 +72,42 @@ Without `--fail-on`, the exit code is 0 when the scan completes, even if it find
 
 > [!NOTE]
 > The reports list your weak spots. Add them to `.gitignore`, or write them somewhere else with `--output`.
+
+### `qrypsol harden <path>`
+
+Checks deployment files for settings that hand an attacker the machine or the data. The path is a folder, a `.zip` file or a single file.
+
+```bash
+qrypsol harden . --fail-on high
+```
+
+| Check | Where |
+| --- | --- |
+| Containers that run as root | All |
+| `privileged: true`, and powerful capabilities such as `SYS_ADMIN` | Compose, Kubernetes, Terraform |
+| The Docker or containerd socket mounted into a container | Compose, Kubernetes, Terraform |
+| `hostNetwork`, `hostPID` and `hostIPC`, or the same settings in Compose | Compose, Kubernetes, Terraform |
+| Ports open to `0.0.0.0/0` or `::/0` | Compose, Kubernetes, Terraform |
+| Passwords and tokens in `ENV`, `ARG`, `environment`, `env`, Secret manifests and resource arguments | All |
+| Storage and databases without encryption | Kubernetes storage classes, Terraform |
+| Public buckets, and databases with a public address | Terraform |
+
+Each problem comes with a fix for your file:
+
+```text
+✗ CRITICAL  Credential written into deployment config  iac/hardcoded-secret
+    deploy/k8s/api.yaml:23  STRIPE_WEBHOOK_SECRET
+
+    Fix for deploy/k8s/api.yaml:23
+      containers:
+        - name: api
+          env:
+            - name: STRIPE_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef: { name: api-secrets, key: stripe-webhook-secret }
+```
+
+It reads the files as they are. Helm templates, Terraform modules from a registry and values that are only known at deploy time are not resolved. `harden` prints a checklist and writes no report files.
 
 ### `qrypsol guard`
 
@@ -148,6 +185,7 @@ jobs:
 | `path` | `.` | Folder or `.zip` file to scan |
 | `fail-on` | empty | Fails the job if a finding is this severe or worse. When empty, `failOn` in `.qrypsolrc.json` decides |
 | `output` | `.` | Folder for the reports |
+| `harden` | `false` | Set it to `true` to also run `qrypsol harden`. Its checklist appears in the job log, not in the SARIF file |
 
 The `sarif` output is the path of the SARIF file. This repository [checks itself](.github/workflows/qrypsol.yml) the same way, with every action pinned to a commit.
 
@@ -176,7 +214,7 @@ QrypSol reads two optional files from the folder that you scan. All commands fol
 
 | Setting | What it does |
 | --- | --- |
-| `failOn` | The threshold for `scan`. `--fail-on` overrides it |
+| `failOn` | The threshold for `scan` and `harden`. `--fail-on` overrides it |
 | `disabledRuleIds` | Rules to turn off. `web/*` turns off a whole group. `ruleIds` is accepted as another name |
 | `exclude` | Paths to leave out, with `.gitignore` patterns |
 
@@ -339,7 +377,7 @@ QrypSol has no telemetry and no update checks. It uses the network in two cases,
 - `probe` connects to the server you name.
 - `--ai-fix` sends redacted snippets to the provider whose key you set.
 
-Detected secrets are masked in every report. A secret that QrypSol does not recognise cannot be masked, so read a report before you share it.
+Detected secrets are masked in every report, including the SARIF file and the output of `harden` and `guard`. A secret that QrypSol does not recognise cannot be masked, so read a report before you share it.
 
 ## Development
 
@@ -353,6 +391,7 @@ npm test
 | Path | Contents |
 | --- | --- |
 | `src/engine` | File walker, syntax tree analysis, language patterns, configuration and scoring |
+| `src/engine/iac` | Readers and checks for Dockerfiles, YAML and Terraform |
 | `src/guard` | The pre-commit hook and the check of staged files |
 | `src/reporters` | Terminal, CBOM, SARIF, Markdown and HTML output |
 | `src/commands` | One file for each command |
