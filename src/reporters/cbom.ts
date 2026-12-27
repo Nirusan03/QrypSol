@@ -1,6 +1,11 @@
+import { controlsFor } from '../compliance/mapping.js';
+import { transitionFor } from '../compliance/nist.js';
+import type { Posture } from '../compliance/posture.js';
 import { sha256 } from '../engine/hash.js';
 import { ALGORITHMS, nistLevelFor } from '../engine/algorithms.js';
-import type { AlgorithmId, CryptoAsset, CryptoLibrary, CryptoUsage, QuantumStatus, ScanResult } from '../engine/types.js';
+import type { RuleId } from '../engine/rules/catalog.js';
+import { ruleForAsset } from '../engine/rules/collector.js';
+import type { AlgorithmId, CryptoAsset, CryptoLibrary, CryptoUsage, LibraryStatus, QuantumStatus, ScanResult } from '../engine/types.js';
 import { VERSION } from '../version.js';
 
 /** All uses of one algorithm, merged. Shared by the CBOM file and the HTML report. */
@@ -99,12 +104,47 @@ export function groupLibraries(libraries: readonly CryptoLibrary[]): { library: 
   return [...groups.values()];
 }
 
+const LIBRARY_RULES: Record<LibraryStatus, readonly RuleId[]> = {
+  unmaintained: ['deps/unmaintained'],
+  broken: ['deps/broken-algorithm'],
+  classical: ['deps/quantum-vulnerable'],
+  review: [],
+  'post-quantum': [],
+};
+
+/** The controls a component counts against, and the NIST dates for its algorithm. */
+function controlProperties(rules: readonly (RuleId | null)[], subject: string, posture: Posture, now: Date): { name: string; value: string }[] {
+  const known = [...new Set(rules)].filter((rule) => rule !== null);
+  return posture.frameworks.flatMap(({ id }) => {
+    const ids = [...new Set(known.flatMap((rule) => controlsFor(rule, subject, now)[id]))].sort();
+    if (ids.length === 0) return [];
+    const mapped = { name: `qrypsol:compliance:${id}`, value: ids.join(', ') };
+    if (id !== 'nist') return [mapped];
+    const [transition] = known.flatMap((rule) => transitionFor(rule, subject, now) ?? []);
+    if (!transition) return [mapped];
+    const { status, deprecatedAfter, disallowedAfter } = transition;
+    const targets = [...new Set(known.flatMap((rule) => transitionFor(rule, subject, now)?.targets ?? []))].sort();
+    return [
+      mapped,
+      { name: 'qrypsol:compliance:nist:status', value: status },
+      ...(deprecatedAfter ? [{ name: 'qrypsol:compliance:nist:deprecatedAfter', value: String(deprecatedAfter) }] : []),
+      ...(disallowedAfter ? [{ name: 'qrypsol:compliance:nist:disallowedAfter', value: String(disallowedAfter) }] : []),
+      { name: 'qrypsol:compliance:nist:target', value: targets.join(', ') },
+    ];
+  });
+}
+
+/** Identifies an algorithm inside a CBOM. */
+export const assetRef = ({ algorithm, name }: Pick<CryptoAsset, 'algorithm' | 'name'>): string => `crypto:${slug(algorithm)}:${slug(name)}`;
+
 /** Builds a CycloneDX 1.6 document. QrypSol-specific facts go into `qrypsol:` properties. */
 export function buildCbom(result: ScanResult): object {
+  const now = new Date(result.scannedAt);
+  const posture = result.compliance;
   const root = `target:${slug(result.target) || 'project'}`;
   const algorithms = groupAssets(result.assets).map((group) => ({
     type: 'cryptographic-asset',
-    'bom-ref': `crypto:${slug(group.algorithm)}:${slug(group.name)}`,
+    'bom-ref': assetRef(group),
     name: group.name,
     cryptoProperties: cryptoProperties(group),
     evidence: {
@@ -116,6 +156,7 @@ export function buildCbom(result: ScanResult): object {
       ...(group.replacement ? [{ name: 'qrypsol:nistReplacement', value: group.replacement }] : []),
       ...(group.note ? [{ name: 'qrypsol:note', value: group.note }] : []),
       { name: 'qrypsol:usage', value: group.usages.join(', ') },
+      ...(posture ? controlProperties(group.usages.map((usage) => ruleForAsset({ ...group, usage })), group.name, posture, now) : []),
       ...group.locations.map(({ file, line }) => ({ name: 'qrypsol:location', value: `${file}:${line}` })),
     ],
   }));
@@ -134,6 +175,7 @@ export function buildCbom(result: ScanResult): object {
       ...(library.version || !library.spec || /[/@]/.test(library.spec) ? [] : [{ name: 'qrypsol:versionRange', value: library.spec }]),
       ...(library.use ? [{ name: 'qrypsol:migrationTarget', value: library.use }] : []),
       ...library.advisories.map((id) => ({ name: 'qrypsol:advisory', value: id })),
+      ...(posture ? controlProperties([...LIBRARY_RULES[library.status], ...(library.advisories.length > 0 ? (['deps/vulnerable-version'] as const) : [])], library.name, posture, now) : []),
     ],
   }));
   const provides = packages.flatMap(({ library }) => {
@@ -155,6 +197,9 @@ export function buildCbom(result: ScanResult): object {
       properties: [
         { name: 'qrypsol:quantumReadinessScore', value: String(result.scores.quantum.score) },
         { name: 'qrypsol:quantumReadinessGrade', value: result.scores.quantum.grade },
+        ...(posture?.frameworks ?? []).flatMap(({ id, controls }) =>
+          controls.map((control) => ({ name: `qrypsol:compliance:${id}:${control.id}`, value: control.status === 'not-assessed' ? 'not assessed' : `${control.status}, ${control.total} ${control.total === 1 ? 'finding' : 'findings'}` })),
+        ),
       ],
     },
     components,

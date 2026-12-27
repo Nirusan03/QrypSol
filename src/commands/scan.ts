@@ -1,10 +1,10 @@
-import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import chalk from 'chalk';
-import open from 'open';
 import ora from 'ora';
 import { detectProvider, enrichFindings, NO_KEY_HINT, selectForEnrichment } from '../ai/enrich.js';
 import type { Agent } from '../agents.js';
+import { FRAMEWORK_IDS, type FrameworkId } from '../compliance/frameworks.js';
+import { assess } from '../compliance/posture.js';
 import { applyBaseline } from '../engine/baseline.js';
 import { scan, type ScanRun } from '../engine/index.js';
 import { OUTPUT_FILES } from '../engine/outputs.js';
@@ -16,6 +16,7 @@ import { buildSarif } from '../reporters/sarif.js';
 import { banner, renderTerminal, type WrittenReport } from '../reporters/terminal.js';
 import { loadBaseline } from './baseline.js';
 import { applyGate } from './gate.js';
+import { openReport, type ReportFile, writeFiles } from './output.js';
 
 export interface ScanCommandOptions {
   agent: Agent;
@@ -29,6 +30,8 @@ export interface ScanCommandOptions {
   failOn?: Severity;
   /** File with known findings, which are left out of the reports and the gate. */
   baseline?: string;
+  /** Rate the controls of these frameworks, and add them to every report. */
+  compliance?: FrameworkId[];
 }
 
 export interface ScanOutcome {
@@ -41,11 +44,14 @@ export async function runScan(target: string, options: ScanCommandOptions): Prom
   console.log(banner());
   // Read first, so a wrong path does not cost a scan.
   const baseline = options.baseline === undefined ? undefined : await loadBaseline(options.baseline);
+  const needsPosture = options.compliance !== undefined;
   const spinner = ora({ text: 'Scanning', discardStdin: false }).start();
   let result: ScanRun;
   try {
     let lastUpdate = 0;
     result = await scan(target, {
+      // Controls also cover servers and containers, which a plain scan leaves to `qrypsol harden`.
+      infrastructure: needsPosture,
       onProgress: (count, file) => {
         const now = Date.now();
         if (now - lastUpdate < 80) return;
@@ -56,11 +62,14 @@ export async function runScan(target: string, options: ScanCommandOptions): Prom
   } finally {
     spinner.stop();
   }
+  // Rated before the baseline is applied: a known problem is still a problem in an audit.
+  const posture = needsPosture ? assess(result, options.compliance ?? FRAMEWORK_IDS) : undefined;
+  if (options.compliance && posture) result.compliance = posture;
   if (baseline) result = applyBaseline(result, baseline);
 
   if (options.aiFix) await addPatches(result);
   const sarifBase = options.sarif || options.format === 'sarif' ? repositoryPath(target, result) : undefined;
-  const reports = await writeReports(result, options.agent, options.output, sarifBase);
+  const reports = await writeReports(result, options.agent, options.output, sarifBase === undefined ? {} : { sarifBase });
   console.log(renderTerminal(result, reports));
 
   if (options.open) await openReport(path.resolve(options.output, OUTPUT_FILES.html));
@@ -95,32 +104,18 @@ async function addPatches(result: ScanResult): Promise<void> {
   }
 }
 
-/** Writes SARIF only when `sarifBase` is set. See `SarifOptions.base`. */
-export async function writeReports(result: ScanResult, agent: Agent, outputDir: string, sarifBase?: string): Promise<WrittenReport[]> {
+export interface ExtraReports {
+  /** Set to write SARIF. See `SarifOptions.base`. */
+  sarifBase?: string;
+}
+
+export async function writeReports(result: ScanResult, agent: Agent, outputDir: string, { sarifBase }: ExtraReports = {}): Promise<WrittenReport[]> {
   const plan = buildPlan(result, agent);
-  const files: { label: string; name: string; content: string }[] = [
+  const files: ReportFile[] = [
     { label: 'Fix plan', name: planFileName(agent), content: plan },
     { label: 'Dashboard', name: OUTPUT_FILES.html, content: buildHtml(result, plan) },
     { label: 'CBOM', name: OUTPUT_FILES.cbom, content: `${JSON.stringify(buildCbom(result), null, 2)}\n` },
     ...(sarifBase === undefined ? [] : [{ label: 'SARIF', name: OUTPUT_FILES.sarif, content: `${JSON.stringify(buildSarif(result, { base: sarifBase }), null, 2)}\n` }]),
   ];
-  await fs.mkdir(outputDir, { recursive: true });
-  return Promise.all(
-    files.map(async ({ label, name, content }) => {
-      const file = path.resolve(outputDir, name);
-      await fs.writeFile(file, content);
-      const relative = path.relative(process.cwd(), file);
-      return { label, path: relative.startsWith('..') ? file : relative };
-    }),
-  );
-}
-
-async function openReport(file: string): Promise<void> {
-  const failed = (): void => console.log(chalk.yellow(`\nCould not open a browser. Open this file yourself: ${file}`));
-  try {
-    const child = await open(file);
-    child.once('error', failed);
-  } catch {
-    failed();
-  }
+  return writeFiles(outputDir, files);
 }

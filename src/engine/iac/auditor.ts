@@ -3,7 +3,7 @@ import { fileKind, isLockfile } from '../filetype.js';
 import type { IacFormat } from '../rules/iac-catalog.js';
 import { scanSecrets } from '../rules/secrets.js';
 import { compareFindings } from '../scorer.js';
-import type { Finding, SourceFile } from '../types.js';
+import type { InfrastructureReport, SourceFile } from '../types.js';
 import { Audit } from './audit.js';
 import { auditCompose, isCompose } from './compose.js';
 import { auditDockerfile } from './docker.js';
@@ -11,13 +11,7 @@ import { auditKubernetes, isKubernetes } from './kubernetes.js';
 import { TerraformModule } from './terraform.js';
 import { parseYaml } from './yaml.js';
 
-export interface HardenReport {
-  findings: Finding[];
-  /** Findings hidden by qrypsol-ignore comments. */
-  suppressed: number;
-  /** How many files of each format were checked. */
-  formats: Partial<Record<IacFormat, number>>;
-}
+export type HardenReport = InfrastructureReport;
 
 /** Checks files one by one, and Terraform files per folder once all of them are known. */
 export class Auditor {

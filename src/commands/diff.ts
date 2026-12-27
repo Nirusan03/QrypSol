@@ -30,7 +30,7 @@ export async function runDiff(base: string | undefined, { agent, output, sarif, 
     spinner.stop();
   }
   // Paths already start at the repository root, which is what GitHub needs.
-  const reports = output !== undefined || sarif ? await writeReports(run, agent, path.resolve(output ?? '.'), sarif ? '' : undefined) : [];
+  const reports = output !== undefined || sarif ? await writeReports(run, agent, path.resolve(output ?? '.'), sarif ? { sarifBase: '' } : {}) : [];
   console.log(renderDiff(run, reports));
   return applyGate(run.findings, failOn ?? run.failOn);
 }

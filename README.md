@@ -68,6 +68,7 @@ One engine does all the checking. Everything else is a way to reach it.
   |  iac           Dockerfiles, Compose, Kubernetes, Terraform                        |
   |  baseline      what was known before          suppress   what you accepted        |
   |  scorer        security hygiene and quantum readiness, from A+ to F               |
+  |  compliance    controls of NIST, SOC 2, ISO 27001 and OWASP for every rule        |
   +-----------------------------------------------------------------------------------+
        |               |               |              |              |
        v               v               v              v              v
@@ -134,6 +135,7 @@ The target is a folder or a `.zip` file. Archives are read in memory and never u
 | `--sarif` | Also writes `qrypsol.sarif`. `--format sarif` does the same |
 | `--fail-on <severity>` | Ends with exit code 1 if a finding is this severe or worse: `critical`, `high`, `medium` or `low` |
 | `--baseline <file>` | Leaves out the findings in this file, so only new ones are reported and can fail the gate. See [`baseline`](#qrypsol-baseline-create-target) |
+| `--compliance <framework>` | Rates the project against `nist`, `soc2`, `iso27001`, `owasp` or `all`. See [Compliance](#compliance) |
 | `--open` | Opens the dashboard when the scan finishes |
 | `--ai-fix` | Adds suggested patches from your own AI provider. See [AI patches](#ai-patches-optional) |
 
@@ -418,7 +420,7 @@ cd extensions/vscode-qrypsol && npm install && npm run package
 ```
 
 ```bash
-code --install-extension vscode-qrypsol-3.0.0.vsix
+code --install-extension vscode-qrypsol-4.0.0.vsix
 ```
 
 It works in Cursor and Windsurf too. Choose **Extensions: Install from VSIX** in the command palette.
@@ -453,7 +455,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: Nirusan03/QrypSol@v3
+      - uses: Nirusan03/QrypSol@v4
         with:
           fail-on: critical
       - uses: github/codeql-action/upload-sarif@v4
@@ -469,6 +471,7 @@ jobs:
 | `fail-on` | empty | Fails the job if a finding is this severe or worse. When empty, `failOn` in `.qrypsolrc.json` decides |
 | `baseline` | empty | A [baseline file](#qrypsol-baseline-create-target). Findings in it are left out, so only new ones appear and can fail the job |
 | `output` | `.` | Folder for the reports |
+| `compliance` | empty | Adds the [compliance](#compliance) rating: `nist`, `soc2`, `iso27001`, `owasp`, a list with commas, or `all` |
 | `harden` | `false` | Set it to `true` to also run `qrypsol harden`. Its checklist appears in the job log, not in the SARIF file |
 
 The `sarif` output is the path of the SARIF file. This repository [checks itself](.github/workflows/qrypsol.yml) the same way, with every action pinned to a commit.
@@ -481,6 +484,44 @@ In any other CI system, run the CLI:
 ```bash
 npx qrypsol scan . --sarif --fail-on critical
 ```
+
+## Compliance
+
+Auditors ask which control a problem belongs to. `--compliance` answers that: every rule is linked to the controls it gives evidence for.
+
+```bash
+qrypsol scan . --compliance all
+```
+
+```text
+SOC 2 Trust Services Criteria  4 fail
+┌────────────────────┬────────────────────────────────────────────────┬──────────────┬──────────┐
+│ Control            │ Title                                          │ Result       │ Findings │
+│ CC6.1              │ Restrict access to information assets          │ FAIL         │       98 │
+│ CC6.6              │ Protect against threats from outside           │ FAIL         │       36 │
+└────────────────────┴────────────────────────────────────────────────┴──────────────┴──────────┘
+```
+
+| Name | Framework | What QrypSol checks |
+| --- | --- | --- |
+| `nist` | [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final) | Key establishment, signatures, hashes, ciphers and TLS, with the years 2030 (deprecated) and 2035 (disallowed) and the replacement from FIPS 203, 204 or 205 |
+| `soc2` | SOC 2 Trust Services Criteria | CC6.1, CC6.6, CC6.7 and CC7.1 |
+| `iso27001` | ISO/IEC 27001:2022, Annex A | Controls such as A.8.9, A.8.24 and A.8.28 |
+| `owasp` | [OWASP Top 10, 2021 edition](https://owasp.org/Top10/2021/) | Categories such as A02, A03 and A05 |
+
+Use one name, several with commas (`--compliance nist,soc2`), or `all`.
+
+| Result | Meaning |
+| --- | --- |
+| Pass | QrypSol checked for this and found nothing |
+| Warn | Only smaller problems, or cryptography that NIST still allows today |
+| Fail | A critical or high finding. For NIST: an algorithm that is already disallowed |
+| Not checked | No rule can see this from the files, for example logging or access reviews |
+
+The same information goes into the dashboard, the CBOM (as `qrypsol:compliance:*` properties) and the SARIF file (as taxonomies). The option also checks Dockerfiles, Compose files, Kubernetes manifests and Terraform. Those findings count for the controls, not for the two grades. A baseline does not hide anything from this rating.
+
+> [!IMPORTANT]
+> This is evidence for an audit, not a certification. A scanner sees files. It cannot see your processes, your people or your running systems, and only an auditor can decide that a control is met.
 
 ## Configuration
 
@@ -686,6 +727,7 @@ The last command is for maintainers and is the only one that needs a network. It
 | `src/engine` | File walker, syntax tree analysis, language patterns, configuration and scoring |
 | `src/engine/deps` | Readers for dependency files, the list of crypto packages and the known vulnerabilities |
 | `src/engine/iac` | Readers and checks for Dockerfiles, YAML and Terraform |
+| `src/compliance` | Links between rules and the controls of NIST, SOC 2, ISO 27001 and OWASP |
 | `src/diff` | Reads `git diff` and finds what is new |
 | `src/mcp` | The MCP server and its tools |
 | `src/guard` | The pre-commit hook and the check of staged files |

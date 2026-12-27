@@ -1,3 +1,7 @@
+import { FRAMEWORKS, type FrameworkId } from '../compliance/frameworks.js';
+import { controlsFor } from '../compliance/mapping.js';
+import { transitionFor } from '../compliance/nist.js';
+import { evidenceOf } from '../compliance/posture.js';
 import { ruleMeta } from '../engine/rules/catalog.js';
 import { type Finding, type ScanResult, SEVERITIES, type Severity } from '../engine/types.js';
 import { VERSION } from '../version.js';
@@ -34,8 +38,42 @@ function ruleTags(ruleId: string): string[] {
   ].slice(0, 10);
 }
 
+/** A control in one of the taxonomies of the file. SARIF refers to both by their position. */
+interface ControlRef {
+  framework: FrameworkId;
+  id: string;
+  index: number;
+  taxonomy: number;
+}
+
+/** The controls of the selected frameworks that the findings of a rule count against. */
+const controlRefs = (findings: readonly Finding[], frameworks: readonly FrameworkId[], now: Date): ControlRef[] =>
+  frameworks.flatMap((framework, taxonomy) => {
+    const ids = new Set(findings.flatMap(({ ruleId, subject }) => controlsFor(ruleId, subject, now)[framework]));
+    return FRAMEWORKS[framework].controls.flatMap(({ id }, index) => (ids.has(id) ? [{ framework, id, index, taxonomy }] : []));
+  });
+
+function taxonomy(framework: FrameworkId): object {
+  const { name, version, label, organization, url, controls } = FRAMEWORKS[framework];
+  return {
+    name,
+    version,
+    organization,
+    informationUri: url,
+    shortDescription: { text: label },
+    isComprehensive: false,
+    taxa: controls.map(({ id, title }) => ({ id, name: title, shortDescription: { text: title } })),
+  };
+}
+
+function resultControls({ ruleId, subject }: Finding, frameworks: readonly FrameworkId[], now: Date): object {
+  const controls = controlsFor(ruleId, subject, now);
+  const transition = transitionFor(ruleId, subject, now);
+  return Object.fromEntries(frameworks.filter((id) => id !== 'nist' || transition).map((id) => [id, id === 'nist' ? transition : controls[id]]));
+}
+
 /** `worst` is the most severe finding of this rule in the run. GitHub reads severity from the rule, not from each result. */
-function ruleDescriptor(ruleId: string, worst: Severity): object {
+function ruleDescriptor(ruleId: string, worst: Severity, controls: readonly ControlRef[]): object {
   const meta = ruleMeta(ruleId);
   const steps = meta.fix.map((step, index) => `${index + 1}. ${step}`).join('\n');
   const target = meta.replacement ? `Target: ${meta.replacement}` : '';
@@ -50,8 +88,11 @@ function ruleDescriptor(ruleId: string, worst: Severity): object {
     },
     helpUri: `${HOMEPAGE}#what-it-detects`,
     defaultConfiguration: { level: LEVEL[worst] },
+    ...(controls.length > 0
+      ? { relationships: controls.map(({ framework, id, index, taxonomy }) => ({ target: { id, index, toolComponent: { name: FRAMEWORKS[framework].name, index: taxonomy } }, kinds: ['relevant'] })) }
+      : {}),
     properties: {
-      tags: ruleTags(ruleId),
+      tags: [...ruleTags(ruleId), ...controls.map(({ framework, id }) => `${FRAMEWORKS[framework].tag}/${id.replace(/ /g, '-')}`)].slice(0, 20),
       precision: ruleId === 'secret/generic' ? 'medium' : 'high',
       'security-severity': SECURITY_SEVERITY[worst],
     },
@@ -67,7 +108,11 @@ function fingerprint(finding: Finding, seen: Map<string, number>): string {
 
 /** Builds a SARIF 2.1.0 log. Snippets are already redacted by the engine. */
 export function buildSarif(result: ScanResult, { base = '' }: SarifOptions = {}): object {
-  const findings = result.findings.slice(0, MAX_RESULTS);
+  const now = new Date(result.scannedAt);
+  const frameworks = result.compliance?.frameworks.map(({ id }) => id) ?? [];
+  // The evidence for a control is complete only with the findings in infrastructure files.
+  const evidence = result.compliance ? evidenceOf(result) : result.findings;
+  const findings = evidence.slice(0, MAX_RESULTS);
   const worst = new Map<string, Severity>();
   for (const { ruleId, severity } of findings) {
     const known = worst.get(ruleId);
@@ -98,12 +143,12 @@ export function buildSarif(result: ScanResult, { base = '' }: SarifOptions = {})
         },
       ],
       partialFingerprints: { 'qrypsolFinding/v1': fingerprint(finding, seen) },
-      properties: { severity: finding.severity, category: finding.category, ...(finding.subject ? { subject: finding.subject } : {}) },
+      properties: { severity: finding.severity, category: finding.category, ...(finding.subject ? { subject: finding.subject } : {}), ...(frameworks.length > 0 ? { compliance: resultControls(finding, frameworks, now) } : {}) },
     };
   });
 
   const notes = coverageNotes(result);
-  const dropped = result.findings.length - findings.length;
+  const dropped = evidence.length - findings.length;
   if (dropped > 0) notes.push(`${dropped} less severe findings are left out, because GitHub accepts at most ${MAX_RESULTS} results.`);
   return {
     $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
@@ -116,9 +161,11 @@ export function buildSarif(result: ScanResult, { base = '' }: SarifOptions = {})
             version: VERSION,
             semanticVersion: VERSION,
             informationUri: HOMEPAGE,
-            rules: ruleIds.map((id) => ruleDescriptor(id, worst.get(id) as Severity)),
+            rules: ruleIds.map((id) => ruleDescriptor(id, worst.get(id) as Severity, controlRefs(findings.filter(({ ruleId }) => ruleId === id), frameworks, now))),
+            ...(frameworks.length > 0 ? { supportedTaxonomies: frameworks.map((id, index) => ({ name: FRAMEWORKS[id].name, index })) } : {}),
           },
         },
+        ...(frameworks.length > 0 ? { taxonomies: frameworks.map(taxonomy) } : {}),
         // The absolute path stays out of the file, because it can contain a user name.
         originalUriBaseIds: { '%SRCROOT%': { description: { text: 'The root of the repository.' } } },
         invocations: [

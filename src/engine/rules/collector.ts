@@ -37,7 +37,7 @@ export class Collector implements RuleOutput {
       this.finding('pqc/tls-1.2', line, version, bound === 'only' ? 'MEDIUM' : 'LOW');
       return;
     }
-    this.finding(version === 'TLS 1.0' ? 'pqc/tls-1.0' : version === 'TLS 1.1' ? 'pqc/tls-1.1' : 'pqc/sslv3', line, version);
+    this.finding(ruleForAsset({ algorithm, name: version, usage: 'protocol' }) as RuleId, line, version);
   }
 
   /** Protocol versions that are enabled together. */
@@ -75,6 +75,13 @@ export class Collector implements RuleOutput {
       if (match) this.asset(match, 'cipher', line);
     }
   }
+}
+
+/** The rule that reports this use of an algorithm. Null when there is nothing to report. */
+export function ruleForAsset({ algorithm, name, usage }: Pick<CryptoAsset, 'algorithm' | 'name' | 'usage'>): RuleId | null {
+  if (algorithm === 'TLS-LEGACY') return name === 'TLS 1.0' ? 'pqc/tls-1.0' : name === 'TLS 1.1' ? 'pqc/tls-1.1' : 'pqc/sslv3';
+  if (algorithm === 'TLS-1.2') return 'pqc/tls-1.2';
+  return ALGORITHMS[algorithm].status === 'quantum-safe' ? null : ruleFor(algorithm, usage);
 }
 
 function ruleFor(algorithm: AlgorithmId, usage: CryptoUsage): RuleId {
