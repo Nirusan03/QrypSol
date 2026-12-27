@@ -11,7 +11,7 @@ It runs on your machine and never uploads your code.
 
 | Command | What it does |
 | --- | --- |
-| [`qrypsol scan`](#qrypsol-scan-target) | Checks JavaScript, TypeScript, Python and configuration files, and writes the fix plan, a dashboard and a CBOM |
+| [`qrypsol scan`](#qrypsol-scan-target) | Checks code in nine languages, and writes the fix plan, a dashboard and a CBOM |
 | [`qrypsol probe`](#qrypsol-probe-https-url) | Checks the TLS setup of a live server |
 
 ## Quickstart
@@ -97,6 +97,26 @@ fingerprint(LEGACY.digest); // reported as MD5
 ```
 
 It ignores the same text in comments and strings.
+
+The other languages are matched with patterns that work on code, not on lines. They ignore comments and strings, follow import aliases and simple constants, and read calls that span lines.
+
+### Language support
+
+| Language | Secrets | Cryptography | Recognises |
+| --- | --- | --- | --- |
+| JavaScript, TypeScript, JSX, TSX, and scripts in Vue, Svelte and HTML | Yes | Syntax tree | `node:crypto`, Web Crypto, TLS options and JWT libraries |
+| Python | Yes | Patterns | `cryptography`, PyCryptodome, `hashlib`, `ssl` and PyJWT |
+| Go | Yes | Patterns | `crypto/*`, `crypto/tls` versions and `InsecureSkipVerify`, `golang-jwt`, `go-jose` and `jwx` |
+| Java, Kotlin | Yes | Patterns | `KeyPairGenerator`, `KeyAgreement`, `Signature`, `Cipher`, `MessageDigest`, `SSLContext`, Commons Codec, Guava and JWT libraries |
+| Rust | Yes | Patterns | RustCrypto crates, `ring`, `aws-lc-rs`, `openssl`, `native-tls`, `rustls` and `reqwest` |
+| PHP | Yes | Patterns | `md5()`, `sha1()`, `hash()`, `openssl_*`, `sodium_*`, `phpseclib`, `firebase/php-jwt`, cURL and Guzzle |
+| Ruby | Yes | Patterns | `OpenSSL::PKey`, `OpenSSL::Cipher`, `OpenSSL::SSL`, `Digest` and `ruby-jwt` |
+| Dockerfiles, shell scripts, Nginx, Apache, HAProxy, YAML, Terraform, `.env`, PEM and other config | Yes | Patterns | TLS versions, cipher suites, curves, keys and certificates |
+| C, C++, C#, Swift and other languages | Yes | **No** | |
+
+When a project contains files from the last row, every report says so. A good quantum grade does not cover them.
+
+QrypSol skips `node_modules`, `.git`, `dist`, `build`, `.next`, `venv`, `__pycache__` and similar folders, binary files, symbolic links, and files over 2 MB. Like any static scanner, it can miss things and raise false alarms. It does not check the Git history, and among your dependencies it knows only crypto packages.
 
 ## Scores
 
