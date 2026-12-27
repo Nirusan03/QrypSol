@@ -4,7 +4,7 @@ import chalk from 'chalk';
 import { type Baseline, BASELINE_FILE, createBaseline, parseBaseline } from '../engine/baseline.js';
 import { UserError } from '../engine/errors.js';
 import { scan } from '../engine/index.js';
-import { SEVERITIES } from '../engine/types.js';
+import { color, remark, severitySummary, symbols } from '../ui/terminal.js';
 import { startSpinner } from './spinner.js';
 
 async function readIfExists(file: string): Promise<string | null> {
@@ -35,14 +35,13 @@ export async function runBaselineCreate(target: string, { output = BASELINE_FILE
   await fs.writeFile(output, createBaseline(result));
 
   const { findings } = result;
-  const counts = SEVERITIES.map((severity) => [severity, findings.filter((finding) => finding.severity === severity).length] as const).filter(([, count]) => count > 0);
-  const summary = counts.map(([severity, count]) => `${count} ${severity.toLowerCase()}`).join(', ');
-  console.log(`${chalk.green('✓')} ${old === null ? 'Recorded' : 'Updated the baseline with'} ${findings.length} ${findings.length === 1 ? 'finding' : 'findings'}${summary ? ` (${summary})` : ''} in ${output}.`);
+  const summary = severitySummary(findings);
+  console.log(`${color.good(symbols.ok)} ${old === null ? 'Recorded' : 'Updated the baseline with'} ${findings.length} ${findings.length === 1 ? 'finding' : 'findings'}${summary ? ` (${summary})` : ''} in ${output}.`);
   console.log('Commit this file. It holds hashes, rule IDs and paths, but no code. To check for new findings only, run:');
   console.log(`  ${chalk.bold(`qrypsol scan ${target} --baseline ${output} --fail-on high`)}`);
 
   const secrets = findings.filter(({ ruleId, severity }) => ruleId.startsWith('secret/') && severity === 'CRITICAL').length;
   if (secrets > 0) {
-    console.log(chalk.yellow(`! ${secrets} critical ${secrets === 1 ? 'secret is' : 'secrets are'} in this baseline. It only hides the ${secrets === 1 ? 'finding' : 'findings'}. Replace ${secrets === 1 ? 'the key' : 'the keys'}, because anyone with the code can use ${secrets === 1 ? 'it' : 'them'}.`));
+    console.log(remark(`${secrets} critical ${secrets === 1 ? 'secret is' : 'secrets are'} in this baseline. It only hides the ${secrets === 1 ? 'finding' : 'findings'}. Replace ${secrets === 1 ? 'the key' : 'the keys'}, because anyone with the code can use ${secrets === 1 ? 'it' : 'them'}.`));
   }
 }

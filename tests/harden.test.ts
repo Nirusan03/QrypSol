@@ -304,7 +304,7 @@ describe('checklist', () => {
 
   it('lists failed checks with place, reason and fix, worst first', () => {
     const text = render({ Dockerfile: 'FROM node:22\n', 'compose.yml': 'services:\n  a:\n    image: a\n    privileged: true\n' });
-    expect(text).toMatch(/✗ CRITICAL +Privileged container +iac\/privileged-container[\s\S]*compose\.yml:4 +a\n[\s\S]*✗ HIGH +Container runs as root[\s\S]*Dockerfile:1 +no USER instruction/);
+    expect(text).toMatch(/■ Critical +Privileged container +iac\/privileged-container[\s\S]*compose\.yml:4 +a\n[\s\S]*▲ High +Container runs as root[\s\S]*Dockerfile:1 +no USER instruction/);
     expect(text).toContain('controls the machine');
     expect(text).toContain('USER node');
   });

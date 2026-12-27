@@ -1,7 +1,7 @@
-import chalk from 'chalk';
 import { InvalidArgumentError } from 'commander';
 import { parseSeverity } from '../engine/config.js';
 import { type Finding, SEVERITIES, type Severity } from '../engine/types.js';
+import { color, symbols } from '../ui/terminal.js';
 
 export function parseThreshold(value: string): Severity {
   const severity = parseSeverity(value);
@@ -19,9 +19,9 @@ export function applyGate(findings: readonly Pick<Finding, 'severity'>[], thresh
   const count = countAtOrAbove(findings, threshold);
   const level = threshold === 'CRITICAL' ? 'critical' : `${threshold.toLowerCase()} or worse`;
   if (count === 0) {
-    console.log(`\n${chalk.green('Gate passed')}: no finding is ${level}.`);
+    console.log(`\n${color.good.bold(`${symbols.ok} Gate passed`)}: no finding is ${level}.`);
     return false;
   }
-  console.log(`\n${chalk.red.bold('Gate failed')}: ${count} ${count === 1 ? 'finding is' : 'findings are'} ${level}. Exiting with code 1.`);
+  console.log(`\n${color.critical.bold(`${symbols.fail} Gate failed`)}: ${count} ${count === 1 ? 'finding is' : 'findings are'} ${level}. Exiting with code 1.`);
   return true;
 }

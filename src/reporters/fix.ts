@@ -10,7 +10,7 @@ import { ENV_EXAMPLE, patchesFor } from '../fixer/plan.js';
 import { FIXERS } from '../fixer/registry.js';
 import type { Edit, Fix } from '../fixer/types.js';
 import { plural } from './html.js';
-import { wrapText } from './terminal.js';
+import { color, heading, wrapText } from '../ui/terminal.js';
 
 /** The lines of a file without secrets and control characters. Line numbers stay the same. */
 function visibleLines(path: string, content: string): string[] {
@@ -32,10 +32,10 @@ export function renderDiff(path: string, before: string | null, after: string, e
     `+++ b/${name}${tail}`,
   ].map((line) => chalk.bold(line));
   for (const hunk of unifiedDiff(before ?? '', edits)) {
-    lines.push(chalk.cyan(`@@ -${hunk.oldStart},${hunk.oldCount} +${hunk.newStart},${hunk.newCount} @@`));
+    lines.push(color.brand(`@@ -${hunk.oldStart},${hunk.oldCount} +${hunk.newStart},${hunk.newCount} @@`));
     for (const { kind, line, noNewline } of hunk.lines) {
       const text = `${kind}${(kind === '+' ? now : old)[line - 1] ?? ''}`;
-      lines.push(kind === '+' ? chalk.green(text) : kind === '-' ? chalk.red(text) : text);
+      lines.push(kind === '+' ? color.good(text) : kind === '-' ? color.critical(text) : text);
       if (noNewline) lines.push('\\ No newline at end of file');
     }
   }
@@ -83,18 +83,18 @@ export function renderFixList(fixes: readonly { file: string; fix: Fix }[]): str
 /** What to check, once per kind of fix. */
 export function renderNotes(fixes: readonly { fix: Fix }[], width = 100): string {
   const notes = [...new Set(fixes.map(({ fix }) => noteOf(fix)))].filter(Boolean);
-  return notes.length === 0 ? '' : ['', chalk.bold('Notes'), ...notes.map((note) => `  ${wrapText(note, Math.min(width, 100) - 2, '  ')}`)].join('\n');
+  return notes.length === 0 ? '' : ['', heading('Notes'), ...notes.map((note) => `  ${wrapText(note, Math.min(width, 100) - 2, '  ')}`)].join('\n');
 }
 
 export const renderProblems = (problems: readonly Problem[]): string =>
-  problems.length === 0 ? '' : ['', chalk.bold('Left alone'), ...problems.map(({ path, reason }) => chalk.yellow(`  ${stripControl(path)}: ${stripControl(reason)}.`))].join('\n');
+  problems.length === 0 ? '' : ['', heading('Left alone'), ...problems.map(({ path, reason }) => color.medium(`  ${stripControl(path)}: ${stripControl(reason)}.`))].join('\n');
 
 const filesIn = (fixes: readonly { file: string }[]): string => plural(new Set(fixes.map(({ file }) => file)).size, 'file');
 
 export function renderPreview({ safe, review, problems }: Preview, target: string): string {
   const command = `qrypsol fix ${target}`;
   const section = (title: string, how: string, { fixes, diffs }: Preview['safe']): string[] =>
-    fixes.length === 0 ? [] : [`${chalk.bold(title)}  ${chalk.dim(`${plural(fixes.length, 'change')} in ${filesIn(fixes)}. ${how}`)}`, renderFixList(fixes), '', diffs.join('\n'), ''];
+    fixes.length === 0 ? [] : [heading(title, `${plural(fixes.length, 'change')} in ${filesIn(fixes)}. ${how}`), renderFixList(fixes), '', diffs.join('\n'), ''];
   const next = [
     ...(safe.fixes.length > 0 ? [`  ${command} --apply                   applies the safe fixes`] : []),
     ...(review.fixes.length > 0 ? [`  ${command} --apply --include-review  applies all of them`] : []),
@@ -114,15 +114,15 @@ export function renderPreview({ safe, review, problems }: Preview, target: strin
 }
 
 function change(before: Score, after: Score): string {
-  const color = after.score > before.score ? chalk.green : after.score < before.score ? chalk.red : chalk.dim;
-  return color(`${before.grade} (${before.score}) -> ${after.grade} (${after.score})`);
+  const paint = after.score > before.score ? color.good : after.score < before.score ? color.critical : chalk.dim;
+  return paint(`${before.grade} (${before.score}) -> ${after.grade} (${after.score})`);
 }
 
 const serious = ({ findings }: ScanResult): number => findings.filter(({ severity }) => severity === 'CRITICAL' || severity === 'HIGH').length;
 
 export function renderScorecard(before: ScanResult, after: ScanResult): string {
   return [
-    chalk.bold('Before and after'),
+    heading('Before and after'),
     `  Security hygiene: ${change(before.scores.security, after.scores.security)}`,
     `  Quantum readiness: ${change(before.scores.quantum, after.scores.quantum)}`,
     `  Findings: ${before.findings.length} -> ${after.findings.length}`,
