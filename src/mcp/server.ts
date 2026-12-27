@@ -27,6 +27,7 @@ const SERVER_INFO = { name: 'qrypsol', title: 'QrypSol', version: VERSION };
 const INSTRUCTIONS =
   'QrypSol checks code for leaked secrets, unsafe patterns and quantum-vulnerable cryptography. Everything runs on this machine, and detected secrets are redacted. ' +
   'Start with qrypsol_scan_path on the project folder, fix the critical findings first, and scan again to confirm. Use qrypsol_harden_iac for deployment files, ' +
+  'qrypsol_preview_fixes for diffs of deterministic fixes, qrypsol_apply_fixes to apply them once the user agrees, ' +
   'qrypsol_generate_cbom for an inventory of the cryptography in use, and qrypsol_probe_tls for a live HTTPS server.';
 
 export interface ToolContext {
