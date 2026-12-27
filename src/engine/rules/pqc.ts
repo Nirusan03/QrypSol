@@ -5,6 +5,7 @@ import { type FileKind, isJson } from '../filetype.js';
 import { joinContinuations, LineIndex, maskHashComments, maskPython } from '../text.js';
 import type { RuleOutput, Severity, SourceFile } from '../types.js';
 import { applyRules, callArguments, Collector, type PatternRule, rule } from './collector.js';
+import { CODE_SCANNERS } from './languages.js';
 
 // ------------------------------------------------------------------- Python
 
@@ -276,6 +277,8 @@ export function scanPqc(file: SourceFile, kind: FileKind, ast: readonly AstHit[]
     else applyRules(file.content, new LineIndex(file.content), FALLBACK_RULES, out);
   } else if (kind === 'python') {
     scanPython(file, out);
+  } else if (kind in CODE_SCANNERS) {
+    CODE_SCANNERS[kind as keyof typeof CODE_SCANNERS](file, out);
   } else if (kind !== 'code' && kind !== 'text') {
     scanConfig(file, kind, out);
   }
