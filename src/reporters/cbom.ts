@@ -1,0 +1,137 @@
+import { sha256 } from '../engine/hash.js';
+import { ALGORITHMS, nistLevelFor } from '../engine/algorithms.js';
+import type { AlgorithmId, CryptoAsset, CryptoUsage, QuantumStatus, ScanResult } from '../engine/types.js';
+import { VERSION } from '../version.js';
+
+/** All uses of one algorithm, merged. Shared by the CBOM file and the HTML report. */
+export interface AssetGroup {
+  name: string;
+  algorithm: AlgorithmId;
+  parameter?: string;
+  family: string;
+  status: QuantumStatus;
+  replacement?: string;
+  note?: string;
+  nistLevel: number;
+  usages: CryptoUsage[];
+  locations: { file: string; line: number }[];
+}
+
+const STATUS_ORDER: QuantumStatus[] = ['vulnerable', 'weak', 'quantum-safe'];
+
+export function groupAssets(assets: readonly CryptoAsset[]): AssetGroup[] {
+  const groups = new Map<string, AssetGroup>();
+  for (const asset of assets) {
+    const info = ALGORITHMS[asset.algorithm];
+    const key = `${asset.algorithm}\0${asset.name}`;
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        name: asset.name,
+        algorithm: asset.algorithm,
+        ...(asset.parameter === undefined ? {} : { parameter: asset.parameter }),
+        family: info.family,
+        status: info.status,
+        ...(info.replacement ? { replacement: info.replacement } : {}),
+        ...(info.note ? { note: info.note } : {}),
+        nistLevel: nistLevelFor(asset.algorithm, asset.parameter),
+        usages: [],
+        locations: [],
+      };
+      groups.set(key, group);
+    }
+    if (!group.usages.includes(asset.usage)) group.usages.push(asset.usage);
+    if (!group.locations.some((place) => place.file === asset.file && place.line === asset.line)) {
+      group.locations.push({ file: asset.file, line: asset.line });
+    }
+  }
+  return [...groups.values()].sort(
+    (a, b) =>
+      STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) ||
+      b.locations.length - a.locations.length ||
+      (a.name < b.name ? -1 : 1),
+  );
+}
+
+const CRYPTO_FUNCTIONS: Record<CryptoUsage, string> = {
+  keygen: 'keygen',
+  sign: 'sign',
+  encrypt: 'encrypt',
+  'key-exchange': 'keyderive',
+  digest: 'digest',
+  mac: 'tag',
+  kdf: 'keyderive',
+  cipher: 'encrypt',
+  protocol: 'other',
+  certificate: 'verify',
+  library: 'other',
+};
+
+const slug = (value: string): string => value.toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '');
+
+function cryptoProperties(group: AssetGroup): object {
+  if (group.usages.includes('protocol')) {
+    return {
+      assetType: 'protocol',
+      protocolProperties: { type: group.name.startsWith('TLS') ? 'tls' : 'other', version: group.name.replace(/^(TLS |SSLv)/, '') },
+    };
+  }
+  const curve = /^(P-\d+|secp\w+)$/i.test(group.parameter ?? '') ? group.parameter : undefined;
+  return {
+    assetType: 'algorithm',
+    algorithmProperties: {
+      primitive: group.algorithm === 'RSA' && group.usages.every((usage) => usage === 'sign') ? 'signature' : ALGORITHMS[group.algorithm].primitive,
+      ...(curve ? { curve } : group.parameter ? { parameterSetIdentifier: group.parameter } : {}),
+      cryptoFunctions: [...new Set(group.usages.map((usage) => CRYPTO_FUNCTIONS[usage]))],
+      nistQuantumSecurityLevel: group.nistLevel,
+    },
+  };
+}
+
+/** Builds a CycloneDX 1.6 document. QrypSol-specific facts go into `qrypsol:` properties. */
+export function buildCbom(result: ScanResult): object {
+  const root = `target:${slug(result.target) || 'project'}`;
+  const components = groupAssets(result.assets).map((group) => ({
+    type: 'cryptographic-asset',
+    'bom-ref': `crypto:${slug(group.algorithm)}:${slug(group.name)}`,
+    name: group.name,
+    cryptoProperties: cryptoProperties(group),
+    evidence: {
+      occurrences: group.locations.map(({ file, line }) => ({ location: file, line })),
+    },
+    properties: [
+      { name: 'qrypsol:algorithmFamily', value: group.family },
+      { name: 'qrypsol:quantumStatus', value: group.status },
+      ...(group.replacement ? [{ name: 'qrypsol:nistReplacement', value: group.replacement }] : []),
+      ...(group.note ? [{ name: 'qrypsol:note', value: group.note }] : []),
+      { name: 'qrypsol:usage', value: group.usages.join(', ') },
+      ...group.locations.map(({ file, line }) => ({ name: 'qrypsol:location', value: `${file}:${line}` })),
+    ],
+  }));
+
+  return {
+    $schema: 'http://cyclonedx.org/schema/bom-1.6.schema.json',
+    bomFormat: 'CycloneDX',
+    specVersion: '1.6',
+    serialNumber: `urn:uuid:${uuidFor(result)}`,
+    version: 1,
+    metadata: {
+      timestamp: result.scannedAt,
+      tools: { components: [{ type: 'application', name: 'qrypsol', version: VERSION }] },
+      component: { type: 'application', 'bom-ref': root, name: result.target },
+      properties: [
+        { name: 'qrypsol:quantumReadinessScore', value: String(result.scores.quantum.score) },
+        { name: 'qrypsol:quantumReadinessGrade', value: result.scores.quantum.grade },
+      ],
+    },
+    components,
+    dependencies: [{ ref: root, dependsOn: components.map((component) => component['bom-ref']) }],
+  };
+}
+
+/** RFC 9562 version 8 UUID derived from the scan, so the same result gives the same serial number. */
+function uuidFor(result: ScanResult): string {
+  const hash = sha256(JSON.stringify([result.target, result.scannedAt, result.assets]));
+  const variant = ((parseInt(hash[16] as string, 16) & 0x3) | 0x8).toString(16);
+  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-${variant}${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+}
