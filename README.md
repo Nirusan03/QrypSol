@@ -18,6 +18,7 @@ It runs on your machine and never uploads your code.
 | [`qrypsol baseline`](#qrypsol-baseline-create-target) | Records the problems a project already has, so that scans report only new ones |
 | [`qrypsol deps`](#qrypsol-deps-path) | Finds vulnerable, abandoned and quantum-vulnerable crypto packages, without a network |
 | [`qrypsol harden`](#qrypsol-harden-path) | Checks Dockerfiles, Compose files, Kubernetes manifests and Terraform, and prints the fixes |
+| [`qrypsol fix`](#qrypsol-fix-path) | Repairs old hashes, old TLS versions, missing headers and more, with a preview, a backup and an undo |
 | [`qrypsol guard`](#qrypsol-guard) | Stops commits that contain critical secrets or new quantum-vulnerable cryptography |
 | [`qrypsol probe`](#qrypsol-probe-https-url) | Checks the TLS setup of a live server |
 | [`qrypsol mcp`](#qrypsol-mcp) | Gives Claude, Cursor, Windsurf and other AI agents these checks as tools |
@@ -302,6 +303,80 @@ Each problem comes with a fix for your file:
 ```
 
 It reads the files as they are. Helm templates, Terraform modules from a registry and values that are only known at deploy time are not resolved. `harden` prints a checklist and writes no report files.
+
+### `qrypsol fix [path]`
+
+Repairs well-known problems for you. Every fix is a fixed rule, so the same code always gets the same change. No AI is involved, and nothing leaves your machine. Without `--apply` it only shows a diff and changes no file.
+
+```bash
+qrypsol fix .                           # show the changes
+qrypsol fix . --apply                   # apply the safe fixes
+qrypsol fix . --apply --include-review  # apply the ones that need your review as well
+qrypsol fix . --interactive             # ask about each one
+qrypsol fix . --rollback                # undo the last run
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `--dry-run` | on | Only shows the changes |
+| `--apply` | off | Applies the safe fixes, after a backup |
+| `--include-review` | off | With `--apply`: also applies the fixes that need your review |
+| `--interactive` | off | Asks about each fix: `y` applies it, `n` skips it, `a` applies it and all others of its kind, `q` stops asking and applies what you accepted |
+| `--rollback` | off | Restores the files from the latest backup |
+| `--force` | off | With `--rollback`: also restores files that you changed after the fix |
+
+#### Safety tiers
+
+A *safe* fix has one right answer. A *review* fix is right in most projects, but only you know whether it is right in yours.
+
+| Fix | Where | Tier |
+| --- | --- | --- |
+| MD5 and SHA-1 to SHA-256 | JavaScript, TypeScript, Python | Safe |
+| The same, in code about passwords, in files that implement a standard such as WebSocket or Content-MD5, or with `usedforsecurity=False` | JavaScript, TypeScript, Python | Review |
+| Old TLS versions to TLS 1.3 | JavaScript, TypeScript, Python, Nginx | Safe |
+| TLS 1.2 and 1.3 to only TLS 1.3, and connections from Nginx to your own servers | Nginx | Review |
+| Missing `Strict-Transport-Security`, `X-Content-Type-Options` and `X-Frame-Options` | Nginx | Safe. Review when the server includes other files |
+| `origin: '*'` to `process.env.ALLOWED_ORIGIN` | JavaScript, TypeScript | Review |
+| A user other than root | Dockerfile | Review |
+| Secrets in code to `process.env.NAME` or `os.environ["NAME"]` | JavaScript, TypeScript, Python | Review |
+
+"Safe" means that the code stays correct. It can still change what your program does: SHA-256 gives other values than MD5, so stored hashes no longer match, and software from before about 2019 cannot connect with TLS 1.3. The notes under the diff say what to check, so run your tests afterwards.
+
+For a secret, only the name of the variable goes into `.env.example`, never the value. The old secret is still in your Git history, so create a new one at the provider and turn the old one off.
+
+#### What protects your files
+
+- **Backup first.** The original files are saved in `.qrypsol-backup/<time>/` before the first change. If one file cannot be written, all of them are put back.
+- **Syntax check.** Each patched file is read again in memory. If a patch would break a script, that file is left alone and you see why.
+- **Your exceptions count.** `.qrypsolignore`, `.qrypsolrc.json` and `qrypsol-ignore` comments apply here too. A line with such a comment is never touched.
+- **Only the fix changes.** Formatting, comments, line endings and file permissions stay as they are.
+
+#### Before and after
+
+After `--apply`, QrypSol scans the project again and shows the difference:
+
+```text
+Applied 4 fixes in 3 files
+  cache.ts:3    MD5 to SHA-256
+  nginx.conf:1  Added Strict-Transport-Security, X-Content-Type-Options, X-Frame-Options
+  nginx.conf:3  Old TLS versions to TLS 1.3
+  server.ts:7   Old TLS versions to TLS 1.3
+
+Before and after
+  Security hygiene: A- (92) -> A- (92)
+  Quantum readiness: F (53) -> A+ (100)
+  Findings: 6 -> 1
+  Critical and high: 4 -> 0
+```
+
+Most findings need a decision that no rule can make, such as which algorithm replaces an RSA key. Those stay in the [fix plan](#using-the-fix-plan).
+
+#### Undo
+
+`qrypsol fix . --rollback` restores the exact bytes from the latest backup and then deletes that backup. Run it again to go back one step further. If you edited a file after the fix, it stops and names the file, so that your work is not lost. `--force` restores it anyway.
+
+> [!IMPORTANT]
+> Backups hold your original files, with any secrets in them. Only your user can read the folder, and Git ignores it. Delete `.qrypsol-backup` when you are happy with the result.
 
 ### `qrypsol guard`
 
@@ -787,7 +862,7 @@ QrypSol has no telemetry and no update checks. That also holds for the desktop a
 - `--ai-fix` sends redacted snippets to the provider whose key you set.
 - `--notify` and `--webhook-url` send grades, counts and rule IDs to the address you set. No code and no file names.
 
-Detected secrets are masked in every report, including the SARIF file, the PDF and the output of `harden` and `guard`. A secret that QrypSol does not recognise cannot be masked, so read a report before you share it.
+Detected secrets are masked in every report, including the SARIF file, the PDF, the diffs of `fix` and the output of `harden` and `guard`. The backups of `fix` hold your original files, and they stay on your machine. A secret that QrypSol does not recognise cannot be masked, so read a report before you share it.
 
 ## Development
 
@@ -808,6 +883,7 @@ The last command is for maintainers and is the only one that needs a network. It
 | `src/engine` | File walker, syntax tree analysis, language patterns, configuration and scoring |
 | `src/engine/deps` | Readers for dependency files, the list of crypto packages and the known vulnerabilities |
 | `src/engine/iac` | Readers and checks for Dockerfiles, YAML and Terraform |
+| `src/fixer` | The rules of `qrypsol fix`, the syntax check, backups and rollback |
 | `src/compliance` | Links between rules and the controls of NIST, SOC 2, ISO 27001 and OWASP |
 | `src/pdf` | Writes the PDF without a browser |
 | `src/notify` | Messages for Slack, Discord, Teams and other webhooks |

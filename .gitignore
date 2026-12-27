@@ -20,6 +20,7 @@ qrypsol.sarif
 qrypsol-audit-report.pdf
 qrypsol-workspace.html
 qrypsol-workspace-cbom.json
+.qrypsol-backup/
 
 # Packaged extensions and installers
 *.vsix

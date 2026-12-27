@@ -6,6 +6,7 @@ import { parseFrameworks } from './commands/compliance.js';
 import { parseThreshold } from './commands/gate.js';
 import type { DepsCommandOptions } from './commands/deps.js';
 import type { DiffCommandOptions } from './commands/diff.js';
+import type { FixCommandOptions } from './commands/fix.js';
 import type { HardenCommandOptions } from './commands/harden.js';
 import type { ScanCommandOptions } from './commands/scan.js';
 import type { WorkspaceCommandOptions } from './commands/scan-workspace.js';
@@ -108,6 +109,21 @@ program
   .action(async (target: string, options: DepsCommandOptions) => {
     const { runDeps } = await import('./commands/deps.js');
     if (await runDeps(target, options)) process.exitCode = 1;
+  });
+
+program
+  .command('fix')
+  .description('fix well-known problems automatically. Shows a diff and changes nothing, unless you add --apply')
+  .argument('[path]', 'project folder or a single file', '.')
+  .option('--dry-run', 'only show the changes (default)')
+  .option('--apply', 'apply the safe fixes, after a backup')
+  .option('--include-review', 'with --apply: also apply the fixes that need your review')
+  .option('--interactive', 'ask about each fix')
+  .option('--rollback', 'restore the files from the latest backup')
+  .option('--force', 'with --rollback: also restore files that you changed after the fix')
+  .action(async (target: string, options: FixCommandOptions) => {
+    const { runFix } = await import('./commands/fix.js');
+    if (!(await runFix(target, options))) process.exitCode = 1;
   });
 
 const guard = program.command('guard').description('stop commits that contain critical secrets or new quantum-vulnerable cryptography');
