@@ -1,0 +1,107 @@
+<!-- title: QrypSol with npm: install, run and all commands
+     description: How to run QrypSol with npx, install it with npm, add it to package.json, and what every command and option does. -->
+<h1>npm and commands</h1>
+<p>QrypSol is an npm package with one command, <code>qrypsol</code>. It needs Node.js 20 or later and nothing else.</p>
+
+<h2 id="run">Run it without installing</h2>
+<cmd>npx qrypsol scan . --open</cmd>
+<p>This is the best way to try it. <code>npx</code> comes with Node.js. It downloads the package into a cache, runs it, and leaves your project as it was. The first time it asks "Ok to proceed?". Answer with <code>y</code>.</p>
+
+<h2 id="install">Install it</h2>
+<div class="scroll"><table class="options">
+<thead><tr><th scope="col">You want to</th><th scope="col">Command</th></tr></thead>
+<tbody>
+<tr><td>Try it, or use it now and then</td><td><code>npx qrypsol scan .</code></td></tr>
+<tr><td>Type <code>qrypsol</code> in any folder</td><td><code>npm install --global qrypsol</code></td></tr>
+<tr><td>Give everyone in a project the same version</td><td><code>npm install --save-dev qrypsol</code></td></tr>
+</tbody>
+</table></div>
+
+<h3>For all your projects</h3>
+<cmd>npm install --global qrypsol</cmd>
+<p>Then leave out <code>npx</code> everywhere on this page:</p>
+<cmd>qrypsol scan . --open</cmd>
+
+<h3>For one project</h3>
+<cmd>npm install --save-dev qrypsol</cmd>
+<p>Add scripts to <code>package.json</code>, so that nobody has to remember the options:</p>
+<file name="package.json">
+{
+  "scripts": {
+    "security": "qrypsol scan . --output ./reports --open",
+    "security:ci": "qrypsol scan . --output ./reports --fail-on critical"
+  },
+  "devDependencies": {
+    "qrypsol": "^{{version}}"
+  }
+}
+</file>
+<cmd>npm run security</cmd>
+
+<h3>Update or remove it</h3>
+<div class="scroll"><table class="options">
+<thead><tr><th scope="col">How you use it</th><th scope="col">Update</th><th scope="col">Remove</th></tr></thead>
+<tbody>
+<tr><td>npx</td><td><code>npx qrypsol@latest scan .</code></td><td>Nothing to remove</td></tr>
+<tr><td>For all projects</td><td><code>npm install --global qrypsol@latest</code></td><td><code>npm uninstall --global qrypsol</code></td></tr>
+<tr><td>For one project</td><td><code>npm install --save-dev qrypsol@latest</code></td><td><code>npm uninstall qrypsol</code></td></tr>
+</tbody>
+</table></div>
+<p>The list of vulnerable packages is part of QrypSol, so an update also brings new entries.</p>
+
+<h2 id="problems">When it does not start</h2>
+<div class="scroll"><table class="options">
+<thead><tr><th scope="col">Message</th><th scope="col">What to do</th></tr></thead>
+<tbody>
+<tr><td><code>command not found: npx</code> or <code>'npx' is not recognized</code></td><td>Node.js is missing. Install the LTS version from <a href="https://nodejs.org">nodejs.org</a>, then open a new terminal.</td></tr>
+<tr><td><code>Unsupported engine</code></td><td>Your Node.js is older than version 20. Install a newer one.</td></tr>
+<tr><td><code>npx.ps1 cannot be loaded because running scripts is disabled</code></td><td>PowerShell on Windows blocks scripts. Type <code>npx.cmd</code> instead of <code>npx</code>, or use the Command Prompt.</td></tr>
+<tr><td><code>EACCES: permission denied</code></td><td>npm may not write to the folder for global packages. Use <code>npx</code>, which does not need it. Do not use <code>sudo</code>.</td></tr>
+<tr><td><code>command not found: qrypsol</code></td><td>It is not installed for all projects. Put <code>npx</code> in front.</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="overview">All commands</h2>
+{{command-list}}
+<p>Every command explains itself. Add <code>--help</code>:</p>
+<cmd>npx qrypsol scan --help</cmd>
+
+{{commands}}
+
+<h2 id="exit-codes">Exit codes</h2>
+<p>A program ends with a number. A build system reads it to decide if the job was successful.</p>
+<div class="scroll"><table class="options">
+<thead><tr><th scope="col">Code</th><th scope="col">Meaning</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>0</code></th><td>The check has completed. Without <code>--fail-on</code> this is also the code when there are findings.</td></tr>
+<tr><th scope="row"><code>1</code></th><td>A finding is as severe as <code>--fail-on</code> or worse, or the command could not run. The message says which.</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="settings">Settings for a project</h2>
+<p>Two optional files in the folder that you scan. All commands, the desktop app and the VS Code extension follow them.</p>
+<file name=".qrypsolrc.json">
+{
+  "failOn": "high",
+  "disabledRuleIds": ["web/cors-wildcard"],
+  "exclude": ["examples/", "**/*.snap"]
+}
+</file>
+<div class="scroll"><table class="options">
+<thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>failOn</code></th><td>The threshold, when you do not pass <code>--fail-on</code>.</td></tr>
+<tr><th scope="row"><code>disabledRuleIds</code></th><td>Rules to turn off. <code>web/*</code> turns off a whole group.</td></tr>
+<tr><th scope="row"><code>exclude</code></th><td>Paths to leave out, written like in <code>.gitignore</code>.</td></tr>
+</tbody>
+</table></div>
+<file name=".qrypsolignore">
+# Test data that is vulnerable on purpose
+test-fixtures/
+!test-fixtures/README.md
+</file>
+<p>To silence one line, write a comment above it. Say which rule, and why:</p>
+<file name="cache.ts">
+// qrypsol-ignore pqc/md5 cache key, not a security use
+const etag = createHash('md5').update(body).digest('hex');
+</file>

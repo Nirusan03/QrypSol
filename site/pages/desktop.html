@@ -1,0 +1,60 @@
+<!-- title: QrypSol Desktop for macOS, Windows and Linux
+     description: Install the QrypSol desktop app, open it the first time, and find your way around. The same checks as the command line, in a window. -->
+<h1>Desktop app</h1>
+<p>The same checks as the command line, in a window. Drop a folder on it, and read the result with an explanation next to every problem.</p>
+<figure class="shot">
+  <img class="only-light" src="img/app-light.webp" width="1280" height="840" alt="The desktop app shows the grades of a project, the most urgent problems and the NIST schedule.">
+  <img class="only-dark" src="img/app-dark.webp" width="1280" height="840" alt="The desktop app in dark colours shows the grades of a project, the most urgent problems and the NIST schedule." loading="lazy">
+</figure>
+
+<h2 id="download">Download</h2>
+<p>The files are on the <a href="{{repo}}/releases">releases page</a>:</p>
+<div class="scroll"><table class="options">
+<thead><tr><th scope="col">System</th><th scope="col">File</th></tr></thead>
+<tbody>
+<tr><td>Windows 10 or later</td><td><code>QrypSol-&lt;version&gt;-win-x64.exe</code></td></tr>
+<tr><td>macOS, Apple silicon</td><td><code>QrypSol-&lt;version&gt;-mac-arm64.dmg</code></td></tr>
+<tr><td>macOS, Intel</td><td><code>QrypSol-&lt;version&gt;-mac-x64.dmg</code></td></tr>
+<tr><td>Ubuntu, Debian</td><td><code>QrypSol-&lt;version&gt;-linux-amd64.deb</code></td></tr>
+<tr><td>Other Linux</td><td><code>QrypSol-&lt;version&gt;-linux-x86_64.AppImage</code></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="open">Open it the first time</h2>
+<p>The installers are not signed with a paid certificate yet, so your system warns you once.</p>
+<h3>Windows</h3>
+<p>Choose "More info", then "Run anyway".</p>
+<h3>macOS</h3>
+<p>Open the disk image and drag QrypSol to Applications. Open the app once. Then go to System Settings, Privacy &amp; Security, and choose "Open Anyway".</p>
+<h3>Ubuntu and Debian</h3>
+<cmd>sudo apt install ./QrypSol-*-linux-amd64.deb</cmd>
+<h3>Other Linux</h3>
+<cmd>chmod +x QrypSol-*.AppImage &amp;&amp; ./QrypSol-*.AppImage</cmd>
+<p><code>SHA256SUMS.txt</code> on the releases page lets you check that a download is complete and unchanged.</p>
+
+<h2 id="tour">The first start</h2>
+<p>The app greets you with a short guide. It can scan a small example project that comes with the app, so you can look around before you open your own code. You can skip the guide, and start it again later from the side bar.</p>
+<div class="scroll"><table class="options">
+<thead><tr><th scope="col">In the side bar</th><th scope="col">What you do there</th></tr></thead>
+<tbody>
+<tr><th scope="row">Open a project</th><td>Open a folder or a .zip file, or go back to a project that you have scanned before.</td></tr>
+<tr><th scope="row">Overview</th><td>Both grades, what to do first, and the NIST schedule.</td></tr>
+<tr><th scope="row">Findings</th><td>Every problem with its code, the explanation and the fix.</td></tr>
+<tr><th scope="row">Cryptography</th><td>The list of all algorithms, for your plan until 2030.</td></tr>
+<tr><th scope="row">Infrastructure</th><td>Docker, Kubernetes and Terraform files, with corrected lines.</td></tr>
+<tr><th scope="row">Packages</th><td>Cryptography packages with known holes.</td></tr>
+<tr><th scope="row">Server check</th><td>The TLS setup of a live website.</td></tr>
+<tr><th scope="row">Watch folder</th><td>Checks each file when you save it.</td></tr>
+<tr><th scope="row">History</th><td>How the grades of a project change over time.</td></tr>
+<tr><th scope="row">Learn</th><td>All explanations, with a search.</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="watch">Watch a folder</h2>
+<p>Turn on "Watch folder" and keep working. The app checks each file when you save it, and sends a notification when a new key or weak cryptography appears.</p>
+
+<h2 id="colours">Light and dark</h2>
+<p>The app follows your system. To choose yourself, open Settings and pick Light or Dark.</p>
+
+<h2 id="data">What the app keeps</h2>
+<p>The history holds paths, dates, grades and counts, on this computer only. It never holds code or findings. The app has no account and sends no statistics. Only the server check uses the network, and only for the address that you type.</p>

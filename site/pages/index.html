@@ -1,0 +1,119 @@
+<!-- title: QrypSol: find leaked secrets and quantum-vulnerable cryptography
+     description: QrypSol checks your code for leaked keys, weak settings and cryptography that a quantum computer will break. It explains every problem in plain words, and runs on your machine. -->
+<main id="main">
+<section class="hero">
+  <div class="wrap">
+    <div class="pitch">
+      <h1>Your RSA keys have an end date. Find them first.</h1>
+      <p>QrypSol checks your code for leaked keys, weak settings and cryptography that a quantum computer will break. It explains each problem in plain words and writes the fix plan. Your code stays on your machine.</p>
+    </div>
+    <div class="go">
+      <div class="cmd"><pre tabindex="0"><code>npx qrypsol scan . --open</code></pre><button type="button" class="copy">Copy</button></div>
+      <p><a href="start.html">New to this? Take the ten-minute tutorial</a>, or <a href="playground.html">try it in your browser</a>. Free, open source, needs Node.js 20.</p>
+    </div>
+    <div class="screen demo" id="demo">
+      <div class="tabs" role="tablist" aria-label="Commands">
+        <button type="button" role="tab" id="tab-scan" aria-controls="out-scan" aria-selected="true" data-command="npx qrypsol scan . --fail-on critical">Scan a project</button>
+        <button type="button" role="tab" id="tab-explain" aria-controls="out-explain" aria-selected="false" tabindex="-1" data-command="qrypsol explain pqc/md5">Explain a finding</button>
+        <button type="button" role="tab" id="tab-harden" aria-controls="out-harden" aria-selected="false" tabindex="-1" data-command="qrypsol harden .">Check infrastructure</button>
+        <button type="button" role="tab" id="tab-guard" aria-controls="out-guard" aria-selected="false" tabindex="-1" data-command="git commit --message 'Add payments'">Stop a bad commit</button>
+        <button type="button" role="tab" id="tab-probe" aria-controls="out-probe" aria-selected="false" tabindex="-1" data-command="qrypsol probe https://example.com">Probe a server</button>
+      </div>
+      <p class="prompt"><code id="typed">npx qrypsol scan . --fail-on critical</code></p>
+      <pre role="tabpanel" tabindex="0" id="out-scan" aria-labelledby="tab-scan">{{demo:scan}}</pre>
+      <pre role="tabpanel" tabindex="0" id="out-explain" aria-labelledby="tab-explain" hidden>{{demo:explain}}</pre>
+      <pre role="tabpanel" tabindex="0" id="out-harden" aria-labelledby="tab-harden" hidden>{{demo:harden}}</pre>
+      <pre role="tabpanel" tabindex="0" id="out-guard" aria-labelledby="tab-guard" hidden>{{demo:guard}}</pre>
+      <pre role="tabpanel" tabindex="0" id="out-probe" aria-labelledby="tab-probe" hidden>{{demo:probe}}</pre>
+    </div>
+    <p class="real">Real output from the <a href="{{repo}}/tree/main/test-fixtures/vulnerable-app">deliberately vulnerable app</a> in the repository.</p>
+  </div>
+</section>
+
+<section class="wrap report" aria-labelledby="report-title">
+  <div class="text">
+    <h2 id="report-title">A report that starts with what to do first</h2>
+    <p>Two grades on a scale, the three most urgent subjects, then every finding with your code, the reason and the steps. One file that works offline.</p>
+    <p><a href="report.html">How to read the report</a></p>
+  </div>
+  <figure class="shot">
+    <img class="only-light" src="img/report-light.webp" width="1280" height="860" alt="The report for the example app, with two grades on a scale from F to A and the NIST schedule.">
+    <img class="only-dark" src="img/report-dark.webp" width="1280" height="860" alt="The report for the example app in dark colours, with two grades on a scale from F to A and the NIST schedule." loading="lazy">
+  </figure>
+</section>
+
+<section class="learn" aria-labelledby="learn-title">
+  <div class="wrap">
+    <div class="text">
+      <h2 id="learn-title">Every finding explained, without the jargon</h2>
+      <p>You do not need to know what ECDH means before you start. Each rule has an explanation: what it is, what can happen, how soon to fix it, and the code before and after.</p>
+      <p>The same text is in the terminal, in the report, in the desktop app and on this website.</p>
+      <ul class="groups">{{groups}}</ul>
+    </div>
+    <article class="sample" aria-labelledby="sample-title">
+      <h3 id="sample-title">Agreeing on a secret with ECDH, X25519 or Diffie-Hellman</h3>
+      {{topic:key-agreement}}
+    </article>
+  </div>
+</section>
+
+<section class="wrap dates" id="dates" aria-labelledby="dates-title">
+  <h2 id="dates-title">NIST has set the dates</h2>
+  <p>RSA and elliptic curves protect most logins, certificates and connections today. A large quantum computer breaks them at every key size, so <a href="https://csrc.nist.gov/pubs/ir/8547/final">NIST IR 8547</a> retires them in two steps.</p>
+  <div class="chart" id="chart" style="--at:93.33%">
+    <p class="name">RSA, ECDSA, EdDSA, ECDH and DH</p>
+    <div class="phases">
+      <div class="allowed"><i></i><b>Allowed</b><span>until the end of 2030</span></div>
+      <div class="deprecated"><i></i><b>Deprecated</b><span>2031 to 2035</span></div>
+      <div class="disallowed"><i></i><b>Disallowed</b><span>from 2036</span></div>
+    </div>
+    <p class="name">ML-KEM, ML-DSA and SLH-DSA</p>
+    <div class="phases"><div class="approved"><i></i><b>Approved replacements</b><span>no end date</span></div></div>
+    <label class="name" for="year">How long must your data stay secret? Until <output id="chosen" for="year">2040</output></label>
+    <div class="slider"><i></i><input type="range" id="year" min="2026" max="2041" step="1" value="2040" aria-valuetext="2040"></div>
+    <div class="axis" aria-hidden="true"><span style="left:0">2026</span><span style="left:33.33%">2031</span><span style="left:66.67%">2036</span><span style="left:100%">2041</span></div>
+  </div>
+  <p class="verdict" id="verdict" aria-live="polite">Data that must stay secret until 2040 outlives the cryptography around it by 5 years. Whoever records it today can read it once a large quantum computer exists.</p>
+</section>
+
+<section class="wrap finds" id="checks" aria-labelledby="checks-title">
+  <div class="text">
+    <h2 id="checks-title">It reads code in nine languages</h2>
+    <p>QrypSol follows imports, constants and calls that span several lines, and skips comments and strings. It also reads Nginx, Docker, Kubernetes, Terraform, shell and config files, and knows the cryptography packages of npm, PyPI, Go and crates.io.</p>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">Language</th><th scope="col">Your code</th><th scope="col">What it finds</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">TypeScript</th><td><code>createECDH('secp384r1')</code></td><td>ECDH P-384</td></tr>
+      <tr><th scope="row">Python</th><td><code>ssl.SSLContext(ssl.PROTOCOL_TLSv1)</code></td><td>TLS 1.0</td></tr>
+      <tr><th scope="row">Go</th><td><code>rsa.GenerateKey(rand.Reader, 1024)</code></td><td>RSA-1024</td></tr>
+      <tr><th scope="row">Java</th><td><code>Cipher.getInstance("AES/ECB/PKCS5Padding")</code></td><td>AES-ECB</td></tr>
+      <tr><th scope="row">Kotlin</th><td><code>KeyAgreement.getInstance("X25519")</code></td><td>X25519</td></tr>
+      <tr><th scope="row">Rust</th><td><code>md5::compute(entry)</code></td><td>MD5</td></tr>
+      <tr><th scope="row">PHP</th><td><code>openssl_encrypt($value, 'aes-128-ecb', $key)</code></td><td>AES-128-ECB</td></tr>
+      <tr><th scope="row">Ruby</th><td><code>OpenSSL::PKey::EC.generate('prime256v1')</code></td><td>EC P-256</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="wrap places" aria-labelledby="places-title">
+  <h2 id="places-title">Use it where you already work</h2>
+  <dl>
+    <div><dt><a href="commands.html">Terminal</a></dt><dd>One npm command for macOS, Windows and Linux. Nothing to set up.</dd></div>
+    <div><dt><a href="desktop.html">Desktop app</a></dt><dd>Drop a folder on the window. It keeps a history, and watches a folder while you code.</dd></div>
+    <div><dt><a href="automate.html#commits">Git</a></dt><dd>Stops a commit that contains a key, before the key leaves your computer.</dd></div>
+    <div><dt><a href="automate.html#github">GitHub</a></dt><dd>Shows findings next to the changed lines of a pull request.</dd></div>
+    <div><dt><a href="automate.html#editor">VS Code</a></dt><dd>Underlines problems when you save. Works in Cursor and Windsurf too.</dd></div>
+    <div><dt><a href="automate.html#agents">AI agents</a></dt><dd>Gives Claude, Cursor and others these checks as tools, so they can check their own work.</dd></div>
+    <div><dt><a href="playground.html">Browser</a></dt><dd>Paste some code into the playground. The scanner runs inside the page.</dd></div>
+  </dl>
+</section>
+
+<section class="last" aria-labelledby="last-title">
+  <div class="wrap">
+    <h2 id="last-title">Your code never leaves your machine</h2>
+    <p>No account, no statistics, no upload. Keys are blacked out before a report is written. Two options use the network, and both are off until you type them: <code>probe</code> connects to the server you name, and <code>--ai-fix</code> sends short, redacted snippets to the AI provider whose key you set.</p>
+    <p class="actions"><a class="button light" href="start.html">Start your first scan</a> <a href="{{repo}}">Read the source code</a></p>
+  </div>
+</section>
+</main>

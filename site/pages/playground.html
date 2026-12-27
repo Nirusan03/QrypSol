@@ -1,0 +1,58 @@
+<!-- title: QrypSol playground: check a file in your browser
+     description: Paste code and see leaked secrets, weak settings and quantum-vulnerable cryptography, marked line by line and explained in plain words. The scanner runs inside the page and sends nothing. -->
+<main class="wrap" id="main">
+  <div class="intro">
+    <h1>Check a file in your browser</h1>
+    <p>Pick an example or paste your own code. The scanner runs inside this page. The page is not allowed to open network connections, so your code cannot leave it.</p>
+  </div>
+
+  <div class="bench">
+    <div class="editor">
+      <div class="presets" role="group" aria-label="Examples">
+        <button type="button" data-preset="node" aria-pressed="false">Node.js sign-in</button>
+        <button type="button" data-preset="python" aria-pressed="false">Python file signing</button>
+        <button type="button" data-preset="nginx" aria-pressed="false">Nginx with TLS 1.2</button>
+        <button type="button" data-preset="docker" aria-pressed="false">Dockerfile</button>
+      </div>
+      <div class="tools">
+        <label for="type">Checked as <select id="type"></select></label>
+        <button type="button" class="link" id="clear">Clear</button>
+      </div>
+      <div class="scroll" id="scroll">
+        <div class="sheet" id="sheet">
+          <div class="mirror" id="mirror" aria-hidden="true"></div>
+          <textarea id="code" aria-label="Your code" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <section class="results" aria-label="Results">
+      <div class="grades" id="grades"></div>
+      <div class="verdict">
+        <p id="summary" role="status"></p>
+        <button type="button" class="button primary" id="copy-prompt" disabled>Copy fix prompt</button>
+      </div>
+      <ul id="findings"></ul>
+    </section>
+  </div>
+
+  <section class="cbom" aria-labelledby="cbom-title">
+    <header>
+      <div>
+        <h2 id="cbom-title">Its cryptography, as a CBOM</h2>
+        <p>A list of every algorithm in the code, in CycloneDX 1.6 format. The command line tool writes one for a whole project.</p>
+      </div>
+      <button type="button" class="link" id="copy-cbom" disabled>Copy CBOM</button>
+    </header>
+    <div class="inventory">
+      <div>
+        <table id="algorithm-table">
+          <thead><tr><th scope="col">Algorithm</th><th scope="col">Status</th><th scope="col">Lines</th></tr></thead>
+          <tbody id="algorithms"></tbody>
+        </table>
+        <p id="no-algorithms" hidden>No cryptography found in this code.</p>
+      </div>
+      <pre id="cbom" tabindex="0" aria-label="CBOM as JSON"></pre>
+    </div>
+  </section>
+</main>

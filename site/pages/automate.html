@@ -1,0 +1,69 @@
+<!-- title: QrypSol in Git, GitHub Actions, VS Code and AI agents
+     description: Run QrypSol before every commit, in pull requests, in your editor and as a tool for Claude, Cursor and other AI agents. -->
+<h1>Git, CI and AI agents</h1>
+<p>A scan by hand finds the problems of today. These four ways find new ones without anybody having to remember.</p>
+
+<h2 id="commits">Before every commit</h2>
+<p>A Git hook is a small program that Git starts at a certain moment. This one looks at the files that you are about to commit:</p>
+<cmd>npx qrypsol guard install</cmd>
+<output command="git commit --message 'Add payments'">{{demo:guard}}</output>
+<p>A hook that you already have stays, and the check is added to it. If the project uses Husky, the command shows the line to add instead.</p>
+
+<h2 id="github">In pull requests on GitHub</h2>
+<p>Save this file in your repository. Findings then appear in the Security tab and next to the changed lines.</p>
+<file name=".github/workflows/qrypsol.yml">
+name: QrypSol
+on: pull_request
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Nirusan03/QrypSol@v{{major}}
+        with:
+          fail-on: critical
+      - uses: github/codeql-action/upload-sarif@v4
+        if: ${{ !cancelled() }}
+        with:
+          sarif_file: qrypsol.sarif
+</file>
+<p>Private repositories need GitHub Code Security for the last step. Without it, leave that step out. The gate still works.</p>
+
+<h2 id="ci">In any other build system</h2>
+<cmd>npx --yes qrypsol scan . --sarif --fail-on critical</cmd>
+<p><code>--yes</code> answers the question of npx, because nobody is there to do it. The job fails when something critical is found. The reports are written first, so you can keep them as artifacts.</p>
+<h3>A project with many old findings</h3>
+<p>Record them once and commit the file. From then on, only new problems fail the build:</p>
+<cmd>npx qrypsol baseline create</cmd>
+<cmd>npx --yes qrypsol scan . --baseline .qrypsol-baseline.json --fail-on high</cmd>
+
+<h2 id="editor">In VS Code</h2>
+<p>The extension underlines problems when you open or save a file. The light bulb copies a fix prompt or adds a comment that silences the line. The status bar shows both grades. Build it from the repository:</p>
+<cmd>cd extensions/vscode-qrypsol &amp;&amp; npm install &amp;&amp; npm run package</cmd>
+<cmd>code --install-extension vscode-qrypsol-{{version}}.vsix</cmd>
+<p>It works in Cursor and Windsurf too. Choose "Extensions: Install from VSIX" in the command palette.</p>
+
+<h2 id="agents">As a tool for AI agents</h2>
+<p>Your agent can check its own work. QrypSol speaks the Model Context Protocol (MCP), the common way to give an agent a tool. It runs on your computer.</p>
+<h3>Claude Code</h3>
+<cmd>claude mcp add qrypsol -- npx -y qrypsol mcp</cmd>
+<h3>Claude Desktop, Cursor and Windsurf</h3>
+<file name="claude_desktop_config.json, .cursor/mcp.json or mcp_config.json">
+{
+  "mcpServers": {
+    "qrypsol": {
+      "command": "npx",
+      "args": ["-y", "qrypsol", "mcp"]
+    }
+  }
+}
+</file>
+<p>In Claude Desktop, open Settings, Developer, Edit Config. In Cursor, save the file as <code>.cursor/mcp.json</code> in your project. Windsurf reads <code>~/.codeium/windsurf/mcp_config.json</code>.</p>
+<p>Then ask in your own words:</p>
+<file name="Message to your agent">
+Scan this project with QrypSol and fix the critical findings.
+</file>
+<p class="note">The tools change no files, and known secrets are blacked out in their answers. Your agent sends these answers to its AI provider, like everything else it reads. They include a few lines of code around each finding.</p>

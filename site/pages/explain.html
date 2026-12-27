@@ -1,0 +1,17 @@
+<!-- title: QrypSol explained: security and quantum problems in plain words
+     description: What each QrypSol finding means, what can happen, how soon to fix it and how. Written for people who are new to security and post-quantum cryptography. -->
+<h1>Explain a finding</h1>
+<p>Something in your report that you have never heard of? Type the rule, the algorithm or any word. Each explanation says what it is, why QrypSol shows it, what can happen, and how to fix it.</p>
+
+<div class="finder">
+  <input id="search" type="search" placeholder="For example pqc/md5, jwt, docker or stripe" aria-label="Search the explanations" autocomplete="off">
+  <output id="shown" aria-live="polite"></output>
+</div>
+<p class="none" id="none" hidden>Nothing matches. Try one word, such as the name of the algorithm. If you have a report open, use the rule from it, for example <code>secret/generic</code>.</p>
+
+<section class="group" aria-labelledby="basics">
+<h2 id="basics">Good to know first</h2>
+{{basics}}
+</section>
+
+{{topics}}

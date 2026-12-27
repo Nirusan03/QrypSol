@@ -1,0 +1,57 @@
+<!-- title: How to read a QrypSol report
+     description: What the grades, severities, deadlines and lists in a QrypSol report mean, and what to do with each part. -->
+<h1>Read the report</h1>
+<p>A scan writes <code>qrypsol-report.html</code>. It is one file that works offline. Open it in any browser, on any computer.</p>
+<figure class="shot">
+  <img class="only-light" src="img/report-light.webp" width="1280" height="860" alt="The top of a report: two grades on a scale from F to A, and the schedule with the years 2030 and 2035." loading="lazy">
+  <img class="only-dark" src="img/report-dark.webp" width="1280" height="860" alt="The top of a report in dark colours: two grades on a scale from F to A, and the schedule with the years 2030 and 2035." loading="lazy">
+  <figcaption>The report for a small example shop.</figcaption>
+</figure>
+
+<h2 id="top">The first sentence</h2>
+<p>Under the name of your project, one sentence says how things are. If you read nothing else, read that. The button next to it copies the whole fix plan for your AI agent.</p>
+
+<h2 id="grades-section">The two grades</h2>
+<p>Each grade is a point on a ruler from 0 to 100, with the letters below it.</p>
+<ul>
+<li><strong>Security hygiene</strong> is about problems that somebody can use against you today, such as leaked keys.</li>
+<li><strong>Quantum readiness</strong> is about your cryptography: what is broken already, and what has an end date.</li>
+</ul>
+<p>The worst open problem limits the grade. One critical finding always means an F, no matter how good the rest is.</p>
+
+<h2 id="schedule">The schedule</h2>
+<p>NIST, the US standards body, retires RSA and elliptic curves in two steps. The marker shows the date of your scan. After 2030 these algorithms are deprecated, which means that new systems should not use them. After 2035 they are not allowed any more.</p>
+
+<h2 id="start-here">Start here</h2>
+<p>The three most urgent subjects, with the reason in plain words. "Show how to fix it" jumps to the first place in your code.</p>
+
+<h2 id="findings">The findings</h2>
+<p>Every problem has its own row. Click one to open it:</p>
+<ul>
+<li><strong>On the left</strong> you see your code, why it matters, and the steps to fix it. "Copy fix prompt" gives you a message for your AI agent, for this finding only.</li>
+<li><strong>On the right</strong> you see the explanation: what it is, what can happen, and when you can leave it.</li>
+</ul>
+<p>Use the buttons above the list to show only one severity. The search finds files, rules and algorithms.</p>
+<div class="scroll"><table class="options">
+<thead><tr><th scope="col">Severity</th><th scope="col">What it means</th></tr></thead>
+<tbody>
+<tr><th scope="row">Critical</th><td>Somebody can use this now. Stop and fix it.</td></tr>
+<tr><th scope="row">High</th><td>A serious weakness that needs one more step. Fix it this week.</td></tr>
+<tr><th scope="row">Medium</th><td>A weakness in some situations, or an algorithm with an end date. Plan it.</td></tr>
+<tr><th scope="row">Low</th><td>Good to know. Fix it when you work on that file anyway.</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="cbom-section">The list of cryptography</h2>
+<p>All algorithms in your project, with their status and place. This list is called a CBOM, a cryptographic bill of materials. The same list is in <code>qrypsol-cbom.json</code> for other tools and for customers who ask for it.</p>
+<ul>
+<li><strong>Quantum-vulnerable:</strong> safe today, broken by a large quantum computer.</li>
+<li><strong>Weak today:</strong> already broken. Do not wait for 2030.</li>
+<li><strong>Quantum-safe:</strong> keep it.</li>
+</ul>
+
+<h2 id="packages">The packages</h2>
+<p>The cryptography packages that your project depends on, with known holes and a replacement. Packages that have nothing to do with cryptography are not in this list.</p>
+
+<h2 id="share">Before you share it</h2>
+<p>Keys that QrypSol recognises are blacked out. The report still says where your weak spots are, so send it only to people who should know, and keep it out of a public repository.</p>
