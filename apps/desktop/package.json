@@ -1,0 +1,55 @@
+{
+  "name": "qrypsol-desktop",
+  "productName": "QrypSol",
+  "version": "4.0.0",
+  "private": true,
+  "description": "Finds leaked secrets, unsafe settings and quantum-vulnerable cryptography in your projects, on your own computer.",
+  "author": {
+    "name": "Nirusan Hariharan",
+    "url": "https://github.com/Nirusan03"
+  },
+  "homepage": "https://github.com/Nirusan03/QrypSol",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Nirusan03/QrypSol.git",
+    "directory": "apps/desktop"
+  },
+  "type": "module",
+  "main": "dist/main/index.js",
+  "desktopName": "dev.qrypsol.desktop.desktop",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "electron-vite dev",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && electron-vite build",
+    "test": "vitest run",
+    "icons": "node scripts/icons.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "pack": "npm run build && electron-builder --dir --publish never",
+    "dist": "npm run build && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "happy-dom": "^21.0.4",
+    "lucide-react": "^1.96.0",
+    "playwright-core": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

@@ -18,5 +18,6 @@ qrypsol-cbom.json
 qrypsol-report.html
 qrypsol.sarif
 
-# Packaged extensions
+# Packaged extensions and installers
 *.vsix
+apps/desktop/release/
