@@ -105,7 +105,7 @@ export function renderTerminal(result: ScanResult, reports: readonly WrittenRepo
   out.push(severityTable(findings), '');
 
   if (findings.length === 0) {
-    out.push(chalk.green('No findings.'), '');
+    out.push(chalk.green(coverage.baseline?.known ? 'No new findings.' : 'No findings.'), '');
   } else {
     out.push(findingsTable(findings, limit));
     if (findings.length > limit) out.push(chalk.dim(`  ${findings.length - limit} more in the reports below.`));

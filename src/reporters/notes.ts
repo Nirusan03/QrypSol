@@ -3,6 +3,12 @@ import type { ScanResult } from '../engine/types.js';
 /** Says what the scores do not cover, so a high grade is never mistaken for full coverage. */
 export function coverageNotes({ coverage, scores }: ScanResult): string[] {
   const notes: string[] = [];
+  if (coverage.baseline) {
+    const { known, fixed } = coverage.baseline;
+    if (known > 0) notes.push(`${known === 1 ? '1 known finding is' : `${known} known findings are`} in the baseline and not listed here. The scores still count ${known === 1 ? 'it' : 'them'}.`);
+    if (fixed > 0 && known > 0) notes.push(`${fixed} ${fixed === 1 ? 'finding' : 'findings'} from the baseline no longer ${fixed === 1 ? 'occurs' : 'occur'}. Run qrypsol baseline create to remove ${fixed === 1 ? 'it' : 'them'}, so ${fixed === 1 ? 'it' : 'they'} cannot come back unseen.`);
+    if (fixed > 0 && known === 0) notes.push('No finding of the baseline occurs in this scan. If you did not fix them all, check that the baseline was created for the same folder.');
+  }
   const unsupported = Object.entries(coverage.secretsOnly).sort((a, b) => b[1] - a[1]);
   if (unsupported.length > 0) {
     const kinds = unsupported.map(([ext, total]) => `${total} ${ext}`).join(', ');

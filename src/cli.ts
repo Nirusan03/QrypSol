@@ -7,6 +7,7 @@ import type { DepsCommandOptions } from './commands/deps.js';
 import type { HardenCommandOptions } from './commands/harden.js';
 import type { ScanCommandOptions } from './commands/scan.js';
 import { UserError } from './engine/errors.js';
+import { BASELINE_FILE } from './engine/outputs.js';
 import { VERSION } from './version.js';
 
 // Commands are imported when they run. The pre-commit hook starts QrypSol on every commit, so startup has to be short.
@@ -32,12 +33,25 @@ program
   .option('--sarif', 'also write qrypsol.sarif (SARIF 2.1.0) for GitHub code scanning')
   .addOption(new Option('--format <name>', 'also write this report format. The same as --sarif').choices(['sarif']))
   .option('--fail-on <severity>', 'exit with code 1 if a finding is this severe or worse: critical, high, medium or low', parseThreshold)
+  .option('--baseline <file>', 'leave out the findings in this file, so only new ones are reported and can fail the gate')
   .option('--open', 'open the dashboard in your browser when the scan finishes')
   .option('--ai-fix', 'add suggested patches to the top findings, using your own ANTHROPIC_API_KEY or OPENAI_API_KEY. Sends redacted snippets to that provider')
   .action(async (target: string, options: ScanCommandOptions) => {
     const { runScan } = await import('./commands/scan.js');
     const { failed } = await runScan(target, options);
     if (failed) process.exitCode = 1;
+  });
+
+program
+  .command('baseline')
+  .description('record the findings a project already has, so that scans can report only new ones')
+  .command('create')
+  .description('scan a project and write its findings to a baseline file')
+  .argument('[target]', 'project folder or .zip file', '.')
+  .option('-o, --output <file>', 'where to write the baseline', BASELINE_FILE)
+  .action(async (target: string, options: { output: string }) => {
+    const { runBaselineCreate } = await import('./commands/baseline.js');
+    await runBaselineCreate(target, options);
   });
 
 program
