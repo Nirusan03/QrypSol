@@ -1,0 +1,117 @@
+# Builds QrypSol Desktop for Windows, macOS and Linux and attaches the installers to a GitHub release.
+# Push a version tag such as v4.0.0 to start it. A run that is started by hand only builds and tests.
+name: Release desktop app
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    # Tags such as v3 only point the GitHub Action to its latest version. They are not a release.
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.ref_name, '.') }}
+    name: Build on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            files: apps/desktop/release/*.exe
+          - os: macos-latest
+            files: |
+              apps/desktop/release/*.dmg
+              apps/desktop/release/*.zip
+          - os: ubuntu-latest
+            files: |
+              apps/desktop/release/*.deb
+              apps/desktop/release/*.AppImage
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/desktop/package-lock.json
+
+      # The app is built from the engine in src/, which needs its own packages.
+      - name: Install the packages
+        run: |
+          npm ci
+          npm ci --prefix apps/desktop
+
+      - name: Test
+        working-directory: apps/desktop
+        run: npm test
+
+      - name: Build the installers
+        working-directory: apps/desktop
+        env:
+          # A tag sets the version. Without one, the version in package.json stays.
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          npm run build
+          npx electron-builder --publish never ${VERSION:+"-c.extraMetadata.version=${VERSION#v}"}
+
+      - name: Try the packaged app
+        working-directory: apps/desktop
+        run: ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum' || '' }} npm run smoke -- --packaged
+
+      - name: Keep the installers
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: installers-${{ runner.os }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    if: ${{ github.event_name == 'push' }}
+    name: Attach to the release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # to create the release and add files to it
+    steps:
+      - name: Collect the installers
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: installers-*
+          path: installers
+          merge-multiple: true
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd installers
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --title "QrypSol $TAG" --generate-notes
+          fi
+          gh release upload "$TAG" -- * --clobber
