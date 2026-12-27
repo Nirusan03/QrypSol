@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QrypSol: find leaked secrets and quantum-vulnerable cryptography</title>
+<meta name="description" content="QrypSol checks your code for leaked secrets, weak settings and cryptography that a quantum computer will break. It runs on your machine and writes a fix plan for your AI coding agent.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#10151f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="QrypSol">
+<meta property="og:description" content="Find leaked secrets and quantum-vulnerable cryptography in your code, without uploading it.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2310151f'/%3E%3Cpath fill='%238ba8f8' transform='translate(8.5 5.5) scale(3)' d='M1 0h3v1h-3zM0 1h1v5h-1zM4 1h1v4h-1zM2 4h1v1h-1zM3 5h1v1h-1zM1 6h2v1h-2zM4 6h1v1h-1z'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: dark;
+  --page: #10151f;
+  --surface: #181f2c;
+  --well: #0b0f17;
+  --line: #2e3a4e;
+  --ink: #e9eef6;
+  --ink-2: #a3b0c4;
+  --accent: #8ba8f8;
+  --red: #f2686c;
+  --yellow: #fbb315;
+  --green: #45c963;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: Menlo, Consolas, "DejaVu Sans Mono", "Roboto Mono", ui-monospace, monospace;
+  --gutter: clamp(20px, 4vw, 48px);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.6 var(--sans); overflow-wrap: break-word; }
+h1, h2, h3, p, pre, ol, ul, dl, dd, figure { margin: 0; padding: 0; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+code, pre { font-family: var(--mono); }
+:not(pre) > code { font-size: 0.88em; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.wrap { max-width: 1240px; margin-inline: auto; padding-inline: var(--gutter); }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 16px; z-index: 1; background: var(--page); padding: 8px 12px; }
+section { padding-block: clamp(72px, 10vw, 128px); }
+h2 { font-size: clamp(30px, 4.2vw, 48px); line-height: 1.1; font-weight: 650; letter-spacing: -0.025em; text-wrap: balance; }
+h3 { font-size: 21px; line-height: 1.3; font-weight: 640; letter-spacing: -0.01em; }
+.lede { margin-top: 18px; max-width: 62ch; color: var(--ink-2); }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; padding-top: 28px; }
+.logo { display: block; width: 232px; height: auto; }
+.logo .solid { fill: var(--ink); }
+.logo .edge { fill: none; stroke: #5d7198; stroke-width: 0.22; }
+.top nav { display: flex; flex-wrap: wrap; gap: 6px 26px; font-size: 16px; }
+.top nav a { color: var(--ink-2); text-decoration: none; padding-block: 6px; }
+.top nav a:hover { color: var(--ink); text-decoration: underline; }
+
+.hero { padding-top: clamp(52px, 7vw, 92px); padding-bottom: 0; }
+h1 { font-size: clamp(42px, 5.9vw, 78px); line-height: 1.04; font-weight: 680; letter-spacing: -0.038em; }
+h1 span { display: block; }
+.hero .lede { margin-top: 28px; font-size: clamp(17px, 1.6vw, 20px); }
+.actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; margin-top: 32px; }
+.command { display: flex; align-items: center; max-width: 100%; background: var(--well); border: 1px solid var(--line); border-radius: 8px; }
+.command code { padding: 14px 6px 14px 18px; font-size: 15px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.command code::before { content: "$ "; color: var(--ink-2); }
+.copy { align-self: stretch; min-width: 84px; padding: 0 16px; border: 0; background: none; color: var(--accent); font-size: 15px; font-weight: 600; cursor: pointer; border-radius: 0 7px 7px 0; }
+.copy:hover { background: var(--surface); }
+.button { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 8px; background: var(--accent); color: #0d1424; font-weight: 640; font-size: 16px; text-decoration: none; }
+.button:hover { background: #a9bffb; }
+.small { margin-top: 16px; font-size: 15px; color: var(--ink-2); }
+
+.demo { display: grid; grid-template-columns: 232px minmax(0, 1fr); margin-top: clamp(48px, 6vw, 80px); background: var(--well); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.tabs { display: flex; flex-direction: column; background: var(--surface); }
+.tabs button { padding: 16px 20px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer; color: var(--ink-2); }
+.tabs b { display: block; font: 600 14px/1.5 var(--mono); }
+.tabs span { display: block; font-size: 14px; line-height: 1.4; margin-top: 3px; }
+.tabs button:hover { color: var(--ink); }
+.tabs [aria-selected="true"] { background: var(--well); color: var(--ink); }
+.tabs [aria-selected="true"] b { color: var(--accent); }
+.tabs button:focus-visible { outline-offset: -3px; }
+.screen { min-width: 0; }
+.prompt { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 0 12px 0 22px; border-bottom: 1px solid var(--line); font: 14px/1.4 var(--mono); }
+.prompt code::before { content: "$ "; color: var(--ink-2); }
+.replay { border: 0; background: none; color: var(--accent); font: 600 14px/1 var(--sans); padding: 10px; cursor: pointer; white-space: nowrap; border-radius: 6px; }
+.replay:hover { background: var(--surface); }
+.screen pre { height: 484px; overflow: auto; padding: 18px 22px; font-size: 13px; line-height: 1.22; tab-size: 2; scrollbar-color: var(--line) transparent; }
+i { font-style: normal; }
+i.b { font-weight: 700; }
+i.d { color: #8593aa; }
+i.line { color: #46566f; }
+i.red { color: var(--red); }
+i.yellow { color: var(--yellow); }
+i.green { color: var(--green); }
+i.blue { color: var(--accent); }
+i.cyan { color: #6cc6e0; }
+i.badge { background: #c9353b; color: #fff; }
+
+.features { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 56px clamp(24px, 3vw, 48px); margin-top: clamp(40px, 5vw, 64px); }
+.features p { margin-top: 10px; color: var(--ink-2); }
+.wide { grid-column: span 7; }
+.narrow { grid-column: span 5; }
+.quarter { grid-column: span 3; padding-top: 20px; border-top: 2px solid var(--line); }
+.quarter p { font-size: 16px; }
+.specimen { margin-top: 22px; background: var(--well); border-radius: 10px; overflow-x: auto; font-size: 13px; }
+table.specimen { width: 100%; border-collapse: collapse; }
+.specimen th, .specimen td { padding: 9px 16px; text-align: left; vertical-align: baseline; }
+.specimen thead th { font: 600 14px/1.4 var(--sans); color: var(--ink-2); border-bottom: 1px solid var(--line); }
+.specimen tbody th { font: 600 15px/1.4 var(--sans); white-space: nowrap; }
+.specimen tbody tr + tr > * { border-top: 1px solid #1c2431; }
+.specimen td code { font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+.specimen td:last-child { font-size: 15px; white-space: nowrap; }
+pre.specimen { padding: 18px 20px; line-height: 1.6; white-space: pre-wrap; }
+.play { margin-top: 12px; padding: 4px 0; border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 16px; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.play:hover { text-decoration-thickness: 2px; }
+
+.dates { background: var(--surface); }
+.chart { margin-top: clamp(40px, 5vw, 64px); }
+.row + .row { margin-top: 26px; }
+.row > p, .row > label { display: block; font-weight: 600; font-size: 16px; margin-bottom: 8px; }
+.bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); height: 64px; font-size: 15px; line-height: 1.3; }
+.bar > div { display: flex; flex-direction: column; justify-content: center; padding: 0 14px; min-width: 0; color: #0d1424; }
+.bar b { font-weight: 680; }
+.allowed { background: #93a5c2; border-radius: 8px 0 0 8px; }
+.deprecated { background: var(--yellow); margin-left: 2px; }
+.disallowed { background: var(--red); border-radius: 0 8px 8px 0; margin-left: 2px; }
+.approved { grid-column: 1 / -1; background: var(--green); border-radius: 8px; }
+.track { position: relative; height: 44px; }
+.track .fill { position: absolute; inset: 10px auto 10px 0; width: var(--at); background: var(--accent); border-radius: 8px 0 0 8px; }
+.track .rail { position: absolute; inset: 10px 0; border-radius: 8px; background: var(--well); }
+.track input { position: absolute; left: -14px; width: calc(100% + 28px); height: 44px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: ew-resize; }
+.track input::-webkit-slider-runnable-track { height: 44px; background: none; }
+.track input::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 44px; border: 4px solid var(--surface); border-radius: 10px; background: var(--ink); }
+.track input::-moz-range-track { height: 44px; background: none; }
+.track input::-moz-range-thumb { box-sizing: border-box; width: 28px; height: 44px; border: 4px solid var(--surface); border-radius: 10px; background: var(--ink); }
+.axis { position: relative; height: 24px; margin-top: 8px; font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.axis span { position: absolute; transform: translateX(-50%); }
+.axis span:first-child { transform: none; }
+.axis span:last-child { transform: translateX(-100%); }
+.verdict { margin-top: 28px; max-width: 46ch; min-height: 5.2em; font-size: clamp(20px, 2.2vw, 26px); line-height: 1.35; letter-spacing: -0.01em; text-wrap: pretty; }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px clamp(24px, 3vw, 48px); margin-top: 56px; list-style: none; counter-reset: step; }
+.steps li { counter-increment: step; }
+.steps h3::before { content: counter(step) ". "; color: var(--ink-2); }
+.steps p { margin-top: 8px; font-size: 16px; color: var(--ink-2); }
+
+.ci { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px clamp(32px, 5vw, 80px); align-items: start; }
+.ci dl { margin-top: 32px; }
+.ci dt { font-weight: 640; }
+.ci dd { margin-top: 4px; font-size: 16px; color: var(--ink-2); }
+.ci dd + dt { margin-top: 22px; }
+.file { background: var(--well); border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.file figcaption span { min-width: 0; padding-block: 10px; overflow-wrap: anywhere; }
+.file figcaption { display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding-left: 20px; border-bottom: 1px solid var(--line); font: 14px/1.4 var(--mono); color: var(--ink-2); }
+.file figcaption .copy { min-height: 48px; font-family: var(--sans); border-radius: 0 9px 0 0; }
+.file pre { padding: 20px; font-size: 14px; line-height: 1.6; overflow-x: auto; }
+
+.last { border-top: 1px solid var(--line); }
+footer { padding-block: 32px 48px; border-top: 1px solid var(--line); font-size: 15px; color: var(--ink-2); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 960px) {
+  .demo { grid-template-columns: minmax(0, 1fr); }
+  .tabs { flex-direction: row; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
+  .tabs button { flex: 1 0 auto; border-bottom: 0; padding: 14px 18px; }
+  .tabs span { display: none; }
+  .wide, .narrow { grid-column: 1 / -1; }
+  .quarter { grid-column: span 6; }
+  .ci, .steps { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .quarter { grid-column: 1 / -1; }
+  .logo { width: 190px; }
+  .screen pre { height: 400px; padding: 14px; font-size: 11px; }
+  .prompt { padding-left: 14px; }
+  .command { flex: 1 1 100%; }
+  .command code { flex: 1; font-size: 14px; padding-left: 14px; }
+  .specimen thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .specimen tbody, .specimen tbody tr { display: grid; }
+  .specimen tbody tr { grid-template-columns: 1fr auto; padding: 10px 14px; }
+  .specimen tbody tr + tr { border-top: 1px solid #1c2431; }
+  .specimen tbody tr > * { padding: 0; border: 0 !important; }
+  .specimen tbody td:nth-child(2) { grid-area: 2 / 1 / auto / span 2; }
+  .bar { height: 78px; font-size: 14px; }
+  .bar > div { padding-inline: 8px; }
+  .verdict { min-height: 6.8em; }
+  .file pre { font-size: 12.5px; padding: 16px; }
+}
+@media (max-width: 350px) {
+  .bar { font-size: 12.5px; }
+  .bar > div { padding-inline: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap top">
+  <svg class="logo" viewBox="0 0 59 12" role="img" aria-label="QrypSol"><path class="edge" d="M7 1h.5v1M15 1h.5v1M19 1h.5v1M25 1h.5v1M32 1h.5v1M41 1h.5v1M49 1h.5v1M53 1h.5v1M3 3h-.5v1M3 3h1M4 3h1M5 3h1M8 3h.5v1M12 3h-.5v1M12 3h1M13 3h1M16 3h.5v1M17.5 2v1h.5M20 3h.5v1M25 3h-.5v1M25.5 2v1h-.5M29 3h-.5v1M29 3h1M30 3h1M33 3h.5v1M37 3h-.5v1M37 3h1M38 3h1M39 3h1M40 3h1M41.5 2v1h-.5M45 3h-.5v1M45 3h1M46 3h1M47 3h1M50 3h.5v1M53.5 2v2M2.5 4v2M8.5 4v2M16 5h-.5v1M16.5 4v1h-.5M18.5 4v1h.5M24 5h-.5v1M24.5 4v1h-.5M33 5h-.5v1M33.5 4v1h-.5M41 5h.5v1M44.5 4v2M50.5 4v2M53.5 4v2M2.5 6v2M8.5 6v2M12 7h-.5v1M12 7h1M13 7h1M16 7h.5v1M19.5 6v1h.5M23 7h-.5v1M23.5 6v1h-.5M29 7h-.5v1M29 7h1M30 7h1M31 7h1M32.5 6v1h-.5M34.5 6v1h.5M35 7h1M36 7h1M37 7h1M38 7h1M41.5 6v2M44.5 6v2M50.5 6v2M53.5 6v2M0.5 8v1h.5M8 9h-.5v1M8.5 8v1h-.5M11.5 8v2M16.5 8v2M22.5 8v2M28.5 8v2M41.5 8v2M42.5 8v1h.5M50 9h-.5v1M50.5 8v1h-.5M58 9h.5v1M1.5 10v1h.5M2 11h1M3 11h1M6 11h1M7.5 10v1h-.5M9.5 10v1h.5M10 11h1M11.5 10v1h-.5M14.5 10v1h.5M15 11h1M16.5 10v1h-.5M20.5 10v1h.5M21 11h1M22.5 10v1h-.5M26.5 10v1h.5M27 11h1M28.5 10v1h-.5M34.5 10v1h.5M35 11h1M36 11h1M37 11h1M38 11h1M39 11h1M40 11h1M41.5 10v1h-.5M43.5 10v1h.5M44 11h1M45 11h1M46 11h1M47 11h1M48 11h1M49.5 10v1h-.5M51.5 10v1h.5M52 11h1M53 11h1M54 11h1M55 11h1M56 11h1M57 11h1M58.5 10v1h-.5"/><path class="solid" d="M1 0h6v2h-6zM9 0h6v2h-6zM17 0h2v2h-2zM23 0h2v2h-2zM26 0h6v2h-6zM34 0h7v2h-7zM43 0h6v2h-6zM51 0h2v2h-2zM0 2h2v2h-2zM6 2h2v2h-2zM9 2h2v2h-2zM14 2h2v2h-2zM18 2h2v2h-2zM22 2h2v2h-2zM26 2h2v2h-2zM31 2h2v2h-2zM34 2h2v2h-2zM42 2h2v2h-2zM48 2h2v2h-2zM51 2h2v2h-2zM0 4h2v2h-2zM6 4h2v2h-2zM9 4h6v2h-6zM19 4h4v2h-4zM26 4h6v2h-6zM34 4h7v2h-7zM42 4h2v2h-2zM48 4h2v2h-2zM51 4h2v2h-2zM0 6h2v2h-2zM3 7h2v1h-2zM6 6h2v2h-2zM9 6h2v2h-2zM14 6h2v2h-2zM20 6h2v2h-2zM26 6h2v2h-2zM39 6h2v2h-2zM42 6h2v2h-2zM48 6h2v2h-2zM51 6h2v2h-2zM1 8h6v2h-6zM9 8h2v2h-2zM14 8h2v2h-2zM20 8h2v2h-2zM26 8h2v2h-2zM34 8h7v2h-7zM43 8h6v2h-6zM51 8h7v2h-7zM4 10h2v1h-2z"/></svg>
+  <nav aria-label="Main">
+    <a href="#checks">What it checks</a>
+    <a href="#dates">Deadlines</a>
+    <a href="#ci">CI and commits</a>
+    <a href="playground.html">Playground</a>
+    <a href="https://github.com/Nirusan03/QrypSol">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="hero wrap">
+  <h1><span>Your RSA keys have an end date. </span><span>Find them first.</span></h1>
+  <p class="lede">QrypSol checks your code for leaked secrets, weak settings and cryptography that a quantum computer will break. Then it writes a fix plan that your AI coding agent can follow. It runs on your machine and uploads nothing.</p>
+  <div class="actions">
+    <div class="command"><code id="install">npx qrypsol scan . --open</code><button type="button" class="copy" data-copy="install" aria-label="Copy the command">Copy</button></div>
+    <a class="button" href="https://github.com/Nirusan03/QrypSol"><svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38l-.01-1.49c-2.23.48-2.7-.95-2.7-.95-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.83-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>View on GitHub</a>
+  </div>
+  <p class="small"><a href="playground.html">Try it in your browser first</a>. Free and open source under the MIT licence. Needs Node.js 20 or later.</p>
+
+  <div class="demo" id="demo">
+    <div class="tabs" role="tablist" aria-label="Commands">
+      <button type="button" role="tab" id="tab-scan" aria-controls="out-scan" aria-selected="true" data-command="npx qrypsol scan . --sarif --fail-on critical"><b>scan</b><span>Secrets, unsafe code and cryptography</span></button>
+      <button type="button" role="tab" id="tab-harden" aria-controls="out-harden" aria-selected="false" tabindex="-1" data-command="npx qrypsol harden ."><b>harden</b><span>Docker, Compose, Kubernetes and Terraform</span></button>
+      <button type="button" role="tab" id="tab-guard" aria-controls="out-guard" aria-selected="false" tabindex="-1" data-command="git commit --message 'Add payments'"><b>guard</b><span>A check before every commit</span></button>
+      <button type="button" role="tab" id="tab-probe" aria-controls="out-probe" aria-selected="false" tabindex="-1" data-command="npx qrypsol probe https://example.com"><b>probe</b><span>The TLS setup of a live server</span></button>
+    </div>
+    <div class="screen">
+      <div class="prompt"><code id="typed">npx qrypsol scan . --sarif --fail-on critical</code><button type="button" class="replay" id="replay">Play again</button></div>
+      <pre role="tabpanel" tabindex="0" id="out-scan" aria-labelledby="tab-scan"><i class="b">Scanned</i> vulnerable-app <i class="d">(23 files, 0.05s)</i>
+
+  Security hygiene    <i class="d">░░░░░░░░░░░░░░░░░░░░░░░░</i>  <i class="b red">F </i>  <i class="d">0/100</i>
+  Quantum readiness   <i class="d">░░░░░░░░░░░░░░░░░░░░░░░░</i>  <i class="b red">F </i>  <i class="d">0/100</i>
+
+<i class="line">┌──────────┬──────────────────┬───────────────────┬───────┐</i>
+<i class="line">│</i> <i class="b">Severity</i> <i class="line">│</i> <i class="b">Security hygiene</i> <i class="line">│</i> <i class="b">Quantum readiness</i> <i class="line">│</i> <i class="b">Total</i> <i class="line">│</i>
+<i class="line">├──────────┼──────────────────┼───────────────────┼───────┤</i>
+<i class="line">│</i> <i class="b badge">CRITICAL</i> <i class="line">│</i>               12 <i class="line">│</i>                 4 <i class="line">│</i>    16 <i class="line">│</i>
+<i class="line">├──────────┼──────────────────┼───────────────────┼───────┤</i>
+<i class="line">│</i> <i class="red">HIGH</i>     <i class="line">│</i>               20 <i class="line">│</i>                43 <i class="line">│</i>    63 <i class="line">│</i>
+<i class="line">├──────────┼──────────────────┼───────────────────┼───────┤</i>
+<i class="line">│</i> <i class="yellow">MEDIUM</i>   <i class="line">│</i>                6 <i class="line">│</i>                28 <i class="line">│</i>    34 <i class="line">│</i>
+<i class="line">├──────────┼──────────────────┼───────────────────┼───────┤</i>
+<i class="line">│</i> <i class="blue">LOW</i>      <i class="line">│</i>                1 <i class="line">│</i>                 5 <i class="line">│</i>     6 <i class="line">│</i>
+<i class="line">└──────────┴──────────────────┴───────────────────┴───────┘</i>
+
+<i class="line">┌──────────┬──────────────────────────────────────────────────┬──────────────────────────────────────┐</i>
+<i class="line">│</i> <i class="b">Severity</i> <i class="line">│</i> <i class="b">Finding</i>                                          <i class="line">│</i> <i class="b">Location</i>                             <i class="line">│</i>
+<i class="line">├──────────┼──────────────────────────────────────────────────┼──────────────────────────────────────┤</i>
+<i class="line">│</i> <i class="b badge">CRITICAL</i> <i class="line">│</i> RSA key generation<i class="d"> (RSA-1024)</i>                    <i class="line">│</i> legacy/portal/login.php:12           <i class="line">│</i>
+<i class="line">├──────────┼──────────────────────────────────────────────────┼──────────────────────────────────────┤</i>
+<i class="line">│</i> <i class="b badge">CRITICAL</i> <i class="line">│</i> RSA key generation<i class="d"> (RSA-1024)</i>                    <i class="line">│</i> server.ts:23                         <i class="line">│</i>
+<i class="line">├──────────┼──────────────────────────────────────────────────┼──────────────────────────────────────┤</i>
+<i class="line">│</i> <i class="b badge">CRITICAL</i> <i class="line">│</i> RSA key generation<i class="d"> (RSA-1024)</i>                    <i class="line">│</i> services/gateway/main.go:23          <i class="line">│</i>
+<i class="line">├──────────┼──────────────────────────────────────────────────┼──────────────────────────────────────┤</i>
+<i class="line">│</i> <i class="b badge">CRITICAL</i> <i class="line">│</i> SSLv2 or SSLv3 enabled<i class="d"> (SSLv3)</i>                   <i class="line">│</i> nginx.conf:13                        <i class="line">│</i>
+<i class="line">├──────────┼──────────────────────────────────────────────────┼──────────────────────────────────────┤</i>
+<i class="line">│</i> <i class="b badge">CRITICAL</i> <i class="line">│</i> Anthropic API key in source                      <i class="line">│</i> .env.example:4                       <i class="line">│</i>
+<i class="line">├──────────┼──────────────────────────────────────────────────┼──────────────────────────────────────┤</i>
+<i class="line">│</i> <i class="b badge">CRITICAL</i> <i class="line">│</i> AWS secret access key in source                  <i class="line">│</i> .env.example:3                       <i class="line">│</i>
+<i class="line">├──────────┼──────────────────────────────────────────────────┼──────────────────────────────────────┤</i>
+<i class="line">│</i> <i class="b badge">CRITICAL</i> <i class="line">│</i> GitHub token in source                           <i class="line">│</i> auth.py:15                           <i class="line">│</i>
+<i class="line">├──────────┼──────────────────────────────────────────────────┼──────────────────────────────────────┤</i>
+<i class="line">│</i> <i class="b badge">CRITICAL</i> <i class="line">│</i> OpenAI API key in source                         <i class="line">│</i> server.ts:11                         <i class="line">│</i>
+<i class="line">├──────────┼──────────────────────────────────────────────────┼──────────────────────────────────────┤</i>
+<i class="line">│</i> <i class="b badge">CRITICAL</i> <i class="line">│</i> Private key in source<i class="d"> (RSA PRIVATE KEY)</i>          <i class="line">│</i> deploy/dev-key.pem:1                 <i class="line">│</i>
+<i class="line">├──────────┼──────────────────────────────────────────────────┼──────────────────────────────────────┤</i>
+<i class="line">│</i> <i class="b badge">CRITICAL</i> <i class="line">│</i> Stripe live key in source                        <i class="line">│</i> server.ts:12                         <i class="line">│</i>
+<i class="line">├──────────┼──────────────────────────────────────────────────┼──────────────────────────────────────┤</i>
+<i class="line">│</i> <i class="b badge">CRITICAL</i> <i class="line">│</i> Supabase service_role key in source              <i class="line">│</i> .env.example:7                       <i class="line">│</i>
+<i class="line">├──────────┼──────────────────────────────────────────────────┼──────────────────────────────────────┤</i>
+<i class="line">│</i> <i class="b badge">CRITICAL</i> <i class="line">│</i> Shell command built from variables               <i class="line">│</i> server.ts:64                         <i class="line">│</i>
+<i class="line">└──────────┴──────────────────────────────────────────────────┴──────────────────────────────────────┘</i>
+<i class="d">  107 more in the reports below.</i>
+
+<i class="b">Algorithms found</i>  <i class="red">16 quantum-vulnerable</i>, <i class="yellow">10 weak</i>, <i class="green">7 quantum-safe</i>
+
+<i class="b">Crypto packages</i>   <i class="red">9 to replace</i>, <i class="yellow">4 to review</i>, <i class="green">1 post-quantum ready</i>
+
+<i class="b">Reports</i>
+  Fix plan   <i class="cyan">CLAUDE_SECURITY_FIX.md</i>
+  Dashboard  <i class="cyan">qrypsol-report.html</i>
+  CBOM       <i class="cyan">qrypsol-cbom.json</i>
+  SARIF      <i class="cyan">qrypsol.sarif</i>
+
+<i class="b red">Gate failed</i>: 16 findings are critical. Exiting with code 1.</pre>
+      <pre role="tabpanel" tabindex="0" id="out-harden" aria-labelledby="tab-harden" hidden><i class="b">Checked</i> vulnerable-app <i class="d">(1 Dockerfile, 1 Compose file, 1 Kubernetes manifest, 2 Terraform files, 0.01s)</i>
+
+<i class="red">✗</i> <i class="b badge">CRITICAL</i>  <i class="b">Container can control the container runtime</i>  <i class="d">iac/docker-socket</i>
+    <i class="cyan">deploy/k8s/api.yaml:32</i>  /var/run/docker.sock
+    <i class="cyan">docker-compose.yml:30 </i>  /var/run/docker.sock in agent
+
+    The runtime socket accepts commands from anyone who can open it. A process with access can start
+    a privileged container and take over the host. Mounting it read-only does not help.
+
+    <i class="b">Fix</i> <i class="d">for deploy/k8s/api.yaml:32</i>
+      <i class="d"># Remove the volume "docker" and its volumeMounts entry.</i>
+      <i class="d"># To read metadata about pods, use the Kubernetes API with a service account instead.</i>
+
+    <i class="b">Fix</i> <i class="d">for docker-compose.yml:30</i>
+      <i class="green">services:</i>
+      <i class="green">  socket-proxy:</i>
+      <i class="green">    image: tecnativa/docker-socket-proxy</i>
+      <i class="green">    environment: { CONTAINERS: 1 } # read access to this part of the API only</i>
+      <i class="green">    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]</i>
+      <i class="green">  agent:</i>
+      <i class="green">    environment: { DOCKER_HOST: "tcp://socket-proxy:2375" }</i>
+
+</pre>
+      <pre role="tabpanel" tabindex="0" id="out-guard" aria-labelledby="tab-guard" hidden><i class="b red">✗ QrypSol stopped this commit.</i> 2 problems in the staged files:
+
+  <i class="b badge">CRITICAL</i> <i class="b">Stripe live key in source</i>  <i class="d">secret/stripe-live-key</i>
+    <i class="cyan">pay.js:3</i>  <i class="d">const stripe = new Stripe('sk_live_[REDACTED]');</i>
+
+  <i class="yellow">MEDIUM</i> <i class="b">Classical digital signature (RSA or ECDSA)</i> (RSA)  <i class="d">pqc/classical-signature</i>
+    <i class="cyan">pay.js:2</i>  <i class="d">export const sign = crypto.createSign('RSA-SHA256');</i>
+    Move to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) for long-lived roots.
+
+Move secrets to environment variables, then stage the file again. A real key that was ever pushed has to be replaced too.
+False alarm? Add a comment with <i class="b">qrypsol-ignore secret/stripe-live-key</i> on the line above.
+To commit anyway: <i class="b">git commit --no-verify</i></pre>
+      <pre role="tabpanel" tabindex="0" id="out-probe" aria-labelledby="tab-probe" hidden><i class="line">┌────────────────────────────┬───────────┬──────────────────────────────────────────────────────────┐</i>
+<i class="line">│</i> <i class="b">Check</i>                      <i class="line">│</i> <i class="b">Result</i>    <i class="line">│</i> <i class="b">Found</i>                                                    <i class="line">│</i>
+<i class="line">├────────────────────────────┼───────────┼──────────────────────────────────────────────────────────┤</i>
+<i class="line">│</i> TLS version                <i class="line">│</i> <i class="green">OK</i>        <i class="line">│</i> TLS 1.3                                                  <i class="line">│</i>
+<i class="line">├────────────────────────────┼───────────┼──────────────────────────────────────────────────────────┤</i>
+<i class="line">│</i> Key exchange               <i class="line">│</i> <i class="green">OK</i>        <i class="line">│</i> X25519MLKEM768                                           <i class="line">│</i>
+<i class="line">├────────────────────────────┼───────────┼──────────────────────────────────────────────────────────┤</i>
+<i class="line">│</i> Cipher suite               <i class="line">│</i> <i class="green">OK</i>        <i class="line">│</i> TLS_AES_256_GCM_SHA384                                   <i class="line">│</i>
+<i class="line">├────────────────────────────┼───────────┼──────────────────────────────────────────────────────────┤</i>
+<i class="line">│</i> Certificate key            <i class="line">│</i> <i class="yellow">MEDIUM</i>    <i class="line">│</i> ECDSA P-256                                              <i class="line">│</i>
+<i class="line">│</i>                            <i class="line">│</i>           <i class="line">│</i> <i class="d">Classical algorithm. Automate renewal, so you can switch</i> <i class="line">│</i>
+<i class="line">│</i>                            <i class="line">│</i>           <i class="line">│</i> <i class="d">to ML-DSA when your CA offers it. This is less urgent</i>    <i class="line">│</i>
+<i class="line">│</i>                            <i class="line">│</i>           <i class="line">│</i> <i class="d">than key exchange.</i>                                       <i class="line">│</i>
+<i class="line">├────────────────────────────┼───────────┼──────────────────────────────────────────────────────────┤</i>
+<i class="line">│</i> Certificate trust          <i class="line">│</i> <i class="green">OK</i>        <i class="line">│</i> Issued by Cloudflare TLS Issuing ECC CA 3                <i class="line">│</i>
+<i class="line">├────────────────────────────┼───────────┼──────────────────────────────────────────────────────────┤</i>
+<i class="line">│</i> Strict-Transport-Security  <i class="line">│</i> <i class="yellow">MEDIUM</i>    <i class="line">│</i> Missing                                                  <i class="line">│</i>
+<i class="line">│</i>                            <i class="line">│</i>           <i class="line">│</i> <i class="d">Add: max-age=31536000; includeSubDomains</i>                 <i class="line">│</i>
+<i class="line">├────────────────────────────┼───────────┼──────────────────────────────────────────────────────────┤</i>
+<i class="line">│</i> Content-Security-Policy    <i class="line">│</i> <i class="yellow">MEDIUM</i>    <i class="line">│</i> Missing                                                  <i class="line">│</i>
+<i class="line">│</i>                            <i class="line">│</i>           <i class="line">│</i> <i class="d">Start with default-src 'self' in report-only mode, then</i>  <i class="line">│</i>
+<i class="line">│</i>                            <i class="line">│</i>           <i class="line">│</i> <i class="d">enforce it.</i>                                              <i class="line">│</i>
+<i class="line">├────────────────────────────┼───────────┼──────────────────────────────────────────────────────────┤</i>
+<i class="line">│</i> X-Content-Type-Options     <i class="line">│</i> <i class="blue">LOW</i>       <i class="line">│</i> Missing                                                  <i class="line">│</i>
+<i class="line">│</i>                            <i class="line">│</i>           <i class="line">│</i> <i class="d">Add: nosniff</i>                                             <i class="line">│</i>
+<i class="line">├────────────────────────────┼───────────┼──────────────────────────────────────────────────────────┤</i>
+<i class="line">│</i> X-Frame-Options            <i class="line">│</i> <i class="blue">LOW</i>       <i class="line">│</i> Missing                                                  <i class="line">│</i>
+<i class="line">│</i>                            <i class="line">│</i>           <i class="line">│</i> <i class="d">Add DENY, or a CSP with frame-ancestors 'none'.</i>          <i class="line">│</i>
+<i class="line">└────────────────────────────┴───────────┴──────────────────────────────────────────────────────────┘</i>
+
+5 items need attention.</pre>
+    </div>
+  </div>
+  <p class="small">Real output. The scanned project is the <a href="https://github.com/Nirusan03/QrypSol/tree/main/test-fixtures/vulnerable-app">deliberately vulnerable app</a> in the repository.</p>
+</section>
+
+<section class="wrap" id="checks">
+  <h2>What it does for a codebase</h2>
+  <div class="features">
+    <article class="wide">
+      <h3>Finds weak cryptography in nine languages</h3>
+      <p>It follows imports, constants and calls that span several lines, and skips comments and strings. Every algorithm goes into a CBOM, an inventory in CycloneDX 1.6 format. Nginx, Docker, shell and config files are read too.</p>
+      <table class="specimen">
+        <thead><tr><th scope="col">Language</th><th scope="col">Code</th><th scope="col">Found</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">TypeScript</th><td><code>createECDH('secp384r1')</code></td><td>ECDH P-384</td></tr>
+          <tr><th scope="row">Python</th><td><code>ssl.SSLContext(ssl.PROTOCOL_TLSv1)</code></td><td>TLS 1.0</td></tr>
+          <tr><th scope="row">Go</th><td><code>rsa.GenerateKey(rand.Reader, 1024)</code></td><td>RSA-1024</td></tr>
+          <tr><th scope="row">Java</th><td><code>Cipher.getInstance("AES/ECB/PKCS5Padding")</code></td><td>AES-ECB</td></tr>
+          <tr><th scope="row">Kotlin</th><td><code>KeyAgreement.getInstance("X25519")</code></td><td>X25519</td></tr>
+          <tr><th scope="row">Rust</th><td><code>md5::compute(entry)</code></td><td>MD5</td></tr>
+          <tr><th scope="row">PHP</th><td><code>openssl_encrypt($value, 'aes-128-ecb', $key)</code></td><td>AES-128-ECB</td></tr>
+          <tr><th scope="row">Ruby</th><td><code>OpenSSL::PKey::EC.generate('prime256v1')</code></td><td>EC P-256</td></tr>
+        </tbody>
+      </table>
+    </article>
+    <article class="narrow">
+      <h3>Writes the fix plan for your agent</h3>
+      <p>One Markdown file for Claude Code, Cursor or any other coding agent. It lists each problem with its reason, its replacement, the steps and every location, worst first.</p>
+      <pre class="specimen" tabindex="0" aria-label="Part of a fix plan"><i class="b">### RSA key generation</i>
+
+<i class="b">Why:</i> Shor's algorithm factors RSA keys of any practical size.
+
+<i class="b">Target:</i> ML-DSA-65 (FIPS 204) for signing, ML-KEM-768 (FIPS 203) for key transport
+
+<i class="b">Fix:</i>
+1. Decide what the key does. Signing moves to ML-DSA-65, and key transport moves to ML-KEM-768.
+2. Do not only raise the key size. RSA-4096 falls to the same attack.
+
+<i class="b">Locations (3):</i>
+- [ ] legacy/portal/login.php:12
+- [ ] server.ts:23
+- [ ] services/gateway/main.go:23</pre>
+    </article>
+    <article class="quarter">
+      <h3>Keeps your code local</h3>
+      <p>No account, no telemetry and no upload. Secrets are masked before any report is written. Only <code style="white-space:nowrap">--ai-fix</code> contacts a server. It is off by default, and sends redacted snippets.</p>
+    </article>
+    <article class="quarter">
+      <h3>Guards each commit</h3>
+      <p>A Git hook reads only the staged files. It stops critical secrets and new quantum-vulnerable cryptography.</p>
+      <button type="button" class="play" data-play="guard">Play a blocked commit</button>
+    </article>
+    <article class="quarter">
+      <h3>Hardens infrastructure</h3>
+      <p>Finds containers that run as root, open ports, unencrypted storage and passwords in config, and prints the fix for your file.</p>
+      <button type="button" class="play" data-play="harden">Play an infrastructure check</button>
+    </article>
+    <article class="quarter">
+      <h3>Probes live servers</h3>
+      <p>Checks the TLS versions, certificate and security headers of a server. With Node.js 24.7 or later, it also tests for hybrid post-quantum key exchange.</p>
+      <button type="button" class="play" data-play="probe">Play a server probe</button>
+    </article>
+  </div>
+</section>
+
+<section class="dates" id="dates">
+  <div class="wrap">
+    <h2>NIST has set the dates</h2>
+    <p class="lede">RSA and elliptic curves protect most logins, certificates and connections today. A large quantum computer breaks them at every key size, so <a href="https://csrc.nist.gov/pubs/ir/8547/final">NIST IR 8547</a> retires them in two steps.</p>
+    <div class="chart" id="chart" style="--at:93.33%">
+      <div class="row">
+        <p>RSA, ECDSA, EdDSA, ECDH and DH</p>
+        <div class="bar">
+          <div class="allowed"><b>Allowed</b><span>until end of 2030</span></div>
+          <div class="deprecated"><b>Deprecated</b><span>2031 to 2035</span></div>
+          <div class="disallowed"><b>Disallowed</b><span>from 2036</span></div>
+        </div>
+      </div>
+      <div class="row">
+        <p>ML-KEM, ML-DSA and SLH-DSA</p>
+        <div class="bar"><div class="approved"><b>Approved replacements</b><span>no end date</span></div></div>
+      </div>
+      <div class="row">
+        <label for="year">Data you encrypt today. Drag to the year it stops being sensitive.</label>
+        <div class="track"><div class="rail"></div><div class="fill"></div><input type="range" id="year" min="2026" max="2041" step="1" value="2040" aria-valuetext="2040"></div>
+        <div class="axis" aria-hidden="true"><span style="left:0">2026</span><span style="left:33.33%">2031</span><span style="left:66.67%">2036</span><span style="left:100%">2041</span></div>
+      </div>
+    </div>
+    <p class="verdict" id="verdict" aria-live="polite">Data that must stay secret until 2040 outlives the cryptography around it by 5 years. Whoever records it today can read it once a large quantum computer exists.</p>
+    <ol class="steps">
+      <li><h3>List what you use</h3><p>You can only replace what you have found. The CBOM names every algorithm, with file and line.</p></li>
+      <li><h3>Move key exchange</h3><p>Recorded traffic cannot be fixed later, so this comes first. Use X25519MLKEM768 with TLS 1.3.</p></li>
+      <li><h3>Move signatures</h3><p>Move to ML-DSA-65. Start with keys that have to be trusted for many years, such as roots and firmware keys.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="wrap ci" id="ci">
+  <div>
+    <h2>Keep it from coming back</h2>
+    <dl>
+      <dt>In pull requests</dt>
+      <dd>The GitHub Action writes SARIF 2.1.0, so findings appear in the Security tab and next to the changed lines.</dd>
+      <dt>In any pipeline</dt>
+      <dd><code>--fail-on critical</code> ends with exit code 1 when a finding is that severe or worse. Without it, a scan never breaks a build.</dd>
+      <dt>Before each commit</dt>
+      <dd><code>qrypsol guard install</code> adds the Git hook. It keeps a hook you already have.</dd>
+      <dt>With your own rules</dt>
+      <dd>Set the threshold, excluded paths and disabled rules in <code>.qrypsolrc.json</code>. Silence one line with a <code>qrypsol-ignore</code> comment.</dd>
+    </dl>
+  </div>
+  <figure class="file">
+    <figcaption><span>.github/workflows/qrypsol.yml</span><button type="button" class="copy" data-copy="workflow" aria-label="Copy the workflow">Copy</button></figcaption>
+    <pre tabindex="0" id="workflow">name: QrypSol
+on: pull_request
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Nirusan03/QrypSol@v2
+        with:
+          fail-on: critical
+      - uses: github/codeql-action/upload-sarif@v4
+        if: ${{ !cancelled() }}
+        with:
+          sarif_file: qrypsol.sarif</pre>
+  </figure>
+</section>
+
+<section class="last">
+  <div class="wrap">
+    <h2>Try it on your project</h2>
+    <p class="lede">A scan changes none of your files. It writes its reports into the folder you run it in.</p>
+    <div class="actions">
+      <div class="command"><code id="again">npx qrypsol scan . --open</code><button type="button" class="copy" data-copy="again" aria-label="Copy the command">Copy</button></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <span>QrypSol, MIT licence</span>
+  <a href="https://github.com/Nirusan03/QrypSol#readme">Documentation</a>
+  <a href="https://github.com/Nirusan03/QrypSol/issues">Report a problem</a>
+</div></footer>
+<p class="sr" id="status" role="status"></p>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // Copy buttons
+  for (const button of document.querySelectorAll('[data-copy]')) {
+    button.addEventListener('click', async () => {
+      const source = $(button.dataset.copy);
+      try {
+        await navigator.clipboard.writeText(source.textContent);
+        button.textContent = 'Copied';
+        $('status').textContent = 'Copied';
+      } catch {
+        getSelection().selectAllChildren(source);
+        button.textContent = 'Selected';
+        $('status').textContent = 'The text is selected. Copy it with your keyboard.';
+      }
+      setTimeout(() => {
+        button.textContent = 'Copy';
+        $('status').textContent = '';
+      }, 1800);
+    });
+  }
+
+  // Terminal: types the command, then prints the saved output line by line.
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const output = Object.fromEntries(tabs.map((tab) => [tab.id, $(tab.getAttribute('aria-controls')).innerHTML.split('\n')]));
+  let frame = 0;
+  let watcher;
+  function play(tab) {
+    watcher?.disconnect();
+    cancelAnimationFrame(frame);
+    const command = tab.dataset.command;
+    const lines = output[tab.id];
+    const screen = $(tab.getAttribute('aria-controls'));
+    const show = (letters, count) => {
+      $('typed').textContent = command.slice(0, letters);
+      screen.innerHTML = lines.slice(0, count).join('\n');
+    };
+    if (calm.matches) {
+      show(command.length, lines.length);
+      screen.scrollTop = 0;
+      return;
+    }
+    const typing = 800;
+    const printing = Math.min(2600, lines.length * 70);
+    const start = performance.now();
+    let printed = -1;
+    const step = (now) => {
+      const time = now - start;
+      const count = Math.max(0, Math.min(lines.length, Math.floor(((time - typing - 250) / printing) * lines.length)));
+      if (count !== printed || time < typing + 100) show(Math.ceil((time / typing) * command.length), count);
+      if (count !== printed) screen.scrollTop = screen.scrollHeight;
+      printed = count;
+      if (count < lines.length) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+  }
+  function select(tab, focus) {
+    for (const other of tabs) {
+      const active = other === tab;
+      other.setAttribute('aria-selected', String(active));
+      other.tabIndex = active ? 0 : -1;
+      $(other.getAttribute('aria-controls')).hidden = !active;
+    }
+    if (focus) tab.focus();
+    play(tab);
+  }
+  for (const [index, tab] of tabs.entries()) {
+    tab.addEventListener('click', () => select(tab));
+    tab.addEventListener('keydown', (event) => {
+      const move = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      if (!move) return;
+      event.preventDefault();
+      select(tabs[(index + move + tabs.length) % tabs.length], true);
+    });
+  }
+  $('replay').addEventListener('click', () => play(tabs.find((tab) => tab.getAttribute('aria-selected') === 'true')));
+  for (const button of document.querySelectorAll('[data-play]')) {
+    button.addEventListener('click', () => {
+      $('demo').scrollIntoView({ block: 'center' });
+      select($(`tab-${button.dataset.play}`), false);
+    });
+  }
+  // The first run starts when the terminal comes into view.
+  if (!calm.matches) {
+    watcher = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) play(tabs[0]);
+    }, { threshold: 0.25 });
+    watcher.observe($('demo'));
+  }
+
+  // Timeline
+  const year = $('year');
+  const years = (count) => `${count} ${count === 1 ? 'year' : 'years'}`;
+  function update() {
+    const end = Number(year.value);
+    $('chart').style.setProperty('--at', `${((end - 2026) / 15) * 100}%`);
+    year.setAttribute('aria-valuetext', String(end));
+    $('verdict').textContent =
+      end > 2035
+        ? `Data that must stay secret until ${end} outlives the cryptography around it by ${years(end - 2035)}. Whoever records it today can read it once a large quantum computer exists.`
+        : end > 2030
+          ? `Data that must stay secret until ${end} still needs protection after 2030, when RSA and elliptic curves are deprecated. Give new systems hybrid key exchange from the start.`
+          : `Data that is harmless by the end of ${end} expires while RSA and elliptic curves are still allowed. The keys and certificates themselves still have to be replaced by the end of 2035.`;
+  }
+  year.addEventListener('input', update);
+  update();
+})();
+</script>
+</body>
+</html>

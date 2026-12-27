@@ -20,6 +20,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p playground/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
+    "site": "npm run build && node scripts/site.mjs",
     "playground": "node playground/build.mjs",
     "advisories": "node scripts/advisories.mjs",
     "prepare": "npm run build"
