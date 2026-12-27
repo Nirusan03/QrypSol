@@ -1,0 +1,3 @@
+# Test data that is vulnerable on purpose.
+test-fixtures/
+tests/

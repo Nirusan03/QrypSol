@@ -4,6 +4,7 @@ import { ruleMeta } from './rules/catalog.js';
 import { scanPqc } from './rules/pqc.js';
 import { redact, scanLinePatterns, scanSecrets, type Span } from './rules/secrets.js';
 import { dedupe, findingId, fingerprint, score } from './scorer.js';
+import { readSuppressions } from './suppress.js';
 import { stripControl } from './text.js';
 import type { CryptoAsset, Finding, RawFinding, ScanResult, Severity, Snippet, SourceFile } from './types.js';
 
@@ -14,13 +15,17 @@ const MAX_LINE_LENGTH = 200;
 
 export interface FileReport {
   findings: Finding[];
-  /** Every algorithm in the file. */
+  /** Every algorithm in the file. Suppressions hide findings, not the inventory. */
   assets: CryptoAsset[];
   parseFailed: boolean;
+  /** Findings hidden by qrypsol-ignore comments. */
+  suppressed: number;
 }
 
+const NO_RULES: ReadonlySet<string> = new Set();
+
 /** Runs every rule module on one file. */
-export function scanFile(file: SourceFile): FileReport {
+export function scanFile(file: SourceFile, disabledRules: ReadonlySet<string> = NO_RULES): FileReport {
   const kind = fileKind(file.path, file.content);
   let ast: AstHit[] | null = null;
   let parseFailed = false;
@@ -37,16 +42,27 @@ export function scanFile(file: SourceFile): FileReport {
     ? ast.flatMap((hit) => (hit.kind === 'web' ? [{ ruleId: hit.pattern, file: file.path, line: hit.line }] : []))
     : scanLinePatterns(file, kind);
 
-  const findings = finish(file, [...secrets.findings, ...web, ...pqc.findings], secrets.redactions);
-  return { findings, assets: pqc.assets, parseFailed };
+  const { findings, suppressed } = finish(file, [...secrets.findings, ...web, ...pqc.findings], secrets.redactions, disabledRules);
+  return { findings, assets: pqc.assets, parseFailed, suppressed };
 }
 
-/** Attaches the catalog text and a redacted snippet to each finding. */
-export function finish(file: SourceFile, found: readonly RawFinding[], redactions: readonly Span[]): Finding[] {
-  if (found.length === 0) return [];
+/** Applies suppressions, then attaches the catalog text and a redacted snippet to each finding. */
+export function finish(
+  file: SourceFile,
+  found: readonly RawFinding[],
+  redactions: readonly Span[],
+  disabledRules: ReadonlySet<string>,
+): { findings: Finding[]; suppressed: number } {
+  const enabled = dedupe(
+    found.filter((finding) => !disabledRules.has(finding.ruleId)),
+    (id) => ruleMeta(id).severity,
+  );
+  if (enabled.length === 0) return { findings: [], suppressed: 0 };
+  const isSuppressed = readSuppressions(file.content);
+  const raw = enabled.filter((finding) => !isSuppressed(finding.ruleId, finding.line));
   // Snippets come from the redacted text, so no report ever contains a detected secret.
   const lines = redact(file.content, redactions).split(/\r?\n/);
-  return dedupe(found, (id) => ruleMeta(id).severity).map((finding) => toFinding(finding, lines));
+  return { findings: raw.map((finding) => toFinding(finding, lines)), suppressed: enabled.length - raw.length };
 }
 
 function toFinding(finding: RawFinding & { severity: Severity }, lines: readonly string[]): Finding {
