@@ -1,4 +1,4 @@
-export type FileKind = 'js' | 'markup' | 'python' | 'nginx' | 'config' | 'docker' | 'shell' | 'code' | 'text';
+export type FileKind = 'js' | 'markup' | 'python' | 'go' | 'java' | 'kotlin' | 'rust' | 'php' | 'ruby' | 'nginx' | 'config' | 'docker' | 'shell' | 'code' | 'text';
 
 const BY_EXTENSION: Record<string, FileKind> = {};
 const register = (kind: FileKind, extensions: string): void => {
@@ -10,8 +10,14 @@ register('python', 'py pyw pyi');
 register('config', 'conf cnf cfg ini toml yaml yml json json5 jsonc properties tf tfvars hcl env xml');
 register('shell', 'sh bash zsh mk');
 register('docker', 'dockerfile');
+register('go', 'go');
+register('java', 'java');
+register('kotlin', 'kt kts');
+register('rust', 'rs');
+register('php', 'php phtml');
+register('ruby', 'rb rake gemspec');
 /** Checked for secrets, but not for cryptography. */
-register('code', 'go java kt kts rs php phtml rb rake gemspec scala cs fs vb c cc cpp cxx h hpp m mm swift dart ex exs erl pl lua');
+register('code', 'scala cs fs vb c cc cpp cxx h hpp m mm swift dart ex exs erl pl lua');
 
 /** Lockfiles are full of random-looking integrity hashes. */
 const LOCKFILES = new Set(['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lock', 'poetry.lock', 'uv.lock', 'Cargo.lock', 'composer.lock', 'Gemfile.lock', 'go.sum']);
@@ -31,6 +37,7 @@ export function fileKind(path: string, content: string): FileKind {
   if (/^\.env(\.|$)/i.test(name)) return 'config';
   if (/^(GNU)?makefile$/i.test(name) || /^(Jenkinsfile|Vagrantfile|Procfile)$/.test(name)) return 'shell';
   if (/^Caddyfile$/i.test(name)) return 'config';
+  if (/^(Gemfile|Rakefile)$/.test(name)) return 'ruby';
   const ext = extension(path);
   const kind = BY_EXTENSION[ext] ?? (/^#!.*\bpython/.test(content) ? 'python' : /^#!.*\b(ba|z|da)?sh\b/.test(content) ? 'shell' : 'text');
   const mayBeNginx = kind === 'text' ? /nginx|sites-(available|enabled)/i.test(path) : ext === 'conf';
