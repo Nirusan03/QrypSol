@@ -51,6 +51,8 @@ npm run build
 node dist/cli.js scan ./test-fixtures/vulnerable-app --open
 ```
 
+To start the website, the desktop app, the VS Code extension or the npm package from source, follow [TESTING.md](TESTING.md).
+
 ## How it fits together
 
 One engine does all the checking. Everything else is a way to reach it.
