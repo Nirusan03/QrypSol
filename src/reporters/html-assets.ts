@@ -105,7 +105,7 @@ td { padding: 11px 12px; vertical-align: top; border-bottom: 1px solid var(--lin
 
 .places { margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
 .places + details summary { cursor: pointer; color: var(--accent); font-size: 14px; }
-#cbom td:nth-child(4) { max-width: 300px; }
+#cbom td:nth-child(4), #deps td:nth-child(4) { max-width: 300px; }
 footer { max-width: 1180px; margin: 56px auto 0; padding: 20px 28px 44px; color: var(--ink-2); font-size: 14px; }
 [hidden] { display: none !important; }
 
@@ -128,7 +128,7 @@ footer { max-width: 1180px; margin: 56px auto 0; padding: 20px 28px 44px; color:
   #findings tbody.open tr:first-child { border-bottom-color: transparent; }
   .detail > td { padding: 0; }
   .area { display: none; }
-  #cbom td:nth-child(4) { max-width: none; }
+  #cbom td:nth-child(4), #deps td:nth-child(4) { max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .arc { animation: none; }

@@ -3,6 +3,7 @@ import chalk from 'chalk';
 import { Command, InvalidArgumentError, Option } from 'commander';
 import { AGENTS } from './agents.js';
 import { parseThreshold } from './commands/gate.js';
+import type { DepsCommandOptions } from './commands/deps.js';
 import type { HardenCommandOptions } from './commands/harden.js';
 import type { ScanCommandOptions } from './commands/scan.js';
 import { UserError } from './engine/errors.js';
@@ -47,6 +48,16 @@ program
   .action(async (target: string, options: HardenCommandOptions) => {
     const { runHarden } = await import('./commands/harden.js');
     if (await runHarden(target, options)) process.exitCode = 1;
+  });
+
+program
+  .command('deps')
+  .description('check dependency manifests for vulnerable, abandoned and quantum-vulnerable crypto packages, without a network')
+  .argument('<path>', 'project folder, .zip file or a single manifest')
+  .option('--fail-on <severity>', 'exit with code 1 if a finding is this severe or worse: critical, high, medium or low', parseThreshold)
+  .action(async (target: string, options: DepsCommandOptions) => {
+    const { runDeps } = await import('./commands/deps.js');
+    if (await runDeps(target, options)) process.exitCode = 1;
   });
 
 const guard = program.command('guard').description('stop commits that contain critical secrets or new quantum-vulnerable cryptography');

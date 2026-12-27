@@ -13,6 +13,7 @@ It runs on your machine and never uploads your code.
 | Command | What it does |
 | --- | --- |
 | [`qrypsol scan`](#qrypsol-scan-target) | Checks code in nine languages, and writes the fix plan, a dashboard, a CBOM and SARIF |
+| [`qrypsol deps`](#qrypsol-deps-path) | Finds vulnerable, abandoned and quantum-vulnerable crypto packages, without a network |
 | [`qrypsol harden`](#qrypsol-harden-path) | Checks Dockerfiles, Compose files, Kubernetes manifests and Terraform, and prints the fixes |
 | [`qrypsol guard`](#qrypsol-guard) | Stops commits that contain critical secrets or new quantum-vulnerable cryptography |
 | [`qrypsol probe`](#qrypsol-probe-https-url) | Checks the TLS setup of a live server |
@@ -72,6 +73,38 @@ Without `--fail-on`, the exit code is 0 when the scan completes, even if it find
 
 > [!NOTE]
 > The reports list your weak spots. Add them to `.gitignore`, or write them somewhere else with `--output`.
+
+### `qrypsol deps <path>`
+
+Reads `package.json`, `package-lock.json`, `requirements.txt`, `pyproject.toml`, `go.mod` and `Cargo.toml`, and names a replacement for each problem. The path is a folder, a `.zip` file or one of these files.
+
+```bash
+qrypsol deps . --fail-on high
+```
+
+```text
+✗ CRITICAL  pycrypto 2.6.1  Crypto dependency that is no longer maintained
+    requirements.txt:2  deps/unmaintained
+    Its last release is from 2014, and its known vulnerabilities will not be fixed. New problems in
+    pycrypto stay open, and it will never support post-quantum algorithms. Known problems:
+    CVE-2013-7459 (critical): Buffer Overflow in pycrypto. CVE-2018-6594 (high): Pycrypto generates
+    weak key parameters.
+    Move to cryptography 48 or later, which supports ML-DSA and ML-KEM. pycryptodome keeps the same
+            Crypto module names, which makes it the quickest first step
+```
+
+| Rule | What it finds |
+| --- | --- |
+| `deps/vulnerable-version` | A version with a known vulnerability, such as `jsonwebtoken` 8 or an old `openssl` crate |
+| `deps/unmaintained` | Packages that get no more fixes, such as `crypto-js` and `pycrypto` |
+| `deps/broken-algorithm` | Packages that exist for a broken algorithm, such as `md5` and `sha1` |
+| `deps/quantum-vulnerable` | Packages that offer only RSA or elliptic curves, such as `node-rsa` and `ecdsa` |
+| `deps/insecure-source` | Packages that are fetched without encryption |
+| `deps/unpinned` | Crypto packages without a version, so that the next install can bring any code |
+
+`scan` includes these checks. Its findings also go into the dashboard, and the packages go into the CBOM.
+
+It covers cryptography only, so keep the audit tool that you use for everything else. The list of vulnerabilities is part of QrypSol and carries its date, so new entries arrive with new versions of QrypSol.
 
 ### `qrypsol harden <path>`
 
@@ -265,6 +298,10 @@ Nothing disappears without a trace. The reports say how many findings are hidden
 - MD5, SHA-1, DES, 3DES, RC4 and Blowfish, and AES in ECB mode
 - SSLv3, TLS 1.0, 1.1 and 1.2, weak cipher suites, and key exchange pinned to classical groups
 
+**Crypto packages**
+
+- Vulnerable, abandoned and quantum-vulnerable packages from npm, PyPI, Go and crates.io. See [`qrypsol deps`](#qrypsol-deps-path)
+
 JavaScript and TypeScript are parsed into a syntax tree. QrypSol follows renamed imports, `require`, constants, enums, `promisify` and calls that span many lines, so it reports this:
 
 ```ts
@@ -386,11 +423,15 @@ npm install
 npm run typecheck
 npm run build
 npm test
+npm run advisories   # updates the list of known vulnerabilities from osv.dev
 ```
+
+The last command is for maintainers and is the only one that needs a network. It sends the names of the packages on the list, and nothing about your projects.
 
 | Path | Contents |
 | --- | --- |
 | `src/engine` | File walker, syntax tree analysis, language patterns, configuration and scoring |
+| `src/engine/deps` | Readers for dependency files, the list of crypto packages and the known vulnerabilities |
 | `src/engine/iac` | Readers and checks for Dockerfiles, YAML and Terraform |
 | `src/guard` | The pre-commit hook and the check of staged files |
 | `src/reporters` | Terminal, CBOM, SARIF, Markdown and HTML output |
@@ -403,3 +444,4 @@ npm test
 
 [MIT](LICENSE)
 
+The vulnerability data comes from [OSV](https://osv.dev), which collects it from the GitHub Advisory Database, the PyPA Advisory Database and the Go Vulnerability Database ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and from RustSec (CC0). Severities and version ranges are shortened to one line each.

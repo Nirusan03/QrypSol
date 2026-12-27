@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
+import { ADVISORIES_DATE } from '../engine/deps/advisories.js';
 import { stripControl } from '../engine/text.js';
-import { type Category, type Finding, type QuantumStatus, type ScanResult, SEVERITIES, type Score, type Severity } from '../engine/types.js';
+import { type Category, type CryptoLibrary, type Finding, type LibraryStatus, type QuantumStatus, type ScanResult, SEVERITIES, type Score, type Severity } from '../engine/types.js';
 import { VERSION } from '../version.js';
-import { type AssetGroup, groupAssets } from './cbom.js';
+import { type AssetGroup, groupAssets, groupLibraries } from './cbom.js';
+import { LIBRARY_STATUS, libraryLabel } from './dependencies.js';
 import { SCRIPT, STYLES } from './html-assets.js';
 import { findingPrompt } from './markdown.js';
 import { coverageNotes } from './notes.js';
@@ -181,6 +183,31 @@ function cbomSection(groups: readonly AssetGroup[]): string {
   return `<section aria-labelledby="cbom-title"><h2 id="cbom-title">Cryptographic bill of materials</h2><p class="muted" style="margin:6px 0 14px">${summary}</p>${table}</section>`;
 }
 
+const LIBRARY_SHAPE: Record<LibraryStatus, string> = { unmaintained: 'HIGH', broken: 'HIGH', classical: 'vulnerable', review: 'LOW', 'post-quantum': 'quantum-safe' };
+
+function dependencySection(libraries: readonly CryptoLibrary[]): string {
+  if (libraries.length === 0) return '';
+  const order: LibraryStatus[] = ['unmaintained', 'broken', 'classical', 'review', 'post-quantum'];
+  const groups = groupLibraries(libraries).sort((a, b) => order.indexOf(a.library.status) - order.indexOf(b.library.status));
+  const replace = groups.filter(({ library }) => library.status !== 'review' && library.status !== 'post-quantum').length;
+  const rows = groups.map(({ library, locations }) => {
+    const advisories = library.advisories.length > 0 ? `<br><span class="muted">${plural(library.advisories.length, 'known vulnerability', 'known vulnerabilities')}</span>` : '';
+    const places = locations.map(({ file, line }) => `<li><code>${escapeHtml(file)}:${line}</code></li>`);
+    const more = places.length > VISIBLE_LOCATIONS ? `<details><summary>${places.length - VISIBLE_LOCATIONS} more</summary><ul class="places">${places.slice(VISIBLE_LOCATIONS).join('')}</ul></details>` : '';
+    return `<tr>
+  <td><strong>${escapeHtml(libraryLabel(library))}</strong><br><span class="muted">${escapeHtml(library.ecosystem)}</span></td>
+  <td>${tag(LIBRARY_SHAPE[library.status], LIBRARY_STATUS[library.status])}${advisories}</td>
+  <td class="muted">${escapeHtml(library.algorithms.join(', ') || 'Several')}</td>
+  <td>${escapeHtml(library.use ?? 'Keep')}</td>
+  <td><ul class="places">${places.slice(0, VISIBLE_LOCATIONS).join('')}</ul>${more}</td>
+</tr>`;
+  });
+  return `<section aria-labelledby="deps-title"><h2 id="deps-title">Crypto dependencies</h2><p class="muted" style="margin:6px 0 14px">${plural(groups.length, 'cryptographic package')} in the dependency manifests, ${replace} to replace. Advisory data from ${ADVISORIES_DATE}.</p><table id="deps">
+<thead><tr><th scope="col">Package</th><th scope="col">Status</th><th scope="col">Provides</th><th scope="col">Move to</th><th scope="col">Declared in</th></tr></thead>
+<tbody>${rows.join('\n')}</tbody>
+</table></section>`;
+}
+
 /** One self-contained page: no external files, no network access, and no script except the one hashed below. */
 export function buildHtml(result: ScanResult, plan: string): string {
   const { findings, scores, coverage } = result;
@@ -218,6 +245,7 @@ export function buildHtml(result: ScanResult, plan: string): string {
   ${notes.length > 0 ? `<div class="notes">${notes.map((note) => `<p>${escapeHtml(note)}</p>`).join('')}</div>` : ''}
   ${findingsSection(findings)}
   ${cbomSection(groups)}
+  ${dependencySection(result.libraries)}
 </main>
 <footer>Made by QrypSol ${escapeHtml(VERSION)} on this machine. This page works offline and sends nothing.</footer>
 <p class="sr" id="status" role="status"></p>

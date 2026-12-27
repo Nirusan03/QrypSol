@@ -3,11 +3,14 @@ import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import AdmZip from 'adm-zip';
 import { CONFIG_FILE, IGNORE_FILE, parseConfig, type ProjectConfig } from './config.js';
+import { manifestKind } from './deps/manifests.js';
 import { UserError } from './errors.js';
 import { OUTPUT_FILES } from './outputs.js';
 import type { SourceFile } from './types.js';
 
 export const MAX_FILE_BYTES = 2 * 1024 * 1024;
+/** Lockfiles of large projects are long, but reading the package list is quick. */
+const MAX_LOCKFILE_BYTES = 32 * 1024 * 1024;
 /** Upper bound on decompressed archive data, as a guard against zip bombs. */
 export const MAX_ARCHIVE_BYTES = 512 * 1024 * 1024;
 const PAUSE_EVERY_MS = 25;
@@ -74,6 +77,8 @@ export const isBinary = (data: Buffer): boolean => data.subarray(0, 8192).includ
 const hasBinaryExtension = (name: string): boolean => BINARY_EXTENSIONS.has(path.extname(name).toLowerCase());
 export const decode = (data: Buffer): string => data.toString('utf8').replace(/^\uFEFF/, '');
 
+export const sizeLimit = (name: string): number => (manifestKind(name) === 'package-lock' ? MAX_LOCKFILE_BYTES : MAX_FILE_BYTES);
+
 export interface LoadOptions {
   /** Also accept the path of a single file. */
   allowFile?: boolean;
@@ -102,7 +107,7 @@ export async function loadTarget(target: string, { allowFile = false, accept = (
 
 async function* readSingle(file: string, stats: LoadStats): AsyncGenerator<SourceFile> {
   const { size } = await fs.stat(file);
-  if (size > MAX_FILE_BYTES) {
+  if (size > sizeLimit(path.basename(file))) {
     stats.skippedLarge++;
     return;
   }
@@ -164,7 +169,7 @@ async function* walkDirectory(root: string, stats: LoadStats, { filter }: Projec
       const absolute = path.join(root, relative);
       const info = await fs.stat(absolute).catch(() => null);
       if (!info) continue;
-      if (info.size > MAX_FILE_BYTES) {
+      if (info.size > sizeLimit(entry.name)) {
         stats.skippedLarge++;
         continue;
       }
@@ -244,7 +249,7 @@ async function* walkArchive(file: string, entries: readonly AdmZip.IZipEntry[], 
       stats.skippedBinary++;
       continue;
     }
-    if (entry.header.size > MAX_FILE_BYTES) {
+    if (entry.header.size > sizeLimit(name)) {
       stats.skippedLarge++;
       continue;
     }
@@ -256,7 +261,7 @@ async function* walkArchive(file: string, entries: readonly AdmZip.IZipEntry[], 
       stats.skippedBinary++;
       continue;
     }
-    if (data.length > MAX_FILE_BYTES) {
+    if (data.length > sizeLimit(name)) {
       stats.skippedLarge++;
       continue;
     }
