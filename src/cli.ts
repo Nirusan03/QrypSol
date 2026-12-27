@@ -4,6 +4,7 @@ import { Command, InvalidArgumentError, Option } from 'commander';
 import { AGENTS } from './agents.js';
 import { parseThreshold } from './commands/gate.js';
 import type { DepsCommandOptions } from './commands/deps.js';
+import type { DiffCommandOptions } from './commands/diff.js';
 import type { HardenCommandOptions } from './commands/harden.js';
 import type { ScanCommandOptions } from './commands/scan.js';
 import { UserError } from './engine/errors.js';
@@ -40,6 +41,19 @@ program
     const { runScan } = await import('./commands/scan.js');
     const { failed } = await runScan(target, options);
     if (failed) process.exitCode = 1;
+  });
+
+program
+  .command('diff')
+  .description('check only what changed since a branch or commit, including changes that are not committed')
+  .argument('[base-ref]', 'branch, tag or commit to compare with (default: the main branch, or HEAD when you are on it)')
+  .addOption(new Option('-a, --agent <name>', 'AI coding agent the fix plan is written for').choices([...AGENTS]).default('claude'))
+  .option('-o, --output <dir>', 'also write the reports for these changes to this folder')
+  .option('--sarif', 'also write the reports, with qrypsol.sarif (SARIF 2.1.0) for GitHub code scanning')
+  .option('--fail-on <severity>', 'exit with code 1 if a new finding is this severe or worse: critical, high, medium or low', parseThreshold)
+  .action(async (base: string | undefined, options: DiffCommandOptions) => {
+    const { runDiff } = await import('./commands/diff.js');
+    if (await runDiff(base, options)) process.exitCode = 1;
   });
 
 program
