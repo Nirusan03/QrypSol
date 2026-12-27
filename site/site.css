@@ -1,0 +1,89 @@
+/* Shared by all pages. The colours come from src/ui/theme.ts. */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 84px; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.65 var(--sans); overflow-wrap: break-word; }
+h1, h2, h3, h4, p, pre, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+h1, h2, h3, h4 { text-wrap: balance; }
+a { color: var(--brand); text-underline-offset: 3px; }
+a:hover { color: var(--brand-strong); }
+button, input, select { font: inherit; color: inherit; }
+code, pre { font-family: var(--mono); font-size: 0.875em; }
+pre code { font-size: 1em; }
+summary { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+[hidden] { display: none !important; }
+.wrap { max-width: 1280px; margin-inline: auto; padding-inline: clamp(18px, 4vw, 40px); }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 12px; z-index: 9; background: var(--surface); padding: 8px 14px; border-radius: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.bar { position: sticky; top: 0; z-index: 5; background: var(--rail); color: var(--rail-ink); }
+.bar .wrap { display: flex; align-items: center; gap: 28px; min-height: 60px; }
+.bar :focus-visible { outline-color: var(--rail-ink); }
+.bar a { color: var(--rail-ink-2); text-decoration: none; }
+.bar a:hover, .bar [aria-current] { color: var(--rail-ink); }
+.bar .brand { display: flex; align-items: center; gap: 10px; color: var(--rail-ink); font-size: 18px; font-weight: 660; letter-spacing: -0.012em; }
+.menu { display: flex; align-self: stretch; gap: 26px; margin-left: 12px; font-size: 15px; font-weight: 520; }
+.menu a { display: flex; align-items: center; border-block: 2px solid transparent; }
+.menu [aria-current] { border-bottom-color: var(--rail-ink); }
+.github { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 15px; font-weight: 520; }
+.themes { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--rail-on); }
+.themes button { width: 32px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--rail-ink-2); cursor: pointer; }
+.themes button:hover { color: var(--rail-ink); }
+.themes [aria-pressed="true"] { background: var(--rail); color: var(--rail-ink); }
+.themes svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.drawer { display: none; }
+
+.button { display: inline-flex; align-items: center; gap: 9px; padding: 11px 20px; border: 1px solid var(--edge); border-radius: 9px; background: var(--surface); color: var(--ink); font-weight: 580; text-decoration: none; cursor: pointer; }
+.button:hover { border-color: var(--brand); color: var(--brand); }
+.button.primary { border-color: transparent; background: var(--brand); color: var(--on-brand); }
+.button.primary:hover { background: var(--brand-strong); }
+
+/* A command to copy. */
+.cmd { position: relative; display: flex; align-items: center; margin-block: 10px 22px; border: 1px solid var(--line); border-radius: 9px; background: var(--sunken); }
+.cmd pre { flex: 1; min-width: 0; overflow-x: auto; padding: 12px 16px; line-height: 1.6; }
+.copy { flex: none; margin: 5px 6px; padding: 5px 12px; border: 0; border-radius: 6px; background: none; color: var(--brand); font-size: 14px; font-weight: 600; cursor: pointer; }
+.copy:hover { background: var(--brand-soft); }
+.file { margin-block: 10px 22px; border: 1px solid var(--line); border-radius: 9px; background: var(--sunken); overflow: hidden; }
+.file figcaption { display: flex; align-items: center; justify-content: space-between; min-height: 42px; padding-left: 16px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
+.file pre { overflow-x: auto; padding: 14px 16px; line-height: 1.6; }
+
+/* Real terminal output. It is dark in both themes, like most terminals. */
+.screen { color-scheme: dark; margin-block: 10px 22px; border: 1px solid var(--line); border-radius: 10px; background: var(--sunken); color: var(--ink); overflow: hidden; }
+.screen figcaption { padding: 11px 18px; border-bottom: 1px solid var(--line); background: var(--surface); font-size: 15px; overflow-x: auto; white-space: nowrap; }
+.screen figcaption code::before { content: "$ "; color: var(--ink-3); }
+.screen pre { overflow: auto; max-height: 460px; padding: 16px 18px; font-size: 13px; line-height: 1.5; }
+.screen i { font-style: normal; }
+.screen .b { font-weight: 700; }
+.screen .d { color: var(--ink-3); }
+.screen .brand { color: var(--brand); }
+.screen .critical { color: var(--critical); }
+.screen .high { color: var(--high); }
+.screen .medium { color: var(--medium); }
+.screen .low { color: var(--low); }
+.screen .good { color: var(--good); }
+
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 11px 18px 11px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+thead th { padding-block: 0 8px; font-size: 14px; font-weight: 560; color: var(--ink-2); }
+
+footer { border-top: 1px solid var(--line); padding-block: 26px 44px; font-size: 15px; color: var(--ink-2); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+footer span { margin-right: auto; }
+footer a { color: inherit; }
+
+@media (max-width: 960px) {
+  .menu, .github { display: none; }
+  .themes { margin-left: auto; }
+  .bar .wrap { gap: 16px; }
+  .drawer { display: block; }
+  .drawer summary { padding: 8px 14px; border-radius: 8px; background: var(--rail-on); font-weight: 560; list-style: none; }
+  .drawer summary::-webkit-details-marker { display: none; }
+  .drawer nav { position: absolute; inset-inline: 0; top: 100%; display: grid; padding: 8px clamp(18px, 4vw, 40px) 20px; background: var(--rail); border-top: 1px solid var(--rail-on); }
+  .drawer nav a { padding-block: 11px; border-bottom: 1px solid var(--rail-on); font-weight: 520; }
+  .drawer nav a:last-child { border: 0; }
+}
+@media print {
+  .bar, .side, .copy, footer { display: none !important; }
+}
