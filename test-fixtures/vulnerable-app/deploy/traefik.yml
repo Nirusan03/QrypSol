@@ -1,0 +1,6 @@
+# INTENTIONALLY VULNERABLE. Test data for QrypSol.
+tls:
+  options:
+    default:
+      minVersion: VersionTLS12
+      maxVersion: VersionTLS12
