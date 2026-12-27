@@ -1,5 +1,5 @@
 import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process';
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
@@ -79,7 +79,7 @@ class Client {
 }
 
 const META = { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientCapabilities': {}, 'io.modelcontextprotocol/clientInfo': { name: 'test', version: '1' } };
-const NAMES = ['qrypsol_generate_cbom', 'qrypsol_harden_iac', 'qrypsol_probe_tls', 'qrypsol_scan_path'];
+const NAMES = ['qrypsol_apply_fixes', 'qrypsol_generate_cbom', 'qrypsol_harden_iac', 'qrypsol_preview_fixes', 'qrypsol_probe_tls', 'qrypsol_scan_path'];
 
 let client: Client;
 let dir: string;
@@ -112,7 +112,7 @@ describe('handshake', () => {
     expect(result.ttlMs).toBeGreaterThanOrEqual(0);
     const list = (await client.request('tools/list', { _meta: META })).result;
     expect(list).toMatchObject({ resultType: 'complete', cacheScope: 'public' });
-    expect(list.tools).toHaveLength(4);
+    expect(list.tools).toHaveLength(6);
     const call = (await client.request('tools/call', { _meta: META, name: 'qrypsol_scan_path', arguments: { path: FIXTURE } })).result;
     expect(call.resultType).toBe('complete');
   });
@@ -127,7 +127,7 @@ describe('handshake', () => {
 });
 
 describe('tools/list', () => {
-  it('describes four tools with strict schemas', async () => {
+  it('describes six tools with strict schemas', async () => {
     await client.initialize();
     const { tools } = (await client.request('tools/list')).result as { tools: { name: string; title: string; description: string; inputSchema: Record<string, unknown>; outputSchema: object; annotations: object }[] };
     expect(tools.map(({ name }) => name).sort()).toEqual(NAMES);
@@ -137,7 +137,7 @@ describe('tools/list', () => {
       expect((tool.inputSchema['required'] as string[]).length).toBe(1);
       expect(() => ajv.compile(tool.inputSchema)).not.toThrow();
       expect(() => ajv.compile(tool.outputSchema)).not.toThrow();
-      expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false, openWorldHint: tool.name === 'qrypsol_probe_tls' });
+      expect(tool.annotations).toMatchObject({ readOnlyHint: tool.name !== 'qrypsol_apply_fixes', destructiveHint: tool.name === 'qrypsol_apply_fixes', openWorldHint: tool.name === 'qrypsol_probe_tls' });
       expect(tool.description.length).toBeGreaterThan(80);
     }
     expect((await client.request('tools/list')).result.tools).toEqual(tools);
@@ -168,6 +168,41 @@ describe('tools/call', () => {
   it('filters by severity', async () => {
     const result = (await structured('qrypsol_scan_path', { path: FIXTURE, minSeverity: 'critical', limit: 500 })) as { counts: { critical: number }; findings: unknown[]; omitted: number };
     expect(result.findings).toHaveLength(result.counts.critical);
+  });
+
+  it('previews fixes as diffs without changing a file or showing a secret', async () => {
+    cpSync(FIXTURE, dir, { recursive: true });
+    const before = readFileSync(path.join(dir, 'server.ts'), 'utf8');
+    interface Group { fixes: { file: string; line: number; ruleId: string; title: string; note: string }[]; diff: string }
+    const result = (await structured('qrypsol_preview_fixes', { path: dir })) as unknown as { safe: Group; review: Group; leftAlone: unknown[]; apply: string };
+    expect(result.safe.fixes).toContainEqual(expect.objectContaining({ file: 'server.ts', line: 37, ruleId: 'pqc/md5' }));
+    expect(result.safe.diff).toMatch(/\n-export const etag = .*'md5'.*\n\+export const etag = .*'sha256'/);
+    expect(result.review.fixes.map(({ ruleId }) => ruleId)).toEqual(expect.arrayContaining(['web/cors-wildcard', 'iac/container-root', 'secret/openai-key']));
+    expect(result.review.diff).toContain('[REDACTED]');
+    expect(JSON.stringify(result)).not.toMatch(/Zk3vQ9xLm2Rt7Yb4|9aB3cD7eF1gH5jK2|f4K9z1Qw8Xr3Tn6V|a8Kd02mZqL4xVt7R|\\u001b/);
+    expect(result.apply).toContain('--apply');
+    expect(readFileSync(path.join(dir, 'server.ts'), 'utf8')).toBe(before);
+    expect(readdirSync(dir)).not.toContain('.qrypsol-backup');
+  });
+
+  it('applies safe fixes with a backup, and the others only when asked', async () => {
+    cpSync(FIXTURE, dir, { recursive: true });
+    interface Applied { applied: { file: string }[]; waitingForReview: number; findings: { before: number; after: number }; backup: string | null; undo: string | null }
+    const first = (await structured('qrypsol_apply_fixes', { path: dir })) as unknown as Applied;
+    expect(first.applied.length).toBeGreaterThan(4);
+    expect(first.waitingForReview).toBeGreaterThan(4);
+    expect(first.findings.after).toBeLessThan(first.findings.before);
+    expect(first.undo).toContain('--rollback');
+    expect(readFileSync(path.join(dir, first.backup as string, 'files/server.ts'), 'utf8')).toContain("digest('md5')");
+    const server = readFileSync(path.join(dir, 'server.ts'), 'utf8');
+    expect(server).toContain('sha256');
+    expect(server).toContain("origin: '*'");
+    expect((await structured('qrypsol_apply_fixes', { path: dir, includeReview: true })) as unknown as Applied).toMatchObject({ waitingForReview: 0 });
+    expect(readFileSync(path.join(dir, 'server.ts'), 'utf8')).toContain('ALLOWED_ORIGIN');
+    expect((await structured('qrypsol_apply_fixes', { path: dir })) as unknown as Applied).toMatchObject({ applied: [], backup: null, undo: null });
+    const wrong = await client.call('qrypsol_apply_fixes', { path: dir, includeReview: 'yes' });
+    expect(JSON.stringify(wrong)).toMatch(/includeReview.*true or false/);
+    expect(JSON.stringify(await client.call('qrypsol_apply_fixes', { path: 'relative' }))).toMatch(/relative path/);
   });
 
   it('scans a single file and a zip archive', async () => {
@@ -259,7 +294,7 @@ describe('the wire', () => {
     client.write('{"jsonrpc":"2.0","id":"a","meth');
     await new Promise((resolve) => setTimeout(resolve, 30));
     client.write('od":"tools/list"}\r\n\n{"jsonrpc":"2.0","id":"b","method":"ping"}\n');
-    expect((await client.until(({ id }) => id === 'a')).result.tools).toHaveLength(4);
+    expect((await client.until(({ id }) => id === 'a')).result.tools).toHaveLength(6);
     expect((await client.until(({ id }) => id === 'b')).result).toEqual({});
   });
 

@@ -1,13 +1,19 @@
 import path from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import { UserError } from '../engine/errors.js';
 import { harden } from '../engine/iac/index.js';
 import { scan } from '../engine/index.js';
 import { probe } from '../engine/probe.js';
 import { severityRank } from '../engine/scorer.js';
+import { stripControl } from '../engine/text.js';
 import { type Finding, SEVERITIES, type Severity } from '../engine/types.js';
 import { buildCbom } from '../reporters/cbom.js';
 import { coverageNotes } from '../reporters/notes.js';
-import type { Tool } from './server.js';
+import { applyFixes } from '../fixer/apply.js';
+import { planFixes } from '../fixer/plan.js';
+import type { Fix } from '../fixer/types.js';
+import { noteOf, type Preview, previewOf } from '../reporters/fix.js';
+import type { Tool, ToolContext } from './server.js';
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const LEVELS = ['critical', 'high', 'medium', 'low'] as const;
@@ -50,6 +56,38 @@ const COUNTS = object({ critical: count, high: count, medium: count, low: count,
 const GRADE = object({ score: { type: 'integer', minimum: 0, maximum: 100 }, grade: text('From A+ to F.') });
 const NOTES = { ...list({ type: 'string' }), description: 'What the result does not cover.' };
 const OMITTED = { ...count, description: 'Findings left out because of limit or minSeverity.' };
+
+const GRADES = object({ security: GRADE, quantum: GRADE });
+const FIX_PATH = { type: 'string', minLength: 1, description: 'Absolute path of a project folder or a single file on this machine.' } as const;
+const FIX = object({
+  file: text('Path relative to the project.'),
+  line: { type: 'integer', minimum: 1 },
+  ruleId: text('Rule whose finding this fixes.'),
+  title: text('What changes.'),
+  note: text('What to check, and what can stop working.'),
+});
+const FIX_GROUP = object({
+  fixes: list(FIX),
+  diff: text('Unified diff. Detected secrets are redacted, so it is for reading and not for `git apply`.'),
+  omittedDiffs: { ...count, description: 'Files whose diff was left out, because the result would be too long.' },
+});
+const LEFT_ALONE = { ...list(object({ file: text('Path relative to the project.'), reason: text('Why no fix is used here.') })), description: 'Files that could be fixed, but were left as they are.' };
+const MAX_DIFF_LENGTH = 100_000;
+
+const describeFix = ({ file, fix }: { file: string; fix: Fix }): object => ({ file: stripControl(file), line: fix.line, ruleId: fix.ruleId, title: stripControl(fix.title), note: noteOf(fix) });
+
+/** Whole files only, so that every diff in the answer is complete. */
+function limitDiffs(diffs: readonly string[]): { diff: string; omittedDiffs: number } {
+  let length = 0;
+  const shown = diffs.filter((diff) => (length += diff.length) <= MAX_DIFF_LENGTH);
+  return { diff: stripVTControlCharacters(shown.join('\n')), omittedDiffs: diffs.length - shown.length };
+}
+
+/** Progress for loops that only name the file. */
+function counter(progress: ToolContext['progress']): (file: string) => void {
+  let files = 0;
+  return (file) => progress(++files, file);
+}
 
 function describeFinding({ snippet, id, ruleId, severity, category, title, subject, file, line, why, replacement, fix, example, cwe }: Finding): object {
   return {
@@ -146,6 +184,58 @@ export const TOOLS: readonly Tool[] = [
         ...(run.skippedLarge > 0 ? [`Skipped ${run.skippedLarge} files larger than 2 MB.`] : []),
       ];
       return { target: run.target, formats: run.formats, ...summarize(run.findings, args), notes };
+    },
+  },
+  {
+    name: 'qrypsol_preview_fixes',
+    title: 'Preview automatic fixes',
+    description:
+      'Shows what `qrypsol fix` would change in a local folder or file, as unified diffs. The fixes are fixed rules, not generated text: old hashes and TLS versions, ' +
+      'open CORS, root containers, missing Nginx headers and secrets in code. `safe` fixes can be applied as they are, `review` fixes need a decision by the user. Runs offline and changes nothing.',
+    inputSchema: { type: 'object', properties: { path: FIX_PATH }, required: ['path'], additionalProperties: false },
+    outputSchema: object({ safe: FIX_GROUP, review: { ...FIX_GROUP, description: 'Comes on top of the safe fixes.' }, leftAlone: LEFT_ALONE, apply: text('Command that applies the safe fixes. Add --include-review for all of them.') }),
+    annotations: READ_ONLY,
+    run: async (args, { progress }) => {
+      const { root, plan, problems } = await planFixes(targetOf(args), counter(progress));
+      const preview = previewOf(plan);
+      const group = ({ fixes, diffs }: Preview['safe']): object => ({ fixes: fixes.map(describeFix), ...limitDiffs(diffs) });
+      return { safe: group(preview.safe), review: group(preview.review), leftAlone: [...problems, ...preview.problems].map(({ path: file, reason }) => ({ file, reason })), apply: `qrypsol fix ${JSON.stringify(root)} --apply` };
+    },
+  },
+  {
+    name: 'qrypsol_apply_fixes',
+    title: 'Apply automatic fixes',
+    description:
+      'Changes files: applies the safe fixes from qrypsol_preview_fixes to a local folder or file, and with includeReview also the ones that need a review. ' +
+      'Show the preview to the user first. The original files are saved in .qrypsol-backup, every patched script is parsed before it is written, and the result has the grades before and after. Runs offline.',
+    inputSchema: {
+      type: 'object',
+      properties: { path: FIX_PATH, includeReview: { type: 'boolean', default: false, description: 'Also applies the fixes that need a review. Only set this when the user has seen them and agreed.' } },
+      required: ['path'],
+      additionalProperties: false,
+    },
+    outputSchema: object({
+      applied: list(FIX),
+      leftAlone: LEFT_ALONE,
+      waitingForReview: { ...count, description: 'Fixes that were not applied, because they need a review.' },
+      grades: { type: ['object', 'null'], properties: { before: GRADES, after: GRADES }, required: ['before', 'after'], additionalProperties: false, description: 'Null when no file was changed.' },
+      findings: object({ before: count, after: count }),
+      backup: { type: ['string', 'null'], description: 'Folder with the original files, relative to the project.' },
+      undo: { type: ['string', 'null'], description: 'Command that restores the original files.' },
+    }),
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    run: async (args, { progress }) => {
+      const workspace = await planFixes(targetOf(args), counter(progress));
+      const { patches, problems, waiting, change } = await applyFixes(workspace, ({ tier }) => tier === 'safe' || args['includeReview'] === true);
+      return {
+        applied: patches.flatMap(({ path: file, fixes }) => fixes.map((fix) => describeFix({ file, fix }))),
+        leftAlone: problems.map(({ path: file, reason }) => ({ file, reason })),
+        waitingForReview: waiting,
+        grades: change ? { before: change.before.scores, after: change.after.scores } : null,
+        findings: { before: change?.before.findings.length ?? 0, after: change?.after.findings.length ?? 0 },
+        backup: change?.backup ?? null,
+        undo: change ? `qrypsol fix ${JSON.stringify(workspace.root)} --rollback` : null,
+      };
     },
   },
   {
