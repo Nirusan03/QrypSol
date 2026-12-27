@@ -30,3 +30,6 @@ qrypsol-workspace-cbom.json
 # Packaged extensions and installers
 *.vsix
 apps/desktop/release/
+
+# Personal study material
+/docs/QrypSol_Complete_Beginners_Guide.pdf
