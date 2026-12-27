@@ -1,8 +1,10 @@
+import { stripControl } from '../engine/text.js';
 import type { ScanResult } from '../engine/types.js';
 
 /** Says what the scores do not cover, so a high grade is never mistaken for full coverage. */
 export function coverageNotes({ coverage, scores }: ScanResult): string[] {
   const notes: string[] = [];
+  if (coverage.since !== undefined) notes.push(`Only changes since ${stripControl(coverage.since)} were checked. The scores rate these changes, not the whole project.`);
   if (coverage.baseline) {
     const { known, fixed } = coverage.baseline;
     if (known > 0) notes.push(`${known === 1 ? '1 known finding is' : `${known} known findings are`} in the baseline and not listed here. The scores still count ${known === 1 ? 'it' : 'them'}.`);

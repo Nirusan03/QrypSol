@@ -178,6 +178,8 @@ export interface ScanCoverage {
   disabledRules: string[];
   /** Set when a baseline was used: findings it hides, and entries that no longer occur. */
   baseline?: { known: number; fixed: number };
+  /** Set when only the changes since this commit or branch were checked. */
+  since?: string;
 }
 
 export interface ScanResult {
