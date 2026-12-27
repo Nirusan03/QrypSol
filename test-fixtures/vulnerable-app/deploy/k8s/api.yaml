@@ -1,0 +1,69 @@
+# INTENTIONALLY VULNERABLE. Test data for QrypSol.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  template:
+    spec:
+      hostNetwork: true
+      hostPID: true
+      containers:
+        - name: api
+          image: example/api:1.4
+          securityContext:
+            privileged: true
+            runAsUser: 0
+            capabilities:
+              add: ["NET_ADMIN"]
+          env:
+            - name: LOG_LEVEL
+              value: debug
+            - name: STRIPE_WEBHOOK_SECRET
+              value: Zk4Tn8Wq2Lx7Vb3Rm9Pd
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: db, key: password }
+        - name: sidecar
+          image: example/sidecar:2
+      volumes:
+        - name: docker
+          hostPath:
+            path: /var/run/docker.sock
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db
+data:
+  password: aHVudGVyMi1mb3ItdGVzdHM=
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-ingress
+spec:
+  podSelector: {}
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+---
+# Decoy: this one follows the rules.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+spec:
+  template:
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: migrate
+          image: example/api:1.4
+          securityContext:
+            privileged: false
+            capabilities:
+              drop: ["ALL"]

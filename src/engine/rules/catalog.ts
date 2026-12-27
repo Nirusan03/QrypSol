@@ -1,4 +1,5 @@
 import type { Category, Severity } from '../types.js';
+import { IAC_RULES } from './iac-catalog.js';
 
 export interface RuleMeta {
   title: string;
@@ -427,6 +428,9 @@ export const RULES = {
     replacement: TLS_REPLACEMENT,
     cwe: 'CWE-327',
   },
+
+  // --------------------------------------------------------- infrastructure
+  ...IAC_RULES,
 } as const satisfies Record<string, RuleMeta>;
 
 export type RuleId = keyof typeof RULES;
