@@ -1,9 +1,11 @@
 import path from 'node:path';
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, type MenuItemConstructorOptions, Notification, protocol, session, shell } from 'electron';
-import { type Channel, CHANNELS, channelName, PROGRESS, WATCH, type WatchAlert } from '../shared/api.js';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, type MenuItemConstructorOptions, nativeTheme, Notification, protocol, session, shell } from 'electron';
+import { DARK, LIGHT } from '../../../../src/ui/theme.js';
+import { type Channel, CHANNELS, channelName, COMMAND, type Command, LINKS, PROGRESS, WATCH, type WatchAlert } from '../shared/api.js';
 import { createHandlers, type Host } from './handlers.js';
 import { HistoryStore } from './history.js';
 import { isAllowedRequest, isOwnPage, PAGE, SCHEME, serveFile, webPreferences } from './security.js';
+import { SettingsStore } from './settings.js';
 import { WatchTray } from './tray.js';
 import { describeAlerts, FolderWatch } from './watcher.js';
 
@@ -22,6 +24,9 @@ function send(channel: string, value: unknown): void {
   if (window && !window.isDestroyed()) window.webContents.send(channel, value);
 }
 
+/** Seen for a moment before the page is drawn, and while the window grows. */
+const background = (): string => (nativeTheme.shouldUseDarkColors ? DARK : LIGHT).page;
+
 function openWindow(): void {
   if (window && !window.isDestroyed()) {
     if (window.isMinimized()) window.restore();
@@ -30,15 +35,15 @@ function openWindow(): void {
     return;
   }
   const created = new BrowserWindow({
-    width: 1240,
-    height: 820,
-    minWidth: 860,
-    minHeight: 560,
+    width: 1280,
+    height: 840,
+    minWidth: 940,
+    minHeight: 680,
     show: false,
     title: 'QrypSol',
-    backgroundColor: '#10151f',
+    backgroundColor: background(),
     autoHideMenuBar: true,
-    ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 18, y: 20 } } : {}),
+    ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 20, y: 22 } } : {}),
     ...(process.platform === 'linux' ? { icon: path.join(HERE, '../../build/icon.png') } : {}),
     webPreferences: webPreferences(path.join(HERE, '../preload/index.cjs')),
   });
@@ -95,16 +100,35 @@ const host: Host = {
   },
   copy: (text) => clipboard.writeText(text),
   open: (url) => shell.openExternal(url),
+  useTheme: (theme) => (nativeTheme.themeSource = theme),
+  version: app.getVersion(),
+  samples: app.getPath('userData'),
   onProgress: (progress) => send(PROGRESS, progress),
 };
 
 function menu(): Menu {
   const isMac = process.platform === 'darwin';
+  const item = (label: string, command: Command, accelerator?: string): MenuItemConstructorOptions => ({
+    label,
+    ...(accelerator ? { accelerator } : {}),
+    click: () => {
+      openWindow();
+      send(COMMAND, command);
+    },
+  });
+  const settings = item(isMac ? 'Settings…' : 'Settings', 'settings', 'CmdOrCtrl+,');
   const template: MenuItemConstructorOptions[] = [
-    ...(isMac ? [{ role: 'appMenu' as const }] : [{ label: 'File', submenu: [{ role: 'quit' as const }] }]),
+    ...(isMac
+      ? [{ label: app.name, submenu: [{ role: 'about' as const }, { type: 'separator' as const }, settings, { type: 'separator' as const }, { role: 'services' as const }, { type: 'separator' as const }, { role: 'hide' as const }, { role: 'hideOthers' as const }, { role: 'unhide' as const }, { type: 'separator' as const }, { role: 'quit' as const }] }]
+      : []),
+    {
+      label: 'File',
+      submenu: [item('Open Folder…', 'open-folder', 'CmdOrCtrl+O'), item('Open Zip…', 'open-zip', 'CmdOrCtrl+Shift+O'), { type: 'separator' }, item('Scan Again', 'scan-again', 'CmdOrCtrl+R'), { type: 'separator' }, ...(isMac ? [{ role: 'close' as const }] : [settings, { type: 'separator' as const }, { role: 'quit' as const }])],
+    },
     { role: 'editMenu' },
     { label: 'View', submenu: [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }, ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' as const }])] },
     { role: 'windowMenu' },
+    { role: 'help', submenu: [item('Show the Guide', 'guide'), item('Explain a Finding', 'learn'), { type: 'separator' }, { label: 'QrypSol Website', click: () => void shell.openExternal(LINKS.website) }, { label: 'Report a Problem', click: () => void shell.openExternal(LINKS.problems) }] },
   ];
   return Menu.buildFromTemplate(template);
 }
@@ -132,10 +156,13 @@ if (app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit();
   });
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
     secure();
+    const settings = new SettingsStore(path.join(app.getPath('userData'), 'settings.json'));
+    nativeTheme.themeSource = (await settings.get()).theme;
+    nativeTheme.on('updated', () => window?.setBackgroundColor(background()));
     Menu.setApplicationMenu(menu());
-    const handlers = createHandlers({ host, watch, history: new HistoryStore(path.join(app.getPath('userData'), 'history.json')) });
+    const handlers = createHandlers({ host, watch, history: new HistoryStore(path.join(app.getPath('userData'), 'history.json')), settings });
     for (const channel of CHANNELS) register(channel, handlers[channel]);
     openWindow();
   });

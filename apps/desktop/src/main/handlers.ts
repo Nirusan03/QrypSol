@@ -11,8 +11,10 @@ import { buildCbom } from '../../../../src/reporters/cbom.js';
 import { buildHtml } from '../../../../src/reporters/html.js';
 import { buildPlan, findingPrompt } from '../../../../src/reporters/markdown.js';
 import { buildSarif } from '../../../../src/reporters/sarif.js';
-import { type Channel, type ExportFormat, EXPORTS, type HistoryEntry, type Job, JOBS, LINKS, type Outcome, type Progress, type QrypsolApi, type Target } from '../shared/api.js';
+import { type Channel, type ExportFormat, EXPORTS, type HistoryEntry, type Job, JOBS, LINKS, type Outcome, type Progress, type QrypsolApi, type SavedSettings, type Settings, type Target, type Theme, THEMES } from '../shared/api.js';
 import { type HistoryStore, summarize } from './history.js';
+import { writeSample } from './sample.js';
+import type { SettingsStore } from './settings.js';
 import { depsView, hardenView, probeView, scanView } from './views.js';
 import type { FolderWatch } from './watcher.js';
 
@@ -23,6 +25,11 @@ export interface Host {
   pickSavePath(suggested: string): Promise<string | null>;
   copy(text: string): void;
   open(url: string): Promise<void>;
+  /** Colours of the window and of the system dialogs. */
+  useTheme(theme: Theme): void;
+  version: string;
+  /** Folder for the example project. */
+  samples: string;
   onProgress(progress: Progress): void;
 }
 
@@ -49,6 +56,7 @@ const ARGUMENTS: Record<Channel, readonly ((value: unknown) => boolean)[]> = {
   chooseFolder: [],
   chooseZip: [],
   useDropped: [isPath],
+  openSample: [],
   scan: [isPath],
   harden: [isPath],
   auditDependencies: [isPath],
@@ -63,6 +71,9 @@ const ARGUMENTS: Record<Channel, readonly ((value: unknown) => boolean)[]> = {
   startWatch: [isPath],
   stopWatch: [],
   getWatch: [],
+  getSettings: [],
+  setTheme: [isOneOf(THEMES)],
+  setGuideDone: [(value) => typeof value === 'boolean'],
   openLink: [isOneOf(Object.keys(LINKS))],
 };
 
@@ -72,9 +83,10 @@ export interface Services {
   host: Host;
   history: HistoryStore;
   watch: FolderWatch;
+  settings: SettingsStore;
 }
 
-export function createHandlers({ host, history, watch }: Services): Handlers {
+export function createHandlers({ host, history, watch, settings }: Services): Handlers {
   /** Folders and archives that the user opened. Nothing else is read. */
   const opened = new Map<string, Target>();
   const running = new Map<Job, () => void>();
@@ -142,10 +154,18 @@ export function createHandlers({ host, history, watch }: Services): Handlers {
     return outcome;
   }
 
+  const withVersion = (saved: SavedSettings): Settings => ({ ...saved, version: host.version });
+
   const methods: Methods = {
     chooseFolder: () => pick(host.pickFolder),
     chooseZip: () => pick(host.pickZip),
     useDropped: (file) => attempt(() => open(file)),
+    openSample: () =>
+      attempt(async () => {
+        const target: Target = { ...(await open(await writeSample(host.samples))), isSample: true };
+        opened.set(target.path, target);
+        return target;
+      }),
 
     async scan(file) {
       const target = targetAt(file);
@@ -156,7 +176,7 @@ export function createHandlers({ host, history, watch }: Services): Handlers {
       lastScan = { target, result };
       findings.set('scan', result.findings);
       // A full disk must not hide the result.
-      await history.add(summarize(result, target)).catch(() => undefined);
+      if (!target.isSample) await history.add(summarize(result, target)).catch(() => undefined);
       return { status: 'done', value: scanView(target, result) };
     },
     async harden(file) {
@@ -221,6 +241,13 @@ export function createHandlers({ host, history, watch }: Services): Handlers {
       return watch.state;
     },
     getWatch: async () => watch.state,
+
+    getSettings: async () => withVersion(await settings.get()),
+    async setTheme(theme) {
+      host.useTheme(theme);
+      return withVersion(await settings.change({ theme }));
+    },
+    setGuideDone: async (guideDone) => withVersion(await settings.change({ guideDone })),
     openLink: (name) => host.open(LINKS[name]),
   };
 

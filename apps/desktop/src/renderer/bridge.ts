@@ -11,7 +11,7 @@ export type JobState<T> = { status: 'idle' } | { status: 'running'; label: strin
 
 export interface JobControl<T> {
   state: JobState<T>;
-  run: (label: string, work: () => Promise<Outcome<T>>) => Promise<void>;
+  run: (label: string, work: () => Promise<Outcome<T>>) => Promise<Outcome<T>>;
   cancel: () => void;
   reset: () => void;
 }
@@ -37,6 +37,7 @@ export function useJob<T>(job: Job): JobControl<T> {
     const outcome = await work().catch((error: Error): Outcome<T> => ({ status: 'failed', message: error.message }));
     // A newer run has taken over, or `cancel` has already put the old state back.
     if (outcome.status !== 'cancelled') setState(outcome);
+    return outcome;
   }, []);
 
   const cancel = useCallback(() => {
