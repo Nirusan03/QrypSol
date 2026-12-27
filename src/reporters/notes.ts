@@ -15,6 +15,9 @@ export function coverageNotes({ coverage, scores }: ScanResult): string[] {
     notes.push(`Could not parse ${first}${rest.length > 0 ? ` and ${rest.length} more` : ''}. Simpler line rules were used instead.`);
   }
   if (coverage.skippedLarge > 0) notes.push(`Skipped ${coverage.skippedLarge} ${coverage.skippedLarge === 1 ? 'file' : 'files'} larger than 2 MB.`);
+  if (coverage.excluded > 0) notes.push(`${coverage.excluded === 1 ? '1 file or folder was' : `${coverage.excluded} files or folders were`} excluded by this project's settings.`);
+  if (coverage.suppressed > 0) notes.push(`${coverage.suppressed === 1 ? '1 finding is' : `${coverage.suppressed} findings are`} hidden by qrypsol-ignore comments.`);
+  if (coverage.disabledRules.length > 0) notes.push(`Turned off in .qrypsolrc.json: ${coverage.disabledRules.join(', ')}.`);
   if (coverage.filesScanned === 0) notes.push('No text files were found, so these scores mean nothing. Check the path.');
   return notes;
 }

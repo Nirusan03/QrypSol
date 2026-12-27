@@ -137,6 +137,12 @@ export interface ScanCoverage {
   secretsOnly: Record<string, number>;
   /** JS/TS files the parser rejected. These fall back to line-based rules. */
   parseFailures: string[];
+  /** Files and folders left out by the project's own settings. */
+  excluded: number;
+  /** Findings hidden by qrypsol-ignore comments. */
+  suppressed: number;
+  /** Rules turned off in .qrypsolrc.json. */
+  disabledRules: string[];
 }
 
 export interface ScanResult {

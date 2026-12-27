@@ -4,7 +4,7 @@ import { scanFile, scoresFor } from './file.js';
 import { extension, fileKind } from './filetype.js';
 import { compareFindings } from './scorer.js';
 import { stripControl } from './text.js';
-import type { CryptoAsset, Finding, ScanResult } from './types.js';
+import type { CryptoAsset, Finding, ScanResult, Severity } from './types.js';
 import { loadTarget } from './walker.js';
 
 export { type FileReport, scanFile } from './file.js';
@@ -16,7 +16,10 @@ export interface ScanOptions {
   allowFile?: boolean;
 }
 
-export type ScanRun = ScanResult;
+export interface ScanRun extends ScanResult {
+  /** The threshold set in .qrypsolrc.json, if any. */
+  failOn?: Severity;
+}
 
 export async function scan(target: string, options: ScanOptions = {}): Promise<ScanRun> {
   const started = performance.now();
@@ -25,13 +28,16 @@ export async function scan(target: string, options: ScanOptions = {}): Promise<S
   const assets: CryptoAsset[] = [];
   const parseFailures: string[] = [];
   const secretsOnly: Record<string, number> = {};
+  const { failOn, disabledRules } = loaded.config;
   let filesScanned = 0;
+  let suppressed = 0;
 
   for await (const source of loaded.files) {
     const file = { ...source, path: stripControl(source.path) };
     filesScanned++;
     options.onProgress?.(filesScanned, file.path);
-    const report = scanFile(file);
+    const report = scanFile(file, disabledRules);
+    suppressed += report.suppressed;
     findings.push(...report.findings);
     assets.push(...report.assets);
     if (report.parseFailed) parseFailures.push(file.path);
@@ -50,6 +56,7 @@ export async function scan(target: string, options: ScanOptions = {}): Promise<S
     findings,
     assets,
     scores: scoresFor(findings),
-    coverage: { filesScanned, ...loaded.stats, secretsOnly, parseFailures },
+    coverage: { filesScanned, ...loaded.stats, secretsOnly, parseFailures, suppressed, disabledRules: [...disabledRules].sort() },
+    ...(failOn ? { failOn } : {}),
   };
 }

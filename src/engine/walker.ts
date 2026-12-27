@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import AdmZip from 'adm-zip';
+import { CONFIG_FILE, IGNORE_FILE, parseConfig, type ProjectConfig } from './config.js';
 import { UserError } from './errors.js';
 import { OUTPUT_FILES } from './outputs.js';
 import type { SourceFile } from './types.js';
@@ -50,11 +51,14 @@ export class TargetError extends UserError {}
 export interface LoadStats {
   skippedLarge: number;
   skippedBinary: number;
+  /** Files and folders left out by .qrypsolrc.json or .qrypsolignore. */
+  excluded: number;
 }
 
 export interface LoadedTarget {
   kind: 'directory' | 'archive' | 'file';
   stats: LoadStats;
+  config: ProjectConfig;
   files: AsyncGenerator<SourceFile>;
 }
 
@@ -81,10 +85,18 @@ export async function loadTarget(target: string, { allowFile = false, accept = (
   const stat = await fs.stat(target).catch(() => null);
   if (!stat) throw new TargetError(`Nothing found at ${target}. Check the path and try again.`);
 
-  const stats: LoadStats = { skippedLarge: 0, skippedBinary: 0 };
-  if (stat.isDirectory()) return { kind: 'directory', stats, files: withPauses(walkDirectory(target, stats, accept)) };
-  if (stat.isFile() && (await isZip(target))) return { kind: 'archive', stats, files: withPauses(walkArchive(target, openArchive(target), stats, accept)) };
-  if (stat.isFile() && allowFile) return { kind: 'file', stats, files: readSingle(target, stats) };
+  const stats: LoadStats = { skippedLarge: 0, skippedBinary: 0, excluded: 0 };
+  if (stat.isDirectory()) {
+    const config = await readConfig(target);
+    return { kind: 'directory', stats, config, files: withPauses(walkDirectory(target, stats, config, accept)) };
+  }
+  if (stat.isFile() && (await isZip(target))) {
+    const entries = openArchive(target);
+    const root = archiveRoot(entries);
+    const config = archiveConfig(entries, root);
+    return { kind: 'archive', stats, config, files: withPauses(walkArchive(target, entries, root, stats, config, accept)) };
+  }
+  if (stat.isFile() && allowFile) return { kind: 'file', stats, config: parseConfig(null, null), files: readSingle(target, stats) };
   throw new TargetError(`${target} is not a directory or a .zip file. Pass the project folder or an archive of it.`);
 }
 
@@ -110,7 +122,18 @@ async function isZip(file: string): Promise<boolean> {
   }
 }
 
-async function* walkDirectory(root: string, stats: LoadStats, accept: (path: string) => boolean): AsyncGenerator<SourceFile> {
+/** Reads the settings in a project folder. A missing file means defaults, an unreadable one is an error. */
+export async function readConfig(root: string): Promise<ProjectConfig> {
+  const read = (name: string): Promise<string | null> =>
+    fs.readFile(path.join(root, name)).then(decode, (error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return null;
+      throw new TargetError(`Cannot read ${path.join(root, name)}: ${error.code ?? error.message}`);
+    });
+  const [rcFile, ignoreFile] = await Promise.all([read(CONFIG_FILE), read(IGNORE_FILE)]);
+  return parseConfig(rcFile, ignoreFile);
+}
+
+async function* walkDirectory(root: string, stats: LoadStats, { filter }: ProjectConfig, accept: (path: string) => boolean): AsyncGenerator<SourceFile> {
   const pending = [''];
   while (pending.length > 0) {
     const dir = pending.pop() as string;
@@ -124,10 +147,16 @@ async function* walkDirectory(root: string, stats: LoadStats, accept: (path: str
       const relative = dir ? `${dir}/${entry.name}` : entry.name;
       // Symlinks report neither isDirectory nor isFile here, so they are never followed out of the project.
       if (entry.isDirectory()) {
-        if (!IGNORED_DIRS.has(entry.name)) pending.push(relative);
+        if (IGNORED_DIRS.has(entry.name)) continue;
+        if (filter.ignores(relative, true)) stats.excluded++;
+        else pending.push(relative);
         continue;
       }
       if (!entry.isFile() || OWN_OUTPUT.has(entry.name) || !accept(relative)) continue;
+      if (filter.ignores(relative, false)) {
+        stats.excluded++;
+        continue;
+      }
       if (hasBinaryExtension(entry.name)) {
         stats.skippedBinary++;
         continue;
@@ -160,6 +189,31 @@ function openArchive(file: string): AdmZip.IZipEntry[] {
 
 const entryPath = (entry: AdmZip.IZipEntry): string[] => entry.entryName.split(/[\\/]+/).filter((part) => part && part !== '.' && part !== '..');
 
+/** Archives often hold one folder with the whole project in it. Settings and patterns are relative to that folder. */
+function archiveRoot(entries: readonly AdmZip.IZipEntry[]): string {
+  let root: string | undefined;
+  for (const entry of entries) {
+    const parts = entryPath(entry);
+    if (entry.isDirectory || parts.length === 0 || parts[0] === '__MACOSX') continue;
+    if (parts.length === 1 || (root !== undefined && root !== parts[0])) return '';
+    root = parts[0];
+  }
+  return root === undefined ? '' : `${root}/`;
+}
+
+function archiveConfig(entries: readonly AdmZip.IZipEntry[], root: string): ProjectConfig {
+  const read = (name: string): string | null => {
+    const entry = entries.find((candidate) => !candidate.isDirectory && entryPath(candidate).join('/') === root + name);
+    if (!entry || entry.header.size > MAX_FILE_BYTES) return null;
+    try {
+      return decode(entry.getData());
+    } catch {
+      return null;
+    }
+  };
+  return parseConfig(read(CONFIG_FILE), read(IGNORE_FILE));
+}
+
 /** Rules run for a while without a pause. This lets other work through between files, such as a cancelled request. */
 async function* withPauses(files: AsyncGenerator<SourceFile>): AsyncGenerator<SourceFile> {
   let last = performance.now();
@@ -173,13 +227,19 @@ async function* withPauses(files: AsyncGenerator<SourceFile>): AsyncGenerator<So
 }
 
 /** Reads entries in memory. Nothing is extracted to disk, so entry names cannot write outside the project. */
-async function* walkArchive(file: string, entries: readonly AdmZip.IZipEntry[], stats: LoadStats, accept: (path: string) => boolean): AsyncGenerator<SourceFile> {
+async function* walkArchive(file: string, entries: readonly AdmZip.IZipEntry[], root: string, stats: LoadStats, { filter }: ProjectConfig, accept: (path: string) => boolean): AsyncGenerator<SourceFile> {
+  const excluded = new Set<string>();
   let total = 0;
   for (const entry of entries) {
     if (entry.isDirectory) continue;
     const parts = entryPath(entry);
     const name = parts.at(-1);
     if (!name || parts.slice(0, -1).some((part) => IGNORED_DIRS.has(part)) || OWN_OUTPUT.has(name) || !accept(parts.join('/'))) continue;
+    const ignoredBy = filter.ignoredBy(parts.join('/').slice(root.length));
+    if (ignoredBy !== null) {
+      stats.excluded = excluded.add(ignoredBy).size;
+      continue;
+    }
     if (hasBinaryExtension(name)) {
       stats.skippedBinary++;
       continue;
