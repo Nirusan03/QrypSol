@@ -1,0 +1,82 @@
+{
+  "name": "qrypsol",
+  "version": "1.0.0",
+  "description": "Local-first security and post-quantum (PQC) readiness toolkit. Finds leaked secrets, weak and quantum-vulnerable cryptography and unsafe infrastructure, and writes a CBOM, SARIF and agent-ready fix plans.",
+  "type": "module",
+  "bin": {
+    "qrypsol": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json && node -e \"require('node:fs').chmodSync('dist/cli.js',0o755)\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "security",
+    "post-quantum",
+    "pqc",
+    "cryptography",
+    "cbom",
+    "cyclonedx",
+    "secrets",
+    "sast",
+    "sarif",
+    "iac",
+    "kubernetes",
+    "terraform",
+    "pre-commit",
+    "github-action",
+    "ml-kem",
+    "ml-dsa",
+    "cli"
+  ],
+  "author": "Nirusan Hariharan",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Nirusan03/QrypSol.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Nirusan03/QrypSol/issues"
+  },
+  "homepage": "https://github.com/Nirusan03/QrypSol#readme",
+  "dependencies": {
+    "@babel/parser": "^7.29.21",
+    "@babel/traverse": "^7.29.20",
+    "@babel/types": "^7.29.20",
+    "adm-zip": "^0.6.1",
+    "chalk": "^5.6.2",
+    "cli-table3": "^0.6.5",
+    "commander": "^14.0.3",
+    "open": "^11.0.4",
+    "ora": "^9.4.1"
+  },
+  "optionalDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
+  },
+  "devDependencies": {
+    "@cyclonedx/cyclonedx-library": "^10.5.1",
+    "@types/adm-zip": "^0.6.0",
+    "@types/babel__traverse": "^7.28.0",
+    "@types/node": "^20.19.43",
+    "ajv": "^8.21.0",
+    "ajv-formats": "^3.0.1",
+    "ajv-formats-draft2019": "^1.6.1",
+    "esbuild": "^0.28.2",
+    "happy-dom": "^21.0.4",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12",
+    "yaml": "^2.9.1"
+  }
+}

@@ -1,0 +1,18 @@
+node_modules/
+dist/
+coverage/
+*.tgz
+*.log
+.DS_Store
+
+# Local environment files (the fixture's .env.example is intentional)
+.env
+.env.*
+!.env.example
+
+# QrypSol output. Reports describe your weak spots, so keep them out of git.
+CLAUDE_SECURITY_FIX.md
+.cursorrules-security
+QRYPSOL_FIX_PLAN.md
+qrypsol-cbom.json
+qrypsol-report.html
