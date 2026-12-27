@@ -30,6 +30,8 @@ export interface RawFinding {
   subject?: string;
   /** Corrected code for this place. Infrastructure rules fill it in with names from the file. */
   example?: string;
+  /** Replaces the rule's general text. Dependency rules fill it in for each package. */
+  text?: { why?: string; fix?: readonly string[]; replacement?: string };
   /** Hash of an issued token, which is too random to guess. Tells two keys on otherwise equal lines apart. */
   mark?: string;
 }
@@ -121,6 +123,34 @@ export type AlgorithmId =
   | 'TLS-LEGACY'
   | 'TLS-1.2'
   | 'TLS-1.3';
+
+export type Ecosystem = 'npm' | 'PyPI' | 'Go' | 'crates.io';
+
+/**
+ * What a cryptographic dependency means for a migration. `classical` offers only quantum-vulnerable public-key
+ * crypto, `broken` exists for an algorithm that is unsafe today, and `review` depends on how the code uses it.
+ */
+export type LibraryStatus = 'unmaintained' | 'broken' | 'classical' | 'review' | 'post-quantum';
+
+/** A cryptographic package in a dependency manifest. Feeds the CBOM. */
+export interface CryptoLibrary {
+  name: string;
+  ecosystem: Ecosystem;
+  /** Set when the manifest or lockfile allows exactly one version. */
+  version?: string;
+  /** What the manifest says. */
+  spec: string;
+  status: LibraryStatus;
+  /** Names of the algorithms this package exists to provide, as in `CryptoAsset.name`. */
+  algorithms: string[];
+  /** Known vulnerabilities in every version the manifest allows. */
+  advisories: string[];
+  /** What to use instead, or what to watch for. */
+  use?: string;
+  purl: string;
+  file: string;
+  line: number;
+}
 
 export interface RuleOutput {
   findings: RawFinding[];
