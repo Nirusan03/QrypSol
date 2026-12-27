@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'electron-vite';
 import type { Plugin } from 'vite';
+import { themeCss } from '../../src/ui/theme.js';
 
 const file = (name: string): string => path.join(import.meta.dirname, name);
 const engine = JSON.parse(readFileSync(file('../../package.json'), 'utf8')) as { version: string };
@@ -13,6 +14,13 @@ const engineVersion: Plugin = {
   name: 'engine-version',
   enforce: 'pre',
   load: (id) => (path.normalize(id) === file('../../src/version.ts') ? `export const VERSION = ${JSON.stringify(engine.version)};` : undefined),
+};
+
+/** The colours come from the same source as the report and the website. */
+const theme: Plugin = {
+  name: 'theme',
+  resolveId: (id) => (id === 'virtual:theme.css' ? '\0virtual:theme.css' : undefined),
+  load: (id) => (id === '\0virtual:theme.css' ? themeCss() : undefined),
 };
 
 // Everything is bundled, so the app ships without node_modules.
@@ -28,7 +36,7 @@ export default defineConfig({
   renderer: {
     root: file('src/renderer'),
     base: './',
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), theme],
     build: { outDir: file('dist/renderer'), license: { fileName: 'licenses.md' }, assetsInlineLimit: 0, rollupOptions: { input: file('src/renderer/index.html') } },
   },
 });
