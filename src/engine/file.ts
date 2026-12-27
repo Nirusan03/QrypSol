@@ -81,6 +81,7 @@ function toFinding(finding: RawFinding & { severity: Severity }, lines: readonly
     fix: meta.fix,
     ...(meta.replacement ? { replacement: meta.replacement } : {}),
     ...(meta.cwe ? { cwe: meta.cwe } : {}),
+    ...(finding.example ? { example: finding.example } : {}),
     snippet: snippetAt(lines, finding.line),
   };
 }

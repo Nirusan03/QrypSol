@@ -28,6 +28,8 @@ export interface RawFinding {
   severity?: Severity;
   /** What was matched, e.g. `RSA-2048` or `RS256`. */
   subject?: string;
+  /** Corrected code for this place. Infrastructure rules fill it in with names from the file. */
+  example?: string;
   /** Hash of an issued token, which is too random to guess. Tells two keys on otherwise equal lines apart. */
   mark?: string;
 }
@@ -47,6 +49,7 @@ export interface Finding {
   fix: readonly string[];
   replacement?: string;
   cwe?: string;
+  example?: string;
   snippet: Snippet;
   /** Set only when the user opts in with --ai-fix. */
   aiPatch?: AiPatch;
