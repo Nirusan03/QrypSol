@@ -71,6 +71,56 @@ qrypsol probe https://example.com
 
 Testing for post-quantum key exchange needs a client that can offer it. That means OpenSSL 3.5 or later, which comes with recent Node.js 24 releases. On older versions the probe reports the key exchange as `UNKNOWN` and does not blame the server.
 
+## Configuration
+
+QrypSol reads two optional files from the folder that you scan. All commands follow them.
+
+`.qrypsolrc.json`:
+
+```json
+{
+  "failOn": "high",
+  "disabledRuleIds": ["web/cors-wildcard", "secret/generic"],
+  "exclude": ["examples/", "**/*.snap"]
+}
+```
+
+| Setting | What it does |
+| --- | --- |
+| `failOn` | The threshold for `scan`. `--fail-on` overrides it |
+| `disabledRuleIds` | Rules to turn off. `web/*` turns off a whole group. `ruleIds` is accepted as another name |
+| `exclude` | Paths to leave out, with `.gitignore` patterns |
+
+A misspelled setting or rule ID stops the scan with an error, so a typo cannot quietly open the gate.
+
+`.qrypsolignore` uses the syntax of `.gitignore`, including `!` to bring a path back:
+
+```gitignore
+# Test data that is vulnerable on purpose
+test-fixtures/
+!test-fixtures/README.md
+```
+
+### Silencing one line
+
+Put a comment at the end of the line, or alone on the line above. Rule IDs limit it to those rules, and the rest of the text is your reason:
+
+```ts
+const etag = createHash('md5').update(body).digest('hex'); // qrypsol-ignore pqc/md5 cache key, not a security use
+```
+
+```python
+# qrypsol-ignore pqc/sha1 Git object IDs are SHA-1
+object_id = hashlib.sha1(header + body).hexdigest()
+```
+
+This works with the comment signs `//`, `#`, `/*`, `<!--`, `--`, `;` and `*`.
+
+Nothing disappears without a trace. The reports say how many findings are hidden, how many paths are excluded and which rules are off. Hidden secrets are still masked, and the CBOM still lists a silenced algorithm.
+
+> [!IMPORTANT]
+> Whoever can change these files or add these comments can hide a problem. Review them like code, for example with a `CODEOWNERS` entry for `.qrypsolrc.json` and `.qrypsolignore`.
+
 ## What it detects
 
 **Secrets and hygiene**
