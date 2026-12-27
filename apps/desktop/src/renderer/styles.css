@@ -1,0 +1,109 @@
+@import "tailwindcss" source(".");
+
+@theme {
+  --color-*: initial;
+  --color-page: #10151f;
+  --color-side: #0c1019;
+  --color-surface: #181f2c;
+  --color-raised: #212a3a;
+  --color-well: #0b0f17;
+  --color-line: #2a3547;
+  --color-ink: #e9eef6;
+  --color-dim: #a3b0c4;
+  --color-faint: #7586a0;
+  --color-accent: #8ba8f8;
+  --color-accent-strong: #a9bffb;
+  --color-on-accent: #0d1424;
+  --color-critical: #f2686c;
+  --color-high: #f0924a;
+  --color-medium: #fbb315;
+  --color-low: #8ba8f8;
+  --color-good: #45c963;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Ubuntu, Cantarell, sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, "Ubuntu Mono", "DejaVu Sans Mono", monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-page text-ink font-sans antialiased;
+    font-size: 14px;
+    line-height: 1.5;
+    cursor: default;
+    user-select: none;
+    overflow: hidden;
+  }
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+  * {
+    scrollbar-color: var(--color-line) transparent;
+  }
+}
+
+@layer components {
+  /* The window has no title bar on macOS, so its top edge moves it. */
+  .drag {
+    -webkit-app-region: drag;
+  }
+  .text {
+    user-select: text;
+    cursor: text;
+  }
+  .button {
+    @apply inline-flex h-8 items-center justify-center gap-2 rounded-md border border-line bg-surface px-3 font-medium whitespace-nowrap hover:bg-raised disabled:opacity-50 disabled:hover:bg-surface;
+  }
+  .button svg,
+  .primary svg {
+    @apply size-4 shrink-0;
+  }
+  .primary {
+    @apply inline-flex h-8 items-center justify-center gap-2 rounded-md bg-accent px-3.5 font-semibold whitespace-nowrap text-on-accent hover:bg-accent-strong disabled:opacity-50;
+  }
+  .field {
+    @apply h-8 rounded-md border border-line bg-well px-3 text-ink placeholder:text-faint;
+    user-select: text;
+    cursor: text;
+  }
+  .panel {
+    @apply rounded-lg border border-line bg-surface;
+  }
+  .code {
+    @apply overflow-x-auto rounded-md bg-well py-2 font-mono text-[12.5px] leading-5;
+    user-select: text;
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(400%);
+  }
+}
+.slide {
+  animation: slide 1.4s ease-in-out infinite;
+}
+.arc {
+  transition: stroke-dasharray 0.5s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide {
+    animation-duration: 6s;
+  }
+  .arc {
+    transition: none;
+  }
+}
