@@ -38,6 +38,7 @@ const IGNORED_DIRS = new Set([
   '.mypy_cache',
   '.pytest_cache',
   '__MACOSX',
+  '.qrypsol-backup',
 ]);
 
 const OWN_OUTPUT = new Set<string>([...Object.values(OUTPUT_FILES), BASELINE_FILE]);
