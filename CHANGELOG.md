@@ -2,6 +2,14 @@
 
 What is new in each version of QrypSol. Versions follow [Semantic Versioning](https://semver.org). The desktop app has its own version number.
 
+## 4.0.0
+
+### Added
+
+- QrypSol Desktop for Windows, macOS and Linux, with the same engine in a window.
+- A watch mode in the app that checks each file when it is saved.
+- A release workflow that builds and tests the installers on all three systems.
+
 ## 3.0.0
 
 ### Added
