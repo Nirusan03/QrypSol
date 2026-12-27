@@ -1,0 +1,58 @@
+name: QrypSol
+description: Finds leaked secrets, unsafe patterns and quantum-vulnerable cryptography, and writes SARIF for code scanning.
+author: Nirusan Hariharan
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  path:
+    description: Folder or .zip file to scan, relative to the workspace.
+    default: .
+  fail-on:
+    description: Fail the job if a finding is this severe or worse (critical, high, medium or low). When empty, failOn in .qrypsolrc.json decides, and without it the job never fails.
+    default: ''
+  output:
+    description: Folder for the reports, relative to the workspace.
+    default: .
+
+outputs:
+  sarif:
+    description: Path of the SARIF file, for github/codeql-action/upload-sarif.
+    value: ${{ steps.prepare.outputs.sarif }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      with:
+        node-version: 24
+        package-manager-cache: false
+
+    - name: Build QrypSol
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        npm ci --ignore-scripts --no-audit --no-fund
+        npm run build
+
+    # Inputs reach the scripts as variables, so their text is never run as code.
+    - name: Prepare
+      id: prepare
+      shell: bash
+      env:
+        QRYPSOL_OUTPUT: ${{ inputs.output }}
+      run: echo "sarif=${QRYPSOL_OUTPUT%/}/qrypsol.sarif" >> "$GITHUB_OUTPUT"
+
+    - name: Scan
+      shell: bash
+      env:
+        QRYPSOL_CLI: ${{ github.action_path }}/dist/cli.js
+        QRYPSOL_PATH: ${{ inputs.path }}
+        QRYPSOL_OUTPUT: ${{ inputs.output }}
+        QRYPSOL_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        options=(--sarif --output "$QRYPSOL_OUTPUT")
+        if [ -n "$QRYPSOL_FAIL_ON" ]; then options+=(--fail-on "$QRYPSOL_FAIL_ON"); fi
+        node "$QRYPSOL_CLI" scan "${options[@]}" -- "$QRYPSOL_PATH"
