@@ -138,6 +138,10 @@ The target is a folder or a `.zip` file. Archives are read in memory and never u
 | `--baseline <file>` | Leaves out the findings in this file, so only new ones are reported and can fail the gate. See [`baseline`](#qrypsol-baseline-create-target) |
 | `--compliance <framework>` | Rates the project against `nist`, `soc2`, `iso27001`, `owasp` or `all`. See [Compliance](#compliance) |
 | `--pdf` | Also writes `qrypsol-audit-report.pdf`. See [the audit report](#the-audit-report) |
+| `--notify <service>` | Sends a summary to `slack`, `discord`, `teams` or `generic`. See [Team notifications](#team-notifications) |
+| `--webhook-url <url>` | The address of the channel. The variable `QRYPSOL_WEBHOOK_URL` is the safer place for it |
+| `--notify-format <service>` | The format of the message, when QrypSol cannot tell it from the address |
+| `--notify-on <when>` | `always` (default), or `fail` to send only when the gate fails |
 | `--open` | Opens the dashboard when the scan finishes |
 | `--ai-fix` | Adds suggested patches from your own AI provider. See [AI patches](#ai-patches-optional) |
 
@@ -475,6 +479,8 @@ jobs:
 | `output` | `.` | Folder for the reports |
 | `compliance` | empty | Adds the [compliance](#compliance) rating: `nist`, `soc2`, `iso27001`, `owasp`, a list with commas, or `all` |
 | `pdf` | `false` | Set it to `true` to also write [the audit report](#the-audit-report) |
+| `webhook-url` | empty | Sends a summary to this address. Pass it from a secret. See [Team notifications](#team-notifications) |
+| `notify-on` | `always` | Set it to `fail` to send the summary only when the job fails |
 | `harden` | `false` | Set it to `true` to also run `qrypsol harden`. Its checklist appears in the job log, not in the SARIF file |
 
 The `sarif` output is the path of the SARIF file. This repository [checks itself](.github/workflows/qrypsol.yml) the same way, with every action pinned to a commit.
@@ -535,6 +541,31 @@ qrypsol scan . --pdf
 This writes `qrypsol-audit-report.pdf` for people who do not read terminal output. It has a cover with both grades and a verdict in plain English, the compliance matrix, a migration roadmap with the NIST dates 2030 and 2035, and the most severe findings with their business impact and fix. Secrets are masked, as in every report.
 
 QrypSol writes the PDF itself. It needs no browser, no network and no extra package, and works the same on Windows, macOS and Linux. The built-in fonts of PDF cover Western European letters only, so other letters in file names or code appear as `?`.
+
+## Team notifications
+
+QrypSol can post a summary to a team channel after a scan. It is off until you ask for it.
+
+1. Create an incoming webhook in Slack, Discord or Teams. You get an address.
+2. Store the address as `QRYPSOL_WEBHOOK_URL`, for example in the secrets of your CI system.
+3. Add `--notify`:
+
+```bash
+qrypsol scan . --fail-on high --notify slack --notify-on fail
+```
+
+| Service | Format |
+| --- | --- |
+| `slack` | Block Kit |
+| `discord` | Embed |
+| `teams` | Adaptive Card |
+| `generic` | Plain JSON with `"event": "qrypsol.scan"` and a `schemaVersion`, for your own tools |
+
+The message contains the name of the folder or repository, both grades, the number of findings per severity, the compliance results and the IDs of the five most important rules. It **never** contains code, secrets, file names or paths.
+
+- Treat the address like a password: whoever has it can post in your channel. QrypSol never prints it. Prefer the variable to `--webhook-url`, because commands end up in shell history and logs.
+- The address must start with `https://`, and QrypSol does not follow redirects.
+- If the service is down, the scan still finishes and the gate still decides the exit code.
 
 ## Configuration
 
@@ -714,10 +745,11 @@ Review every patch before you apply it.
 
 ## Privacy
 
-QrypSol has no telemetry and no update checks. That also holds for the desktop app, the extension and the playground. It uses the network in two cases, and you start both of them:
+QrypSol has no telemetry and no update checks. That also holds for the desktop app, the extension and the playground. It uses the network in three cases, and you start all of them:
 
 - `probe` connects to the server you name. The desktop app and the MCP tool `qrypsol_probe_tls` do the same.
 - `--ai-fix` sends redacted snippets to the provider whose key you set.
+- `--notify` and `--webhook-url` send grades, counts and rule IDs to the address you set. No code and no file names.
 
 Detected secrets are masked in every report, including the SARIF file, the PDF and the output of `harden` and `guard`. A secret that QrypSol does not recognise cannot be masked, so read a report before you share it.
 
@@ -742,6 +774,7 @@ The last command is for maintainers and is the only one that needs a network. It
 | `src/engine/iac` | Readers and checks for Dockerfiles, YAML and Terraform |
 | `src/compliance` | Links between rules and the controls of NIST, SOC 2, ISO 27001 and OWASP |
 | `src/pdf` | Writes the PDF without a browser |
+| `src/notify` | Messages for Slack, Discord, Teams and other webhooks |
 | `src/diff` | Reads `git diff` and finds what is new |
 | `src/mcp` | The MCP server and its tools |
 | `src/guard` | The pre-commit hook and the check of staged files |
