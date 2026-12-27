@@ -2,6 +2,12 @@
 
 What is new in each version of QrypSol. Versions follow [Semantic Versioning](https://semver.org). The desktop app has its own version number.
 
+## 6.0.1
+
+### Fixed
+
+- The desktop installers are published again. Version 6.0.0 has none, because the release test read files that Windows keeps locked while the app is running.
+
 ## 6.0.0
 
 ### Added

@@ -77,7 +77,7 @@ npm pack
 Then install that file as a command on your computer:
 
 ```bash
-npm install --global ./qrypsol-6.0.0.tgz
+npm install --global ./qrypsol-6.0.1.tgz
 ```
 
 Now `qrypsol` works in every folder:
@@ -86,7 +86,7 @@ Now `qrypsol` works in every folder:
 qrypsol --version
 ```
 
-**You should see** `6.0.0`. Remove it again with:
+**You should see** `6.0.1`. Remove it again with:
 
 ```bash
 npm uninstall --global qrypsol
@@ -171,7 +171,7 @@ npm run package
 Install it in VS Code:
 
 ```bash
-code --install-extension vscode-qrypsol-6.0.0.vsix
+code --install-extension vscode-qrypsol-6.0.1.vsix
 ```
 
 If `code` is not found, or if you use Cursor or Windsurf: open the command palette (`Cmd+Shift+P` or `Ctrl+Shift+P`), choose **Extensions: Install from VSIX**, and pick the file.

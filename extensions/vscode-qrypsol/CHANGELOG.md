@@ -1,5 +1,9 @@
 # Changelog
 
+## 6.0.1
+
+Same version number as the command line tool. The extension is unchanged.
+
 ## 6.0.0
 
 Same version number as the command line tool. The rules are unchanged. New in the command line tool: `qrypsol fix` repairs well-known problems.
