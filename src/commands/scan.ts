@@ -7,12 +7,13 @@ import { detectProvider, enrichFindings, NO_KEY_HINT, selectForEnrichment } from
 import type { Agent } from '../agents.js';
 import { scan, type ScanRun } from '../engine/index.js';
 import { OUTPUT_FILES } from '../engine/outputs.js';
-import type { ScanResult } from '../engine/types.js';
+import type { ScanResult, Severity } from '../engine/types.js';
 import { buildCbom } from '../reporters/cbom.js';
 import { buildHtml } from '../reporters/html.js';
 import { buildPlan, planFileName } from '../reporters/markdown.js';
 import { buildSarif } from '../reporters/sarif.js';
 import { banner, renderTerminal, type WrittenReport } from '../reporters/terminal.js';
+import { applyGate } from './gate.js';
 
 export interface ScanCommandOptions {
   agent: Agent;
@@ -22,10 +23,14 @@ export interface ScanCommandOptions {
   sarif?: boolean;
   /** Another way to ask for SARIF. */
   format?: 'sarif';
+  /** Overrides `failOn` in .qrypsolrc.json. */
+  failOn?: Severity;
 }
 
 export interface ScanOutcome {
   result: ScanRun;
+  /** True when a finding reaches the --fail-on threshold. */
+  failed: boolean;
 }
 
 export async function runScan(target: string, options: ScanCommandOptions): Promise<ScanOutcome> {
@@ -52,7 +57,7 @@ export async function runScan(target: string, options: ScanCommandOptions): Prom
   console.log(renderTerminal(result, reports));
 
   if (options.open) await openReport(path.resolve(options.output, OUTPUT_FILES.html));
-  return { result };
+  return { result, failed: applyGate(result.findings, options.failOn ?? result.failOn) };
 }
 
 /** Path from the current folder to the scanned one. Empty for archives and for folders somewhere else. */
