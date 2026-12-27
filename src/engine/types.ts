@@ -1,3 +1,6 @@
+import type { Posture } from '../compliance/posture.js';
+import type { IacFormat } from './rules/iac-catalog.js';
+
 export const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as const;
 export type Severity = (typeof SEVERITIES)[number];
 
@@ -164,6 +167,8 @@ export interface Score {
 
 export interface ScanCoverage {
   filesScanned: number;
+  /** Dependency manifests and lockfiles among them. Not set by checks of a single file. */
+  manifests?: number;
   skippedLarge: number;
   skippedBinary: number;
   /** Source files whose crypto usage QrypSol cannot analyse yet, by extension. */
@@ -193,4 +198,16 @@ export interface ScanResult {
   libraries: CryptoLibrary[];
   scores: { security: Score; quantum: Score };
   coverage: ScanCoverage;
+  /** Set when infrastructure files were audited too. These findings count for compliance, and not for the scores. */
+  infrastructure?: InfrastructureReport;
+  /** Set when the scan was asked to rate compliance controls. */
+  compliance?: Posture;
+}
+
+export interface InfrastructureReport {
+  findings: Finding[];
+  /** Findings hidden by qrypsol-ignore comments. */
+  suppressed: number;
+  /** How many files of each format were checked. */
+  formats: Partial<Record<IacFormat, number>>;
 }

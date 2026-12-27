@@ -4,6 +4,7 @@ import { auditDependencies } from './deps/audit.js';
 import { manifestKind } from './deps/manifests.js';
 import { finishManifest, scanFile, scoresFor } from './file.js';
 import { extension, fileKind } from './filetype.js';
+import { Auditor } from './iac/auditor.js';
 import { compareFindings } from './scorer.js';
 import { stripControl } from './text.js';
 import type { CryptoAsset, CryptoLibrary, Finding, ScanResult, Severity, SourceFile } from './types.js';
@@ -16,6 +17,8 @@ export interface ScanOptions {
   onProgress?: (filesScanned: number, file: string) => void;
   /** Also accept the path of a single file. */
   allowFile?: boolean;
+  /** Also audit Dockerfiles, Compose files, Kubernetes manifests and Terraform. Findings, scores and the gate stay as they are. */
+  infrastructure?: boolean;
 }
 
 export interface ScanRun extends ScanResult {
@@ -33,6 +36,7 @@ export async function scan(target: string, options: ScanOptions = {}): Promise<S
   const parseFailures: string[] = [];
   const secretsOnly: Record<string, number> = {};
   const { failOn, disabledRules } = loaded.config;
+  const auditor = options.infrastructure ? new Auditor(disabledRules) : undefined;
   let filesScanned = 0;
   let suppressed = 0;
 
@@ -47,6 +51,7 @@ export async function scan(target: string, options: ScanOptions = {}): Promise<S
     suppressed += report.suppressed;
     findings.push(...report.findings);
     assets.push(...report.assets);
+    auditor?.add(file);
     if (report.parseFailed) parseFailures.push(file.path);
     if (fileKind(file.path, file.content) === 'code') {
       const ext = `.${extension(file.path)}`;
@@ -73,7 +78,8 @@ export async function scan(target: string, options: ScanOptions = {}): Promise<S
     assets,
     libraries,
     scores: scoresFor(findings),
-    coverage: { filesScanned, ...loaded.stats, secretsOnly, parseFailures, suppressed, disabledRules: [...disabledRules].sort() },
+    coverage: { filesScanned, manifests: manifests.length, ...loaded.stats, secretsOnly, parseFailures, suppressed, disabledRules: [...disabledRules].sort() },
+    ...(auditor ? { infrastructure: auditor.finish() } : {}),
     ...(failOn ? { failOn } : {}),
   };
 }
