@@ -1,6 +1,6 @@
 import { sha256 } from '../engine/hash.js';
 import { ALGORITHMS, nistLevelFor } from '../engine/algorithms.js';
-import type { AlgorithmId, CryptoAsset, CryptoUsage, QuantumStatus, ScanResult } from '../engine/types.js';
+import type { AlgorithmId, CryptoAsset, CryptoLibrary, CryptoUsage, QuantumStatus, ScanResult } from '../engine/types.js';
 import { VERSION } from '../version.js';
 
 /** All uses of one algorithm, merged. Shared by the CBOM file and the HTML report. */
@@ -88,10 +88,21 @@ function cryptoProperties(group: AssetGroup): object {
   };
 }
 
+/** The same package at the same version, merged across manifests. */
+export function groupLibraries(libraries: readonly CryptoLibrary[]): { library: CryptoLibrary; locations: { file: string; line: number }[] }[] {
+  const groups = new Map<string, { library: CryptoLibrary; locations: { file: string; line: number }[] }>();
+  for (const library of libraries) {
+    const group = groups.get(library.purl) ?? { library, locations: [] };
+    if (!group.locations.some((place) => place.file === library.file && place.line === library.line)) group.locations.push({ file: library.file, line: library.line });
+    groups.set(library.purl, group);
+  }
+  return [...groups.values()];
+}
+
 /** Builds a CycloneDX 1.6 document. QrypSol-specific facts go into `qrypsol:` properties. */
 export function buildCbom(result: ScanResult): object {
   const root = `target:${slug(result.target) || 'project'}`;
-  const components = groupAssets(result.assets).map((group) => ({
+  const algorithms = groupAssets(result.assets).map((group) => ({
     type: 'cryptographic-asset',
     'bom-ref': `crypto:${slug(group.algorithm)}:${slug(group.name)}`,
     name: group.name,
@@ -109,6 +120,28 @@ export function buildCbom(result: ScanResult): object {
     ],
   }));
 
+  const packages = groupLibraries(result.libraries);
+  const libraries = packages.map(({ library, locations }) => ({
+    type: 'library',
+    'bom-ref': library.purl,
+    name: library.name,
+    ...(library.version ? { version: library.version } : {}),
+    purl: library.purl,
+    evidence: { occurrences: locations.map(({ file, line }) => ({ location: file, line })) },
+    properties: [
+      { name: 'qrypsol:ecosystem', value: library.ecosystem },
+      { name: 'qrypsol:libraryStatus', value: library.status },
+      ...(library.version || !library.spec || /[/@]/.test(library.spec) ? [] : [{ name: 'qrypsol:versionRange', value: library.spec }]),
+      ...(library.use ? [{ name: 'qrypsol:migrationTarget', value: library.use }] : []),
+      ...library.advisories.map((id) => ({ name: 'qrypsol:advisory', value: id })),
+    ],
+  }));
+  const provides = packages.flatMap(({ library }) => {
+    const refs = algorithms.filter((algorithm) => library.algorithms.includes(algorithm.name)).map((algorithm) => algorithm['bom-ref']);
+    return refs.length > 0 ? [{ ref: library.purl, provides: refs }] : [];
+  });
+  const components = [...algorithms, ...libraries];
+
   return {
     $schema: 'http://cyclonedx.org/schema/bom-1.6.schema.json',
     bomFormat: 'CycloneDX',
@@ -125,13 +158,13 @@ export function buildCbom(result: ScanResult): object {
       ],
     },
     components,
-    dependencies: [{ ref: root, dependsOn: components.map((component) => component['bom-ref']) }],
+    dependencies: [{ ref: root, dependsOn: components.map((component) => component['bom-ref']) }, ...provides],
   };
 }
 
 /** RFC 9562 version 8 UUID derived from the scan, so the same result gives the same serial number. */
 function uuidFor(result: ScanResult): string {
-  const hash = sha256(JSON.stringify([result.target, result.scannedAt, result.assets]));
+  const hash = sha256(JSON.stringify([result.target, result.scannedAt, result.assets, result.libraries]));
   const variant = ((parseInt(hash[16] as string, 16) & 0x3) | 0x8).toString(16);
   return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-${variant}${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
 }
