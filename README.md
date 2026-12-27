@@ -968,6 +968,10 @@ The last command is for maintainers and is the only one that needs a network. It
 | `docs` | The built website with the playground. To publish it, open Settings → Pages and choose the `/docs` folder of `main` |
 | `test-fixtures/vulnerable-app` | A small app with planted problems. Every credential in it is fake |
 
+## Contributing
+
+Bug reports, new rules and better explanations are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to start. Report security problems in QrypSol itself as described in [SECURITY.md](SECURITY.md). [CHANGELOG.md](CHANGELOG.md) lists what is new in each version.
+
 ## License
 
 [MIT](LICENSE)
