@@ -291,7 +291,7 @@ try {
     "security:ci": "qrypsol scan . --output ./reports --fail-on critical"
   },
   "devDependencies": {
-    "qrypsol": "^6.0.0"
+    "qrypsol": "^6.0.1"
   }
 }</code></pre></figure>
 <div class="cmd"><pre tabindex="0"><code>npm run security</code></pre><button type="button" class="copy">Copy</button></div>
@@ -333,7 +333,7 @@ try {
 <div class="scroll"><table class="options"><thead><tr><th scope="col">Argument</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>target</code></th><td>Project folder or .zip file.</td></tr></tbody></table></div>
 <div class="scroll"><table class="options"><thead><tr><th scope="col">Option</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>-a, --agent &lt;name&gt;</code></th><td>AI coding agent the fix plan is written for. One of <code>claude</code>, <code>cursor</code>, <code>generic</code>. Default: <code>claude</code>.</td></tr><tr><th scope="row"><code>-o, --output &lt;dir&gt;</code></th><td>Folder to write the reports to. Default: the current folder.</td></tr><tr><th scope="row"><code>--sarif</code></th><td>Also write qrypsol.sarif (SARIF 2.1.0) for GitHub code scanning.</td></tr><tr><th scope="row"><code>--format &lt;name&gt;</code></th><td>Also write this report format. The same as --sarif.</td></tr><tr><th scope="row"><code>--fail-on &lt;severity&gt;</code></th><td>Exit with code 1 if a finding is this severe or worse: critical, high, medium or low.</td></tr><tr><th scope="row"><code>--baseline &lt;file&gt;</code></th><td>Leave out the findings in this file, so only new ones are reported and can fail the gate.</td></tr><tr><th scope="row"><code>--compliance &lt;framework&gt;</code></th><td>Rate the controls of a framework and add them to every report: nist, soc2, iso27001, owasp or all.</td></tr><tr><th scope="row"><code>--pdf</code></th><td>Also write qrypsol-audit-report.pdf, an audit report for managers, auditors and clients.</td></tr><tr><th scope="row"><code>--notify &lt;service&gt;</code></th><td>Send a summary without code or file names to a team channel. One of <code>slack</code>, <code>discord</code>, <code>teams</code>, <code>generic</code>.</td></tr><tr><th scope="row"><code>--webhook-url &lt;url&gt;</code></th><td>Address of the channel. Better set QRYPSOL_WEBHOOK_URL, because commands end up in logs.</td></tr><tr><th scope="row"><code>--notify-format &lt;service&gt;</code></th><td>Format of the message, when it does not follow from the address. One of <code>slack</code>, <code>discord</code>, <code>teams</code>, <code>generic</code>.</td></tr><tr><th scope="row"><code>--notify-on &lt;when&gt;</code></th><td>Always, or only when --fail-on fails the scan (default: always) One of <code>always</code>, <code>fail</code>.</td></tr><tr><th scope="row"><code>--open</code></th><td>Open the dashboard in your browser when the scan finishes.</td></tr><tr><th scope="row"><code>--ai-fix</code></th><td>Add suggested patches to the top findings, using your own ANTHROPIC_API_KEY or OPENAI_API_KEY. Sends redacted snippets to that provider.</td></tr></tbody></table></div>
 <h3>Examples</h3><p class="say">Check the current folder and open the report in the browser. The dot means "this folder".</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol scan . --open</code></pre><button type="button" class="copy">Copy</button></div><p class="say">Put the reports in a folder of their own.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol scan . --output ./reports</code></pre><button type="button" class="copy">Copy</button></div><p class="say">Check a .zip file without unpacking it, and write the fix plan for Cursor.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol scan ./project.zip --agent cursor</code></pre><button type="button" class="copy">Copy</button></div><p class="say">Stop a build when something critical is found.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol scan . --sarif --fail-on critical</code></pre><button type="button" class="copy">Copy</button></div>
-<h3>What you see</h3><figure class="screen"><figcaption><code>npx qrypsol scan . --fail-on critical</code></figcaption><pre tabindex="0" aria-label="Output of the command"><i class="b">Scanned</i> vulnerable-app <i class="d">(23 files, 0.06s)</i>
+<h3>What you see</h3><figure class="screen"><figcaption><code>npx qrypsol scan . --fail-on critical</code></figcaption><pre tabindex="0" aria-label="Output of the command"><i class="b">Scanned</i> vulnerable-app <i class="d">(23 files, 0.07s)</i>
 
 <i class="b brand">Grades</i>  <i class="d">A is best, F is worst</i>
   Security hygiene   <i class="b critical">F </i>   0  <i class="critical">●</i><i class="d">─────────────────────────────────────────────────</i>
@@ -461,7 +461,7 @@ Commit this file. It holds hashes, rule IDs and paths, but no code. To check for
 <div class="scroll"><table class="options"><thead><tr><th scope="col">Argument</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>path</code></th><td>Project folder, .zip file or a single file.</td></tr></tbody></table></div>
 <div class="scroll"><table class="options"><thead><tr><th scope="col">Option</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>--fail-on &lt;severity&gt;</code></th><td>Exit with code 1 if a finding is this severe or worse: critical, high, medium or low.</td></tr></tbody></table></div>
 <h3>Examples</h3><p class="say">Check every deployment file in the project.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol harden .</code></pre><button type="button" class="copy">Copy</button></div><p class="say">Check one file.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol harden deploy/k8s/api.yaml</code></pre><button type="button" class="copy">Copy</button></div>
-<h3>What you see</h3><figure class="screen"><figcaption><code>qrypsol harden .</code></figcaption><pre tabindex="0" aria-label="Output of the command"><i class="b">Checked</i> vulnerable-app <i class="d">(1 Dockerfile, 1 Compose file, 1 Kubernetes manifest, 2 Terraform files, 0.03s)</i>
+<h3>What you see</h3><figure class="screen"><figcaption><code>qrypsol harden .</code></figcaption><pre tabindex="0" aria-label="Output of the command"><i class="b">Checked</i> vulnerable-app <i class="d">(1 Dockerfile, 1 Compose file, 1 Kubernetes manifest, 2 Terraform files, 0.04s)</i>
 
 <i class="b critical">■ Critical</i>  <i class="b">Container can control the container runtime</i>  <i class="d">iac/docker-socket</i>
             <i class="brand">deploy/k8s/api.yaml:32</i>  /var/run/docker.sock
@@ -707,7 +707,7 @@ const etag = createHash('md5').update(body).digest('hex');</code></pre></figure>
 </main>
 </div>
 <footer><div class="wrap">
-  <span>QrypSol 6.0.0, MIT licence</span>
+  <span>QrypSol 6.0.1, MIT licence</span>
   <a href="start.html">Get started</a>
   <a href="explain.html">Explain a finding</a>
   <a href="https://github.com/Nirusan03/QrypSol#readme">Full documentation</a>
