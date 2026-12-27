@@ -23,6 +23,7 @@ It runs on your machine and never uploads your code.
 
 You can also use it without the command line:
 
+- [Desktop app](#desktop-app-windows-macos-ubuntu) for Windows, macOS and Ubuntu
 - [VS Code extension](#vs-code-extension) that underlines problems while you work
 - [GitHub Action](#github-code-scanning) for pull requests
 - [Live playground](https://nirusan03.github.io/QrypSol/playground.html) to paste some code and try it in your browser
@@ -353,6 +354,55 @@ To use your own build, point to it with an absolute path:
 
 Then ask your agent something like "Scan this project with QrypSol and fix the critical findings". The tools change no files, and the answers contain no detected secrets. Your agent sends the answers to its AI provider, like everything else it reads, and they include a few lines of code around each finding.
 
+## Desktop app (Windows, macOS, Ubuntu)
+
+QrypSol Desktop has the same engine in a window. Drop a folder or a `.zip` file on it to see grades, findings, the NIST deadlines and the CBOM, and save every report from there. It also checks infrastructure files, dependencies and live servers.
+
+It keeps a history, so you can see how the grades of a project change. The history holds paths, dates, grades and counts, and never code or findings. **Watch folder** checks each file when you save it, and sends a notification when it adds a critical secret or weak cryptography.
+
+### Download
+
+The [releases page](https://github.com/Nirusan03/QrypSol/releases) has an installer for each system:
+
+| System | File |
+| --- | --- |
+| Windows 10 or later | `QrypSol-<version>-win-x64.exe` |
+| macOS, Apple silicon | `QrypSol-<version>-mac-arm64.dmg` |
+| macOS, Intel | `QrypSol-<version>-mac-x64.dmg` |
+| Ubuntu, Debian | `QrypSol-<version>-linux-amd64.deb`. Install it with `sudo apt install ./<file>` |
+| Other Linux | `QrypSol-<version>-linux-x86_64.AppImage`. Make it executable, then start it |
+
+The installers are not signed with a paid certificate yet, so the system warns you the first time:
+
+- **Windows:** choose **More info**, then **Run anyway**.
+- **macOS:** open the app once, then choose **Open Anyway** under System Settings → Privacy & Security.
+
+`SHA256SUMS.txt` on the same page lets you check a download.
+
+### Run it from source
+
+This needs Node.js 22.12 or later. The app is built from the engine in `src`, so install both:
+
+```bash
+npm install
+```
+
+```bash
+cd apps/desktop && npm install && npm start
+```
+
+| In `apps/desktop` | What it does |
+| --- | --- |
+| `npm run dev` | Starts the app and reloads the interface when you change it |
+| `npm test` | Runs the tests of the app |
+| `npm run pack` | Builds the app without an installer, into `release` |
+| `npm run dist` | Builds the installers for your system |
+| `npm run smoke` | Starts the real app and uses every view. Add `-- --packaged` to test the result of `pack` |
+
+Pushing a tag such as `v4.0.0` runs [a workflow](.github/workflows/release-desktop.yml) that builds and tests the app on Windows, macOS and Ubuntu, and attaches the installers to a GitHub release.
+
+The interface runs in a sandbox without access to files or the network. It can only call a fixed list of functions, for paths that you opened yourself.
+
 ## VS Code extension
 
 The extension in [`extensions/vscode-qrypsol`](extensions/vscode-qrypsol) underlines problems when you open or save a file. The light bulb menu copies a fix prompt for your agent, or adds a `qrypsol-ignore` comment. The status bar shows both grades for the workspace.
@@ -434,7 +484,7 @@ npx qrypsol scan . --sarif --fail-on critical
 
 ## Configuration
 
-QrypSol reads two optional files from the folder that you scan. All commands follow them.
+QrypSol reads two optional files from the folder that you scan. All commands follow them, and so do the extension, the desktop app and the MCP tools.
 
 `.qrypsolrc.json`:
 
@@ -610,9 +660,9 @@ Review every patch before you apply it.
 
 ## Privacy
 
-QrypSol has no telemetry and no update checks. It uses the network in two cases, and you start both of them:
+QrypSol has no telemetry and no update checks. That also holds for the desktop app, the extension and the playground. It uses the network in two cases, and you start both of them:
 
-- `probe` connects to the server you name. The MCP tool `qrypsol_probe_tls` does the same.
+- `probe` connects to the server you name. The desktop app and the MCP tool `qrypsol_probe_tls` do the same.
 - `--ai-fix` sends redacted snippets to the provider whose key you set.
 
 Detected secrets are masked in every report, including the SARIF file and the output of `harden` and `guard`. A secret that QrypSol does not recognise cannot be masked, so read a report before you share it.
@@ -643,6 +693,7 @@ The last command is for maintainers and is the only one that needs a network. It
 | `src/commands` | One file for each command |
 | `src/ai` | `--ai-fix` |
 | `action.yml` | The GitHub Action |
+| `apps/desktop` | The desktop app. Its packages, Electron among them, stay out of the command line tool |
 | `extensions/vscode-qrypsol` | The VS Code extension |
 | `playground` | Source of the playground |
 | `docs` | The landing page and the playground. To publish it, open Settings → Pages and choose the `/docs` folder of `main` |
