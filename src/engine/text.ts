@@ -44,8 +44,8 @@ export function maskHashComments(text: string): string {
   });
 }
 
-/** Blanks Python comments and docstrings. Other string literals are kept. */
-export function maskPython(text: string): string {
+/** Blanks Python comments and docstrings. Other string literals are kept, unless `strings` is set. */
+export function maskPython(text: string, { strings = false }: { strings?: boolean } = {}): string {
   let out = '';
   let i = 0;
   let statementStart = true;
@@ -68,7 +68,7 @@ export function maskPython(text: string): string {
       }
       end = Math.min(end + quote.length, text.length);
       const literal = text.slice(i, end);
-      out += triple && statementStart ? blank(literal) : literal;
+      out += strings || (triple && statementStart) ? blank(literal) : literal;
       i = end;
       statementStart = false;
       continue;
