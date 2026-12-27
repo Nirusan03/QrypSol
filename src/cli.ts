@@ -154,6 +154,12 @@ program
   });
 
 program
+  .command('explain')
+  .description('say in plain words what a finding means, why it matters and how to fix it')
+  .argument('[topic...]', 'rule from a report, such as pqc/md5, or any word (default: list every topic)')
+  .action(async (words: string[]) => (await import('./commands/explain.js')).runExplain(words));
+
+program
   .command('mcp')
   .description('run as a Model Context Protocol server on standard input and output, for Claude, Cursor and other agents')
   .action(async () => (await import('./commands/mcp.js')).runMcp());
