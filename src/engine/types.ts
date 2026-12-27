@@ -1,0 +1,151 @@
+export const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as const;
+export type Severity = (typeof SEVERITIES)[number];
+
+export type Category = 'security' | 'quantum';
+
+export type QuantumStatus = 'vulnerable' | 'weak' | 'quantum-safe';
+
+/** A text file loaded from a directory or archive. `path` is relative and uses `/`. */
+export interface SourceFile {
+  path: string;
+  content: string;
+}
+
+/** Lines of code around a finding. Detected secrets are already redacted. */
+export interface Snippet {
+  startLine: number;
+  lines: string[];
+  /** 1-based line number the finding points at. */
+  highlight: number;
+}
+
+/** What a rule module reports before the catalog text and snippet are attached. */
+export interface RawFinding {
+  ruleId: string;
+  file: string;
+  line: number;
+  /** Overrides the rule's default severity. */
+  severity?: Severity;
+  /** What was matched, e.g. `RSA-2048` or `RS256`. */
+  subject?: string;
+  /** Hash of an issued token, which is too random to guess. Tells two keys on otherwise equal lines apart. */
+  mark?: string;
+}
+
+export interface Finding {
+  id: string;
+  /** Stays the same when the line moves or is indented differently. Contains no code and no secret. */
+  fingerprint: string;
+  ruleId: string;
+  title: string;
+  category: Category;
+  severity: Severity;
+  file: string;
+  line: number;
+  subject?: string;
+  why: string;
+  fix: readonly string[];
+  replacement?: string;
+  cwe?: string;
+  snippet: Snippet;
+  /** Set only when the user opts in with --ai-fix. */
+  aiPatch?: AiPatch;
+}
+
+export interface AiPatch {
+  explanation: string;
+  diff: string;
+  model: string;
+}
+
+/** One use of a cryptographic algorithm or protocol, safe or not. Feeds the CBOM. */
+export interface CryptoAsset {
+  /** Display name including parameters, e.g. `RSA-2048`. Assets are grouped by it. */
+  name: string;
+  algorithm: AlgorithmId;
+  /** Key size, curve or parameter set, when known. */
+  parameter?: string;
+  usage: CryptoUsage;
+  file: string;
+  line: number;
+}
+
+export type CryptoUsage =
+  | 'keygen'
+  | 'sign'
+  | 'encrypt'
+  | 'key-exchange'
+  | 'digest'
+  | 'mac'
+  | 'kdf'
+  | 'cipher'
+  | 'protocol'
+  | 'certificate'
+  | 'library';
+
+export type AlgorithmId =
+  | 'RSA'
+  | 'RSA/ECDSA'
+  | 'ECDSA'
+  | 'ECDH'
+  | 'EC'
+  | 'DSA'
+  | 'DH'
+  | 'EdDSA'
+  | 'XDH'
+  | 'MD5'
+  | 'SHA-1'
+  | 'SHA-224'
+  | 'RIPEMD-160'
+  | 'SHA-2'
+  | 'SHA-3'
+  | 'HMAC'
+  | 'PASSWORD-KDF'
+  | 'DES'
+  | '3DES'
+  | 'RC4'
+  | 'BLOWFISH'
+  | 'AES'
+  | 'AES-ECB'
+  | 'AES-128'
+  | 'AES-192'
+  | 'AES-256'
+  | 'CHACHA20'
+  | 'ML-KEM'
+  | 'ML-DSA'
+  | 'SLH-DSA'
+  | 'HYBRID-KEM'
+  | 'TLS-LEGACY'
+  | 'TLS-1.2'
+  | 'TLS-1.3';
+
+export interface RuleOutput {
+  findings: RawFinding[];
+  assets: CryptoAsset[];
+}
+
+export interface Score {
+  score: number;
+  grade: string;
+}
+
+export interface ScanCoverage {
+  filesScanned: number;
+  skippedLarge: number;
+  skippedBinary: number;
+  /** Source files whose crypto usage QrypSol cannot analyse yet, by extension. */
+  secretsOnly: Record<string, number>;
+  /** JS/TS files the parser rejected. These fall back to line-based rules. */
+  parseFailures: string[];
+}
+
+export interface ScanResult {
+  target: string;
+  targetKind: 'directory' | 'archive' | 'file';
+  scannedAt: string;
+  durationMs: number;
+  findings: Finding[];
+  assets: CryptoAsset[];
+  scores: { security: Score; quantum: Score };
+  coverage: ScanCoverage;
+}
