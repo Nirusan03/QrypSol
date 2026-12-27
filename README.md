@@ -3,6 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node.js 20+](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![CBOM: CycloneDX 1.6](https://img.shields.io/badge/CBOM-CycloneDX%201.6-6f42c1)](https://cyclonedx.org/capabilities/cbom/)
+[![SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0-0b7285)](#github-code-scanning)
 [![Runs locally](https://img.shields.io/badge/your%20code-stays%20local-2ea44f)](#privacy)
 
 QrypSol finds leaked secrets, unsafe patterns and cryptography that a quantum computer will break. It then writes a fix plan that your AI coding agent can follow.
@@ -11,8 +12,12 @@ It runs on your machine and never uploads your code.
 
 | Command | What it does |
 | --- | --- |
-| [`qrypsol scan`](#qrypsol-scan-target) | Checks code in nine languages, and writes the fix plan, a dashboard and a CBOM |
+| [`qrypsol scan`](#qrypsol-scan-target) | Checks code in nine languages, and writes the fix plan, a dashboard, a CBOM and SARIF |
 | [`qrypsol probe`](#qrypsol-probe-https-url) | Checks the TLS setup of a live server |
+
+You can also use it without the command line:
+
+- [GitHub Action](#github-code-scanning) for pull requests
 
 ## Quickstart
 
@@ -40,6 +45,7 @@ node dist/cli.js scan ./test-fixtures/vulnerable-app --open
 | Fix plan | `CLAUDE_SECURITY_FIX.md`, `.cursorrules-security` or `QRYPSOL_FIX_PLAN.md` | Hand the work to an AI coding agent |
 | Dashboard | `qrypsol-report.html` | Search, filter and copy a fix prompt for each finding. One file that works offline |
 | CBOM | `qrypsol-cbom.json` | Keep an inventory of every algorithm you use, in CycloneDX 1.6 format |
+| SARIF | `qrypsol.sarif`, with `--sarif` | Show the findings in the Security tab of GitHub and in pull requests |
 
 ## Commands
 
@@ -51,12 +57,16 @@ The target is a folder or a `.zip` file. Archives are read in memory and never u
 | --- | --- |
 | `-a, --agent <name>` | Who the fix plan is written for: `claude` (default), `cursor` or `generic` |
 | `-o, --output <dir>` | Where to write the reports. The default is the current folder |
+| `--sarif` | Also writes `qrypsol.sarif`. `--format sarif` does the same |
+| `--fail-on <severity>` | Ends with exit code 1 if a finding is this severe or worse: `critical`, `high`, `medium` or `low` |
 | `--open` | Opens the dashboard when the scan finishes |
 | `--ai-fix` | Adds suggested patches from your own AI provider. See [AI patches](#ai-patches-optional) |
 
 ```bash
 qrypsol scan ./project.zip --agent cursor --output ./reports
 ```
+
+Without `--fail-on`, the exit code is 0 when the scan completes, even if it finds problems. It is 1 when the scan cannot run. The reports are always written before the gate decides, so a failed job still has them.
 
 > [!NOTE]
 > The reports list your weak spots. Add them to `.gitignore`, or write them somewhere else with `--output`.
@@ -70,6 +80,57 @@ qrypsol probe https://example.com
 ```
 
 Testing for post-quantum key exchange needs a client that can offer it. That means OpenSSL 3.5 or later, which comes with recent Node.js 24 releases. On older versions the probe reports the key exchange as `UNKNOWN` and does not blame the server.
+
+## GitHub code scanning
+
+Save this as `.github/workflows/qrypsol.yml`. Findings then show up in the Security tab and next to the changed lines of a pull request.
+
+```yaml
+name: QrypSol
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # to upload the SARIF file
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: Nirusan03/QrypSol@v1
+        with:
+          fail-on: critical
+      - uses: github/codeql-action/upload-sarif@v4
+        if: ${{ !cancelled() && hashFiles('qrypsol.sarif') != '' }}
+        with:
+          sarif_file: qrypsol.sarif
+          category: qrypsol
+```
+
+| Input | Default | What it does |
+| --- | --- | --- |
+| `path` | `.` | Folder or `.zip` file to scan |
+| `fail-on` | empty | Fails the job if a finding is this severe or worse. When empty, `failOn` in `.qrypsolrc.json` decides |
+| `output` | `.` | Folder for the reports |
+
+The `sarif` output is the path of the SARIF file. This repository [checks itself](.github/workflows/qrypsol.yml) the same way, with every action pinned to a commit.
+
+- Private repositories need GitHub Code Security for code scanning. Without it, leave out the upload step. The gate still works.
+- Pull requests from forks get a read-only token, so GitHub may reject their upload.
+
+In any other CI system, run the CLI:
+
+```bash
+npx qrypsol scan . --sarif --fail-on critical
+```
 
 ## Configuration
 
@@ -267,6 +328,7 @@ npm test
 | `src/reporters` | Terminal, CBOM, SARIF, Markdown and HTML output |
 | `src/commands` | One file for each command |
 | `src/ai` | `--ai-fix` |
+| `action.yml` | The GitHub Action |
 | `test-fixtures/vulnerable-app` | A small app with planted problems. Every credential in it is fake |
 
 ## License

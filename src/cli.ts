@@ -2,6 +2,7 @@
 import chalk from 'chalk';
 import { Command, InvalidArgumentError, Option } from 'commander';
 import { AGENTS } from './agents.js';
+import { parseThreshold } from './commands/gate.js';
 import type { ScanCommandOptions } from './commands/scan.js';
 import { UserError } from './engine/errors.js';
 import { VERSION } from './version.js';
@@ -26,11 +27,15 @@ program
   .argument('<target>', 'project folder or .zip file')
   .addOption(new Option('-a, --agent <name>', 'AI coding agent the fix plan is written for').choices([...AGENTS]).default('claude'))
   .option('-o, --output <dir>', 'folder to write the reports to', '.')
+  .option('--sarif', 'also write qrypsol.sarif (SARIF 2.1.0) for GitHub code scanning')
+  .addOption(new Option('--format <name>', 'also write this report format. The same as --sarif').choices(['sarif']))
+  .option('--fail-on <severity>', 'exit with code 1 if a finding is this severe or worse: critical, high, medium or low', parseThreshold)
   .option('--open', 'open the dashboard in your browser when the scan finishes')
   .option('--ai-fix', 'add suggested patches to the top findings, using your own ANTHROPIC_API_KEY or OPENAI_API_KEY. Sends redacted snippets to that provider')
   .action(async (target: string, options: ScanCommandOptions) => {
     const { runScan } = await import('./commands/scan.js');
-    await runScan(target, options);
+    const { failed } = await runScan(target, options);
+    if (failed) process.exitCode = 1;
   });
 
 program
