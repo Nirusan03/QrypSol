@@ -2,6 +2,16 @@
 
 What is new in each version of QrypSol. Versions follow [Semantic Versioning](https://semver.org). The desktop app has its own version number.
 
+## 5.0.0
+
+### Added
+
+- `--compliance` rates a project against NIST IR 8547, SOC 2, ISO 27001 and the OWASP Top 10, in every report.
+- `--pdf` writes an audit report for managers, clients and auditors, without a browser.
+- `--notify` sends grades and counts to Slack, Discord, Teams or any other webhook. It never sends code or file names.
+- `qrypsol scan-workspace` scans every project of a monorepo and ranks them.
+- Inputs of the GitHub Action for compliance, the audit report and notifications.
+
 ## 4.0.0
 
 ### Added
