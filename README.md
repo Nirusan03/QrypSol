@@ -21,6 +21,7 @@ It runs on your machine and never uploads your code.
 | [`qrypsol fix`](#qrypsol-fix-path) | Repairs old hashes, old TLS versions, missing headers and more, with a preview, a backup and an undo |
 | [`qrypsol guard`](#qrypsol-guard) | Stops commits that contain critical secrets or new quantum-vulnerable cryptography |
 | [`qrypsol probe`](#qrypsol-probe-https-url) | Checks the TLS setup of a live server |
+| [`qrypsol explain`](#qrypsol-explain-topic) | Says in plain words what a finding means, why it matters and how to fix it |
 | [`qrypsol mcp`](#qrypsol-mcp) | Gives Claude, Cursor, Windsurf and other AI agents these checks as tools |
 
 You can also use it without the command line:
@@ -206,7 +207,15 @@ Compared with HEAD eb2d6bfd97 (1 changed file, 0.08s)
   CRITICAL Stripe live key in source  secret/stripe-live-key
     legacy.js:4  const stripe = 'sk_live_[REDACTED]';
 
-1 new finding: 1 critical.
+◆ Medium    Classical digital signature (RSA or ECDSA) (RSA)  pqc/classical-signature
+            pay.js:2
+            export const sign = crypto.createSign('RSA-SHA256');
+            Move to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) for long-lived roots.
+
+2 new findings: 1 critical, 1 medium.
+To learn what a finding means: qrypsol explain secret/stripe-live-key
+
+✗ Gate failed: 1 finding is high or worse. Exiting with code 1.
 ```
 
 It compares with the point where your branch started, and includes changes that you have not committed and new files. A problem that a change causes on another line counts as new too, for example when you edit a constant that a call further down uses. Code that you only move does not.
@@ -397,8 +406,16 @@ The hook reads only what you staged. It stops the commit for:
   CRITICAL Stripe live key in source  secret/stripe-live-key
     pay.js:3  const stripe = new Stripe('sk_live_[REDACTED]');
 
-  MEDIUM Classical digital signature (RSA or ECDSA) (RSA)  pqc/classical-signature
-    pay.js:2  export const sign = crypto.createSign('RSA-SHA256');
+◆ Medium    Classical digital signature (RSA or ECDSA) (RSA)  pqc/classical-signature
+            pay.js:2
+            export const sign = crypto.createSign('RSA-SHA256');
+            Move to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) for long-lived roots.
+
+Move secrets to environment variables, then stage the file again. A real key that was ever pushed
+has to be replaced too.
+What does it mean? qrypsol explain secret/stripe-live-key
+False alarm? Add a comment with qrypsol-ignore secret/stripe-live-key on the line above.
+To commit anyway: git commit --no-verify
 ```
 
 If a commit is intentional, skip the check once with `git commit --no-verify`. An existing hook stays in place, and the check is added to it. If the repository uses Husky, `install` shows the line to add to `.husky/pre-commit` instead.
@@ -414,6 +431,18 @@ qrypsol probe https://example.com
 ```
 
 Testing for post-quantum key exchange needs a client that can offer it. That means OpenSSL 3.5 or later, which comes with recent Node.js 24 releases. On older versions the probe reports the key exchange as `UNKNOWN` and does not blame the server.
+
+### `qrypsol explain [topic]`
+
+New to security? This command explains every finding in plain words: what it is, an example from daily life, what can happen, how soon to fix it, the steps, and the code before and after.
+
+```bash
+qrypsol explain pqc/md5   # a rule from a report
+qrypsol explain jwt       # any word
+qrypsol explain           # the list of all explanations
+```
+
+The same texts are next to each finding in the report, in the desktop app and in the playground, and [on the website](https://nirusan03.github.io/QrypSol/explain.html).
 
 ### `qrypsol mcp`
 
@@ -894,6 +923,8 @@ The last command is for maintainers and is the only one that needs a network. It
 | `src/mcp` | The MCP server and its tools |
 | `src/guard` | The pre-commit hook and the check of staged files |
 | `src/reporters` | Terminal, CBOM, SARIF, Markdown and HTML output |
+| `src/ui` | The look that everything shares: colours for light and dark, the logo, and the parts of the terminal output |
+| `src/explain` | The explanations for beginners |
 | `src/commands` | One file for each command |
 | `src/ai` | `--ai-fix` |
 | `action.yml` | The GitHub Action |
