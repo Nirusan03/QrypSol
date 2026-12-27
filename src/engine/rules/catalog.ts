@@ -1,4 +1,5 @@
 import type { Category, Severity } from '../types.js';
+import { DEPS_RULES } from './deps-catalog.js';
 import { IAC_RULES } from './iac-catalog.js';
 
 export interface RuleMeta {
@@ -428,6 +429,8 @@ export const RULES = {
     replacement: TLS_REPLACEMENT,
     cwe: 'CWE-327',
   },
+  // ----------------------------------------------------------- dependencies
+  ...DEPS_RULES,
 
   // --------------------------------------------------------- infrastructure
   ...IAC_RULES,

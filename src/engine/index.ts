@@ -1,11 +1,13 @@
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
-import { scanFile, scoresFor } from './file.js';
+import { auditDependencies } from './deps/audit.js';
+import { manifestKind } from './deps/manifests.js';
+import { finishManifest, scanFile, scoresFor } from './file.js';
 import { extension, fileKind } from './filetype.js';
 import { compareFindings } from './scorer.js';
 import { stripControl } from './text.js';
-import type { CryptoAsset, Finding, ScanResult, Severity } from './types.js';
-import { loadTarget } from './walker.js';
+import type { CryptoAsset, CryptoLibrary, Finding, ScanResult, Severity, SourceFile } from './types.js';
+import { loadTarget, MAX_FILE_BYTES } from './walker.js';
 
 export { type FileReport, scanFile } from './file.js';
 
@@ -26,6 +28,8 @@ export async function scan(target: string, options: ScanOptions = {}): Promise<S
   const loaded = await loadTarget(target, { allowFile: options.allowFile ?? false });
   const findings: Finding[] = [];
   const assets: CryptoAsset[] = [];
+  const libraries: CryptoLibrary[] = [];
+  const manifests: SourceFile[] = [];
   const parseFailures: string[] = [];
   const secretsOnly: Record<string, number> = {};
   const { failOn, disabledRules } = loaded.config;
@@ -36,7 +40,10 @@ export async function scan(target: string, options: ScanOptions = {}): Promise<S
     const file = { ...source, path: stripControl(source.path) };
     filesScanned++;
     options.onProgress?.(filesScanned, file.path);
-    const report = scanFile(file, disabledRules);
+    if (manifestKind(file.path)) manifests.push(file);
+    // Only lockfiles are read above the size limit, and nothing but their package list matters.
+    if (file.content.length > MAX_FILE_BYTES) continue;
+    const report = scanFile(file, disabledRules, { dependencies: false });
     suppressed += report.suppressed;
     findings.push(...report.findings);
     assets.push(...report.assets);
@@ -47,6 +54,15 @@ export async function scan(target: string, options: ScanOptions = {}): Promise<S
     }
   }
 
+  // Together, because package.json needs the versions from its lockfile.
+  for (const manifest of auditDependencies(manifests)) {
+    const report = finishManifest(manifest, disabledRules);
+    suppressed += report.suppressed;
+    for (const finding of report.findings) findings.push(finding);
+    for (const asset of manifest.assets) assets.push(asset);
+    for (const library of manifest.libraries) libraries.push(library);
+  }
+
   findings.sort(compareFindings);
   return {
     target: path.basename(path.resolve(target)),
@@ -55,6 +71,7 @@ export async function scan(target: string, options: ScanOptions = {}): Promise<S
     durationMs: Math.round(performance.now() - started),
     findings,
     assets,
+    libraries,
     scores: scoresFor(findings),
     coverage: { filesScanned, ...loaded.stats, secretsOnly, parseFailures, suppressed, disabledRules: [...disabledRules].sort() },
     ...(failOn ? { failOn } : {}),

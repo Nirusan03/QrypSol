@@ -1,4 +1,5 @@
 import { analyzeSource, type AstHit, extractScripts } from './ast.js';
+import { auditDependencies, type ManifestReport } from './deps/audit.js';
 import { fileKind } from './filetype.js';
 import { ruleMeta } from './rules/catalog.js';
 import { scanPqc } from './rules/pqc.js';
@@ -6,7 +7,7 @@ import { redact, scanLinePatterns, scanSecrets, type Span } from './rules/secret
 import { dedupe, findingId, fingerprint, score } from './scorer.js';
 import { readSuppressions } from './suppress.js';
 import { stripControl } from './text.js';
-import type { CryptoAsset, Finding, RawFinding, ScanResult, Severity, Snippet, SourceFile } from './types.js';
+import type { CryptoAsset, CryptoLibrary, Finding, RawFinding, ScanResult, Severity, Snippet, SourceFile } from './types.js';
 
 // Everything in this module works on text in memory, so it also runs in a browser.
 
@@ -17,6 +18,8 @@ export interface FileReport {
   findings: Finding[];
   /** Every algorithm in the file. Suppressions hide findings, not the inventory. */
   assets: CryptoAsset[];
+  /** Cryptographic packages, when the file is a dependency manifest. */
+  libraries: CryptoLibrary[];
   parseFailed: boolean;
   /** Findings hidden by qrypsol-ignore comments. */
   suppressed: number;
@@ -24,8 +27,13 @@ export interface FileReport {
 
 const NO_RULES: ReadonlySet<string> = new Set();
 
+export interface FileOptions {
+  /** Turn this off when the manifests of a project are audited together. See `finishManifest`. */
+  dependencies?: boolean;
+}
+
 /** Runs every rule module on one file. */
-export function scanFile(file: SourceFile, disabledRules: ReadonlySet<string> = NO_RULES): FileReport {
+export function scanFile(file: SourceFile, disabledRules: ReadonlySet<string> = NO_RULES, { dependencies = true }: FileOptions = {}): FileReport {
   const kind = fileKind(file.path, file.content);
   let ast: AstHit[] | null = null;
   let parseFailed = false;
@@ -42,8 +50,15 @@ export function scanFile(file: SourceFile, disabledRules: ReadonlySet<string> = 
     ? ast.flatMap((hit) => (hit.kind === 'web' ? [{ ruleId: hit.pattern, file: file.path, line: hit.line }] : []))
     : scanLinePatterns(file, kind);
 
-  const { findings, suppressed } = finish(file, [...secrets.findings, ...web, ...pqc.findings], secrets.redactions, disabledRules);
-  return { findings, assets: pqc.assets, parseFailed, suppressed };
+  const [manifest] = dependencies ? auditDependencies([file]) : [];
+  const { findings, suppressed } = finish(file, [...secrets.findings, ...web, ...pqc.findings, ...(manifest?.findings ?? [])], secrets.redactions, disabledRules);
+  return { findings, assets: [...pqc.assets, ...(manifest?.assets ?? [])], libraries: manifest?.libraries ?? [], parseFailed, suppressed };
+}
+
+/** Turns the audit of one manifest into findings. Snippets are redacted, because registry addresses can hold passwords. */
+export function finishManifest({ file, findings }: ManifestReport, disabledRules: ReadonlySet<string> = NO_RULES): { findings: Finding[]; suppressed: number } {
+  if (findings.length === 0) return { findings: [], suppressed: 0 };
+  return finish(file, findings, scanSecrets(file, fileKind(file.path, file.content)).redactions, disabledRules);
 }
 
 /** Applies suppressions, then attaches the catalog text and a redacted snippet to each finding. */
@@ -67,6 +82,7 @@ export function finish(
 
 function toFinding(finding: RawFinding & { severity: Severity }, lines: readonly string[]): Finding {
   const meta = ruleMeta(finding.ruleId);
+  const replacement = finding.text?.replacement ?? meta.replacement;
   return {
     id: findingId(finding),
     fingerprint: fingerprint(finding, lines[finding.line - 1] ?? ''),
@@ -77,9 +93,9 @@ function toFinding(finding: RawFinding & { severity: Severity }, lines: readonly
     file: finding.file,
     line: finding.line,
     ...(finding.subject ? { subject: finding.subject } : {}),
-    why: meta.why,
-    fix: meta.fix,
-    ...(meta.replacement ? { replacement: meta.replacement } : {}),
+    why: finding.text?.why ?? meta.why,
+    fix: finding.text?.fix ?? meta.fix,
+    ...(replacement ? { replacement } : {}),
     ...(meta.cwe ? { cwe: meta.cwe } : {}),
     ...(finding.example ? { example: finding.example } : {}),
     snippet: snippetAt(lines, finding.line),

@@ -31,7 +31,8 @@ export function dedupe(findings: readonly RawFinding[], defaultSeverity: (ruleId
   const unique = new Map<string, RawFinding & { severity: Severity }>();
   for (const finding of findings) {
     const severity = finding.severity ?? defaultSeverity(finding.ruleId);
-    const key = `${finding.file}\0${finding.line}\0${finding.ruleId}`;
+    // Findings with their own text are about different things, even when they share a line.
+    const key = `${finding.file}\0${finding.line}\0${finding.ruleId}\0${finding.text ? finding.subject : ''}`;
     const existing = unique.get(key);
     if (!existing) {
       unique.set(key, { ...finding, severity });
@@ -48,7 +49,7 @@ export function dedupe(findings: readonly RawFinding[], defaultSeverity: (ruleId
 
 /** Stable across runs as long as the finding stays on the same line. */
 export function findingId(finding: RawFinding): string {
-  return sha256(`${finding.ruleId}\0${finding.file}\0${finding.line}`).slice(0, 10);
+  return sha256(`${finding.ruleId}\0${finding.file}\0${finding.line}${finding.text ? `\0${finding.subject}` : ''}`).slice(0, 10);
 }
 
 /** Spacing does not matter, and neither does the comma that a new neighbour adds in a list. */

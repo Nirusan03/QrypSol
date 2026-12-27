@@ -185,6 +185,8 @@ export interface ScanResult {
   durationMs: number;
   findings: Finding[];
   assets: CryptoAsset[];
+  /** Cryptographic packages from dependency manifests. */
+  libraries: CryptoLibrary[];
   scores: { security: Score; quantum: Score };
   coverage: ScanCoverage;
 }
