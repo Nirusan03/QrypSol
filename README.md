@@ -424,6 +424,8 @@ Runs QrypSol as a local [Model Context Protocol](https://modelcontextprotocol.io
 | `qrypsol_scan_path` | Scans a folder, `.zip` file or single file, and returns grades and findings as JSON |
 | `qrypsol_generate_cbom` | Returns the CycloneDX 1.6 CBOM for a path |
 | `qrypsol_harden_iac` | Checks Docker, Kubernetes and Terraform files, and returns the corrected settings |
+| `qrypsol_preview_fixes` | Shows what `qrypsol fix` would change, as diffs. Changes nothing |
+| `qrypsol_apply_fixes` | Applies the safe fixes, and with `includeReview` all of them, after a backup |
 | `qrypsol_probe_tls` | Checks the TLS setup, post-quantum key exchange and security headers of a live server |
 
 **Claude Desktop:** open Settings → Developer → Edit Config, add this to `claude_desktop_config.json`, and restart Claude. The file is in `~/Library/Application Support/Claude/` on macOS and in `%APPDATA%\Claude\` on Windows.
@@ -471,7 +473,7 @@ To use your own build, point to it with an absolute path:
 }
 ```
 
-Then ask your agent something like "Scan this project with QrypSol and fix the critical findings". The tools change no files, and the answers contain no detected secrets. Your agent sends the answers to its AI provider, like everything else it reads, and they include a few lines of code around each finding.
+Then ask your agent something like "Scan this project with QrypSol and fix the critical findings". Only `qrypsol_apply_fixes` changes files. It is marked as a tool that writes, so that your agent can ask you first. The answers contain no detected secrets. Your agent sends the answers to its AI provider, like everything else it reads, and they include a few lines of code around each finding.
 
 ## Desktop app (Windows, macOS, Ubuntu)
 
