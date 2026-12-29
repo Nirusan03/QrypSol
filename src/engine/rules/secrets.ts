@@ -217,7 +217,7 @@ function inHttpCall(text: string, index: number): boolean {
 
 /** Dangerous patterns outside of JS/TS, plus a fallback for JS/TS that did not parse. */
 const LINE_PATTERNS: { id: WebPattern; kinds: readonly FileKind[]; pattern: RegExp; applies?: (text: string, index: number) => boolean }[] = [
-  { id: 'web/eval', kinds: ['python', 'js', 'markup'], pattern: /(?<![\w.$])eval\s*\(/g },
+  { id: 'web/eval', kinds: ['python', 'js', 'markup'], pattern: /(?<![\w.$]|\bdef\s{1,9})eval\s*\(/g },
   { id: 'web/dangerous-html', kinds: ['js', 'markup'], pattern: /\bdangerouslySetInnerHTML\s*[=:]/g },
   { id: 'web/command-injection', kinds: ['js', 'markup'], pattern: /(?<![\w$])(?:child_process\.)?exec(?:Sync)?\s*\(\s*`[^`\n]*\$\{/g },
   { id: 'web/cors-wildcard', kinds: ['js', 'markup'], pattern: /\borigin\s*:\s*(?:\[\s*)?(["'`])\*\1/g },
@@ -229,7 +229,8 @@ const LINE_PATTERNS: { id: WebPattern; kinds: readonly FileKind[]; pattern: RegE
   {
     id: 'web/cors-wildcard',
     kinds: ['python', 'nginx', 'config', 'js', 'markup'],
-    pattern: /Access-Control-Allow-Origin["']?\]?\s*(?:[,:=]\s*)?["']?\*/gi,
+    // `< Access-Control-Allow-Origin: *` is a response that was copied from the output of curl.
+    pattern: /(?<!<\s?)Access-Control-Allow-Origin["']?\]?\s*(?:[,:=]\s*)?["']?\*/gi,
   },
   { id: 'web/tls-verify-disabled', kinds: ['js', 'markup'], pattern: /\brejectUnauthorized["']?\s*:\s*false\b/g },
   {
