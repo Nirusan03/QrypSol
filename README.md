@@ -7,9 +7,36 @@
 [![SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0-0b7285)](#github-code-scanning)
 [![Runs locally](https://img.shields.io/badge/your%20code-stays%20local-2ea44f)](#privacy)
 
-QrypSol finds leaked secrets, unsafe patterns and cryptography that a quantum computer will break. It then writes a fix plan that your AI coding agent can follow.
+**Check the code your AI writes, before you ship it.** One command finds leaked keys, unsafe code and cryptography that a quantum computer will break. Then it writes the fix plan for your AI agent.
 
-It runs on your machine and never uploads your code.
+```bash
+npx qrypsol scan . --open
+```
+
+No account, no setup, no upload. It needs Node.js 20 or later.
+
+```text
+  1. Scan                      2. Look                       3. Fix
+  +-----------------------+    +------------------------+    +--------------------------+
+  | npx qrypsol scan .    |    | qrypsol-report.html    |    | CLAUDE_SECURITY_FIX.md   |
+  |                       | -> |                        | -> |                          |
+  | reads your code       |    | two grades from A+     |    | paste it into            |
+  | on your machine       |    | to F, and what to      |    | Claude Code, Cursor      |
+  |                       |    | fix first              |    | or Windsurf              |
+  +-----------------------+    +------------------------+    +--------------------------+
+```
+
+**Made for** indie developers, startup engineers and small agencies who ship fast with AI agents and have no security team.
+
+Tell your agent this, and review what it changes:
+
+```text
+Follow CLAUDE_SECURITY_FIX.md. Start with priority 1 and stop after each priority so I can review.
+```
+
+[Try it in your browser](https://nirusan03.github.io/QrypSol/playground.html) · [Ten-minute tutorial](https://nirusan03.github.io/QrypSol/start.html) · [Every finding explained](https://nirusan03.github.io/QrypSol/explain.html) · [Results on 15 real projects](docs/BENCHMARKS.md)
+
+## What it can do
 
 | Command | What it does |
 | --- | --- |
@@ -32,17 +59,36 @@ You can also use it without the command line:
 - [GitHub Action](#github-code-scanning) for pull requests
 - [Live playground](https://nirusan03.github.io/QrypSol/playground.html) to paste some code and try it in your browser
 
-## Quickstart
+## How QrypSol compares
 
-```bash
-npx qrypsol scan . --open
-```
+Semgrep, Gitleaks and Trivy are good, proven tools with far more users. QrypSol does not replace them. It covers a part that they leave open: **the cryptography in your own source code**.
 
-That scans the current folder, writes three reports next to it, and opens the dashboard in your browser. It needs Node.js 20 or later.
+| | QrypSol | [Semgrep](https://github.com/semgrep/semgrep) Community Edition | [Gitleaks](https://github.com/gitleaks/gitleaks) | [Trivy](https://github.com/aquasecurity/trivy) |
+| --- | --- | --- | --- | --- |
+| **Use it for** | A first check of a whole project, and the move to post-quantum cryptography | Bugs and unsafe patterns in code, and your own rules | Secrets, above all in old commits | Known vulnerabilities in packages, containers and clusters |
+| Quantum-vulnerable cryptography in source code | **Yes, in 9 languages, without rules to write** | Only with rules from others or your own | No | No. Finds certificates and keys in container images (experimental) |
+| List of all cryptography (CBOM) | **Yes, CycloneDX 1.6 from source code** | No | No | From container images (experimental) |
+| Unsafe code | A few common patterns | **Best choice. Over 30 languages** | No | No |
+| Secrets in current files | Yes | Not the focus. Semgrep Secrets is a separate product | **Yes, with far more key formats** | Yes |
+| Secrets in the Git history | No | No | **Yes** | No |
+| Vulnerable packages | Crypto packages only, offline | Semgrep Supply Chain is a separate product | No | **Best choice. Most ecosystems** |
+| Docker, Kubernetes, Terraform | 11 checks, with the fix | With rules | No | **Best choice** |
+| Fix plan for an AI agent | **One file for the whole project, written on your machine** | Gives findings to the agent while it writes | No | Answers the agent's questions |
+| MCP server | Yes | Yes | No | Yes, as a plugin |
+| Reads code on your machine | Yes | Yes | Yes | Yes |
+| Experience | New, one maintainer | Since 2019, a company | Since 2018. Gets security patches only, [Betterleaks](https://github.com/betterleaks/betterleaks) follows | Since 2019, a company |
 
-New to this? The website has a [ten-minute tutorial](https://nirusan03.github.io/QrypSol/start.html), a page about [npm and all commands](https://nirusan03.github.io/QrypSol/commands.html), and an [explanation of every finding](https://nirusan03.github.io/QrypSol/explain.html). In the terminal, type `qrypsol` without anything else.
+**Which one should you take?**
 
-To run it from source:
+- **You ship with an AI agent and have checked nothing so far:** start with QrypSol. One command gives you a grade and a plan.
+- **You may have committed a key in the past:** run Gitleaks or Betterleaks once over the whole history.
+- **You ship containers or have many dependencies:** add Trivy.
+- **You want deep checks of your code, or your own rules:** add Semgrep.
+- **A client asks about post-quantum or a CBOM:** that is what QrypSol is for.
+
+*Checked against the documentation of each project on 30 December 2026. Something wrong or out of date? [Open an issue](https://github.com/Nirusan03/QrypSol/issues/new/choose).*
+
+## Run it from source
 
 ```bash
 git clone https://github.com/Nirusan03/QrypSol.git
@@ -52,7 +98,7 @@ npm run build
 node dist/cli.js scan ./test-fixtures/vulnerable-app --open
 ```
 
-To start the website, the desktop app, the VS Code extension or the npm package from source, follow [TESTING.md](TESTING.md).
+To start the website, the desktop app, the VS Code extension or the npm package from source, follow [TESTING.md](TESTING.md). In the terminal, type `qrypsol` without anything else for a short guide.
 
 ## How it fits together
 
@@ -971,7 +1017,7 @@ The last command is for maintainers and is the only one that needs a network. It
 
 ## Contributing
 
-Bug reports, new rules and better explanations are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to start. Report security problems in QrypSol itself as described in [SECURITY.md](SECURITY.md). [CHANGELOG.md](CHANGELOG.md) lists what is new in each version.
+Bug reports, new rules and better explanations are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to start. Report security problems in QrypSol itself as described in [SECURITY.md](SECURITY.md). [CHANGELOG.md](CHANGELOG.md) lists what is new in each version. [ROADMAP.md](ROADMAP.md) lists what is planned.
 
 ## License
 
