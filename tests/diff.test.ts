@@ -148,7 +148,8 @@ describe('qrypsol diff', () => {
     repo.git('config', 'diff.mnemonicPrefix', 'true');
     repo.git('config', 'color.ui', 'always');
     repo.git('config', 'diff.external', 'false');
-    const name = 'src/tab\tquote"é.js';
+    // Windows allows neither tabs nor double quotes. Git quotes the accent on every system.
+    const name = process.platform === 'win32' ? "src/quote'é.js" : 'src/tab\tquote"é.js';
     repo.commit({ [name]: '1;\n' });
     repo.write({ [name]: `1;\n${MD5}` });
     expect(await found()).toEqual([`pqc/md5 ${name}:3`]);

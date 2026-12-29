@@ -150,7 +150,8 @@ describe('explanations', () => {
 });
 
 describe('website', () => {
-  it.runIf(existsSync('dist/cli.js'))('is up to date. Run "npm run site" if this fails', async () => {
+  // The website is built on macOS or Linux. The output on Windows has other paths and symbols.
+  it.runIf(existsSync('dist/cli.js') && process.platform !== 'win32')('is up to date. Run "npm run site" if this fails', async () => {
     const current = await build();
     for (const [file, page] of Object.entries(current)) expect(settle(pages[file] as string) === settle(page), file).toBe(true);
     expect(readdirSync(new URL('../docs', import.meta.url)).filter((file) => file.endsWith('.html')).sort()).toEqual(Object.keys(current).sort());
