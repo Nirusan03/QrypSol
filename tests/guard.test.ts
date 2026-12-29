@@ -13,6 +13,9 @@ const STRIPE = fake('sk_', 'live_', 'a8Kd72mVx91LpQz40TnB');
 const SECRET = `const key = '${STRIPE}';\n`;
 const MD5 = "import { createHash } from 'node:crypto';\nexport const id = (s) => createHash('md5').update(s).digest('hex');\n";
 
+/** Windows has no executable bit, and does not allow quotes, tabs and line breaks in file names. */
+const isWindows = process.platform === 'win32';
+
 let dir: string;
 let env: NodeJS.ProcessEnv;
 let saved: NodeJS.ProcessEnv;
@@ -122,7 +125,7 @@ describe('staged files', () => {
 
   it('copes with odd names, binary files, links and many files', async () => {
     const files = Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`src/f${i}.js`, `export const a = ${i};\n`]));
-    stage({ ...files, 'with "quotes"\tand ünïcode\n.js': SECRET, 'empty.js': '' });
+    stage({ ...files, [isWindows ? "with 'quotes' and ünïcode.js" : 'with "quotes"\tand ünïcode\n.js']: SECRET, 'empty.js': '' });
     write('image.dat', Buffer.from([0, 1, 2, ...Buffer.from(SECRET)]));
     symlinkSync('src/f0.js', path.join(dir, 'link.js'));
     git('add', '-A');
@@ -168,7 +171,7 @@ describe('hook', () => {
     expect(text).toMatch(/^#!\/bin\/sh\n/);
     expect(text).toContain('git diff --cached --name-only');
     expect(text).toContain('--no-verify');
-    expect(statSync(hook()).mode & 0o111).toBe(0o111);
+    if (!isWindows) expect(statSync(hook()).mode & 0o111).toBe(0o111);
     execFileSync('sh', ['-n', hook()]);
   });
 
@@ -191,7 +194,8 @@ describe('hook', () => {
     expect(tryCommit('--allow-empty')).toMatchObject({ status: 0, output: expect.not.stringContaining('called') });
   });
 
-  it('stops the commit when QrypSol is gone', async () => {
+  // The folder with links to sh and git stands in for a PATH without QrypSol, which does not work with Git for Windows.
+  it.skipIf(isWindows)('stops the commit when QrypSol is gone', async () => {
     await installHook(dir, { node: '/nowhere/node', cli: '/nowhere/cli.js' });
     write('a.js', 'a();\n');
     git('add', 'a.js');
@@ -234,7 +238,7 @@ describe('hook', () => {
 
     write('.git/hooks/pre-commit', '#!/bin/sh\nexit 0\n');
     chmodSync(hook(), 0o644);
-    await expect(installHook(dir)).rejects.toThrow(/not executable/);
+    if (!isWindows) await expect(installHook(dir)).rejects.toThrow(/not executable/);
 
     rmSync(hook());
     write('scripts/hook.sh', '#!/bin/sh\n');

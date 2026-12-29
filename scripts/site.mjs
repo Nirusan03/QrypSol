@@ -2,7 +2,7 @@
 // Texts about findings, the command reference and all terminal output come from the program itself.
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -83,9 +83,13 @@ function firstFindings(output, count) {
 export async function demos() {
   const { TERMINAL } = await import(pathToFileURL(path.join(ROOT, 'dist/ui/theme.js')).href);
   const folder = () => mkdtempSync(path.join(os.tmpdir(), 'qrypsol-site-'));
-  const [repository, reports, state, small] = [folder(), folder(), folder(), folder()];
+  const [repository, copy, state, small] = [folder(), folder(), folder(), folder()];
+  // Scanned in a copy, so the reports land next to the code. A path to another folder would change the
+  // layout of the output with the length of the path, which differs between computers.
+  const app = path.join(copy, path.basename(APP));
+  cpSync(APP, app, { recursive: true });
 
-  const scan = async () => (await cli(['scan', '.', '--fail-on', 'critical', '--output', reports], APP, { npm_command: 'exec' })).replaceAll(`${reports}/`, '').replaceAll(`${path.relative(APP, reports)}/`, '').replace(/\b(?:xdg-open|start "") (?=qrypsol)/, 'open ');
+  const scan = async () => (await cli(['scan', '.', '--fail-on', 'critical'], app, { npm_command: 'exec' })).replace(/(?:xdg-open|start "") (?=qrypsol)/, 'open ');
   const commits = async () => {
     const git = (...args) => run('git', ['-c', 'user.name=demo', '-c', 'user.email=demo@example.com', ...args], repository);
     const save = (text) => writeFileSync(path.join(repository, 'pay.js'), text);
@@ -125,7 +129,7 @@ export async function demos() {
     };
     return Object.fromEntries(Object.entries(plain).map(([name, output]) => [name, toHtml(output, TERMINAL)]));
   } finally {
-    for (const temp of [repository, reports, state, small]) rmSync(temp, { recursive: true, force: true });
+    for (const temp of [repository, copy, state, small]) rmSync(temp, { recursive: true, force: true });
   }
 }
 /** What changes between two runs: times, and the place of today on the timeline. */

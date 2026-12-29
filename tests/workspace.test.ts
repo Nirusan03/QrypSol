@@ -183,9 +183,12 @@ describe('qrypsol scan-workspace', () => {
     const html = await fs.readFile(path.join(out, 'qrypsol-workspace.html'), 'utf8');
     expect(html.indexOf('packages/clean')).toBeLessThan(html.indexOf('services/vulnerable'));
     expect(html).toContain("default-src 'none'");
-    const everything = html + (await fs.readFile(path.join(out, 'qrypsol-workspace-cbom.json'), 'utf8')) + text();
+    const files = html + (await fs.readFile(path.join(out, 'qrypsol-workspace-cbom.json'), 'utf8'));
+    const everything = files + text();
     for (const secret of ['Zk3vQ9xLm2Rt7Yb4', '9aB3cD7eF1gH5jK2', 'Q7R2T9W4X6Y1Z8B3', 'f4K9z1Qw8Xr3Tn6V', 'a8Kd02mZqL4xVt7R', 'QwxpsJ005CzJrCER']) expect(everything).not.toContain(secret);
-    expect(everything).not.toContain(os.homedir());
+    // The terminal names the folder that was asked for. On Windows, the temporary folder is inside the home folder.
+    expect(files).not.toContain(os.homedir());
+    expect(text().replaceAll(out, '')).not.toContain(os.homedir());
     // Its own reports are never part of the next scan.
     await runScanWorkspace(root, { output: root });
     const again = await scanWorkspace(root);
@@ -205,7 +208,8 @@ describe('qrypsol scan-workspace', () => {
     expect(text()).toMatch(/Gate failed: 1 of 2 projects.*packages\/b/);
   });
 
-  it('cannot be tricked by the names of folders', async () => {
+  // Windows does not allow < and > in names.
+  it.skipIf(process.platform === 'win32')('cannot be tricked by the names of folders', async () => {
     const name = '<img src=x onerror=alert(1)>';
     await write({ [`packages/${name}/a.js`]: WEAK });
     await runScanWorkspace(root, { output: root });

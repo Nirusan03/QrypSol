@@ -20,11 +20,12 @@ export class Uri {
     readonly scheme: string,
     readonly path: string,
   ) {}
-  static file = (file: string): Uri => new Uri('file', file);
+  /** Like the editor: the path of an address has forward slashes on every system, as in /C:/app/a.js. */
+  static file = (file: string): Uri => new Uri('file', path.sep === '/' ? file : `/${file.replaceAll(path.sep, '/')}`);
   static parse = (text: string): Uri => new Uri(text.slice(0, text.indexOf(':')), text.slice(text.indexOf(':') + 1));
   static joinPath = (uri: Uri, ...parts: string[]): Uri => new Uri(uri.scheme, path.posix.join(uri.path, ...parts));
   get fsPath(): string {
-    return this.path;
+    return path.sep === '/' ? this.path : this.path.slice(1).replaceAll('/', path.sep);
   }
   toString = (): string => `${this.scheme}:${this.path}`;
 }
