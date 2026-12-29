@@ -89,7 +89,7 @@ export async function demos() {
   const app = path.join(copy, path.basename(APP));
   cpSync(APP, app, { recursive: true });
 
-  const scan = async () => (await cli(['scan', '.', '--fail-on', 'critical'], app, { npm_command: 'exec' })).replace(/\b(?:xdg-open|start "") (?=qrypsol)/, 'open ');
+  const scan = async () => (await cli(['scan', '.', '--fail-on', 'critical'], app, { npm_command: 'exec' })).replace(/(?:xdg-open|start "") (?=qrypsol)/, 'open ');
   const commits = async () => {
     const git = (...args) => run('git', ['-c', 'user.name=demo', '-c', 'user.email=demo@example.com', ...args], repository);
     const save = (text) => writeFileSync(path.join(repository, 'pay.js'), text);
