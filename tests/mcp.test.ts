@@ -6,7 +6,8 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import AdmZip from 'adm-zip';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { VERSION } from '../src/version.js';
-import { CLI, fake, FIXTURE } from './helpers.js';
+import { makeCertificate, rsaPair, toPem } from './cert-factory.js';
+import { CLI, fake, FIXTURE, TestRepo } from './helpers.js';
 import { startTlsServer } from './tls-server.js';
 
 interface Message {
@@ -79,7 +80,7 @@ class Client {
 }
 
 const META = { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientCapabilities': {}, 'io.modelcontextprotocol/clientInfo': { name: 'test', version: '1' } };
-const NAMES = ['qrypsol_apply_fixes', 'qrypsol_generate_cbom', 'qrypsol_harden_iac', 'qrypsol_preview_fixes', 'qrypsol_probe_tls', 'qrypsol_scan_path'];
+const NAMES = ['qrypsol_agent_audit', 'qrypsol_apply_fixes', 'qrypsol_audit_certs', 'qrypsol_generate_cbom', 'qrypsol_harden_iac', 'qrypsol_preview_fixes', 'qrypsol_probe_tls', 'qrypsol_scan_history', 'qrypsol_scan_path'];
 
 let client: Client;
 let dir: string;
@@ -112,7 +113,7 @@ describe('handshake', () => {
     expect(result.ttlMs).toBeGreaterThanOrEqual(0);
     const list = (await client.request('tools/list', { _meta: META })).result;
     expect(list).toMatchObject({ resultType: 'complete', cacheScope: 'public' });
-    expect(list.tools).toHaveLength(6);
+    expect(list.tools).toHaveLength(NAMES.length);
     const call = (await client.request('tools/call', { _meta: META, name: 'qrypsol_scan_path', arguments: { path: FIXTURE } })).result;
     expect(call.resultType).toBe('complete');
   });
@@ -127,7 +128,7 @@ describe('handshake', () => {
 });
 
 describe('tools/list', () => {
-  it('describes six tools with strict schemas', async () => {
+  it('describes every tool with strict schemas', async () => {
     await client.initialize();
     const { tools } = (await client.request('tools/list')).result as { tools: { name: string; title: string; description: string; inputSchema: Record<string, unknown>; outputSchema: object; annotations: object }[] };
     expect(tools.map(({ name }) => name).sort()).toEqual(NAMES);
@@ -239,6 +240,52 @@ describe('tools/call', () => {
     expect(result.findings.find(({ ruleId }) => ruleId === 'iac/privileged-container')?.example).toContain('securityContext');
   });
 
+  it('checks agents and MCP servers', async () => {
+    const agents = path.join(FIXTURE, '../agent-app');
+    const bad = (await structured('qrypsol_agent_audit', { path: path.join(agents, 'vulnerable'), minSeverity: 'critical' })) as { agentFiles: number; counts: { critical: number; total: number }; findings: { ruleId: string; severity: string; fix: string[] }[]; omitted: number };
+    expect(bad.agentFiles).toBeGreaterThan(3);
+    expect(bad.findings).toHaveLength(bad.counts.critical);
+    expect(bad.omitted).toBe(bad.counts.total - bad.counts.critical);
+    expect(bad.findings.every(({ ruleId, severity, fix }) => ruleId.startsWith('agent/') && severity === 'CRITICAL' && fix.length > 0)).toBe(true);
+    expect(await structured('qrypsol_agent_audit', { path: path.join(agents, 'safe') })).toMatchObject({ counts: { total: 0 }, findings: [] });
+  });
+
+  it('lists certificates and keys, and never returns a private key', async () => {
+    const keys = rsaPair();
+    const privateKey = keys.privateKey.export({ type: 'pkcs8', format: 'pem' }) as string;
+    writeFileSync(path.join(dir, 'site.crt'), toPem(makeCertificate({ keys })));
+    writeFileSync(path.join(dir, 'site.key'), privateKey);
+    const result = (await structured('qrypsol_audit_certs', { path: dir })) as { items: Record<string, unknown>[]; findings: { ruleId: string }[] };
+    expect(result.items).toEqual([
+      expect.objectContaining({ file: 'site.crt', line: 1, kind: 'certificate', algorithm: 'RSA-2048', expires: expect.stringMatching(/^20\d\d-\d\d-\d\dT/) as unknown, daysLeft: expect.any(Number) as unknown }),
+      expect.objectContaining({ file: 'site.key', kind: 'private-key', algorithm: 'RSA-2048', encrypted: false }),
+    ]);
+    expect(result.findings.map(({ ruleId }) => ruleId)).toContain('cert/quantum-vulnerable');
+    expect(client.stdout).not.toContain(privateKey.split('\n')[1]);
+    expect(await structured('qrypsol_audit_certs', { path: dir, limit: 1 })).toMatchObject({ omittedItems: 1, items: { length: 1 } });
+  });
+
+  it('finds a deleted secret in the history, and never returns it', async () => {
+    const key = fake('sk_', 'live_', 'a8Kd72mVx91LpQz40TnB');
+    const repo = new TestRepo();
+    try {
+      repo.commit({ 'pay.js': `const key = '${key}';\n` });
+      const commit = repo.git('rev-parse', '--short', 'HEAD').trim();
+      repo.commit({ 'pay.js': '1;\n' });
+      expect(await structured('qrypsol_scan_history', { path: repo.dir, maxCommits: 10 })).toMatchObject({
+        commitsRead: 2,
+        counts: { critical: 1, total: 1 },
+        findings: [{ ruleId: 'secret/stripe-live-key', commit, file: 'pay.js', line: 1, status: 'deleted', currentFiles: [], code: expect.stringContaining('[REDACTED]') as unknown }],
+      });
+      expect(client.stdout + client.stderr).not.toContain(key);
+      expect(await structured('qrypsol_scan_history', { path: repo.dir, maxCommits: 1 })).toMatchObject({ commitsRead: 1, findings: [] });
+      expect((await client.call('qrypsol_scan_history', { path: dir })).result).toMatchObject({ isError: true, content: [{ text: expect.stringMatching(/Git repository/) as unknown }] });
+      expect((await client.call('qrypsol_scan_history', { path: repo.dir, maxCommits: 0 })).result).toMatchObject({ isError: true });
+    } finally {
+      repo.remove();
+    }
+  });
+
   it('probes a live server', async () => {
     const server = await startTlsServer();
     try {
@@ -294,7 +341,7 @@ describe('the wire', () => {
     client.write('{"jsonrpc":"2.0","id":"a","meth');
     await new Promise((resolve) => setTimeout(resolve, 30));
     client.write('od":"tools/list"}\r\n\n{"jsonrpc":"2.0","id":"b","method":"ping"}\n');
-    expect((await client.until(({ id }) => id === 'a')).result.tools).toHaveLength(6);
+    expect((await client.until(({ id }) => id === 'a')).result.tools).toHaveLength(NAMES.length);
     expect((await client.until(({ id }) => id === 'b')).result).toEqual({});
   });
 
