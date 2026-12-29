@@ -1,7 +1,7 @@
 {
   "name": "qrypsol-desktop",
   "productName": "QrypSol",
-  "version": "4.0.0",
+  "version": "6.0.1",
   "private": true,
   "description": "Finds leaked secrets, unsafe settings and quantum-vulnerable cryptography in your projects, on your own computer.",
   "author": {

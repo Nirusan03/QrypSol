@@ -1,11 +1,16 @@
 # Builds QrypSol Desktop for Windows, macOS and Linux and attaches the installers to a GitHub release.
-# Push a version tag such as v4.0.0 to start it. A run that is started by hand only builds and tests.
+# Push a version tag such as v6.1.0 to start it. A run that is started by hand only builds and tests.
+# With run_id, it builds nothing and attaches the installers that an earlier run of a tag has built.
 name: Release desktop app
 
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      run_id:
+        description: Attach the installers of this earlier run, when only its last step failed
+        required: false
 
 permissions:
   contents: read
@@ -21,7 +26,7 @@ defaults:
 jobs:
   build:
     # Tags such as v3 only point the GitHub Action to its latest version. They are not a release.
-    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.ref_name, '.') }}
+    if: ${{ !inputs.run_id && (github.event_name == 'workflow_dispatch' || contains(github.ref_name, '.')) }}
     name: Build on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
@@ -45,6 +50,18 @@ jobs:
         with:
           persist-credentials: false
 
+      # The installers take their name from package.json, so a wrong tag has to stop here.
+      - name: Compare the tag with the version of the app
+        if: ${{ github.ref_type == 'tag' }}
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(node -p "require('./apps/desktop/package.json').version")
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::The tag is $TAG, but the version of the app is $version."
+            exit 1
+          fi
+
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -67,12 +84,10 @@ jobs:
       - name: Build the installers
         working-directory: apps/desktop
         env:
-          # A tag sets the version. Without one, the version in package.json stays.
-          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
           npm run build
-          npx electron-builder --publish never ${VERSION:+"-c.extraMetadata.version=${VERSION#v}"}
+          npx electron-builder --publish never
 
       - name: Try the packaged app
         working-directory: apps/desktop
@@ -87,26 +102,43 @@ jobs:
           compression-level: 0
 
   release:
-    if: ${{ github.event_name == 'push' }}
+    if: ${{ !cancelled() && (inputs.run_id || (github.event_name == 'push' && needs.build.result == 'success')) }}
     name: Attach to the release
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write # to create the release and add files to it
+      actions: read # to read the installers of an earlier run
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ inputs.run_id || github.run_id }}
     steps:
+      # The tag comes from the run itself, so installers can only go to the release they were built for.
+      - name: Find the tag of the run
+        id: run
+        run: |
+          read -r path event tag < <(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq '"\(.path) \(.event) \(.head_branch)"')
+          gh api "repos/$GH_REPO/git/ref/tags/$tag" > /dev/null
+          if [ "$path" != .github/workflows/release-desktop.yml ] || [ "$event" != push ]; then
+            echo "::error::Run $RUN did not build a release."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
       - name: Collect the installers
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: installers-*
           path: installers
           merge-multiple: true
+          run-id: ${{ env.RUN }}
+          github-token: ${{ github.token }}
 
       - name: Publish
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ steps.run.outputs.tag }}
         run: |
           cd installers
           sha256sum -- * > SHA256SUMS.txt
@@ -114,4 +146,5 @@ jobs:
           if ! gh release view "$TAG" > /dev/null 2>&1; then
             gh release create "$TAG" --verify-tag --title "QrypSol $TAG" --generate-notes
           fi
-          gh release upload "$TAG" -- * --clobber
+          # Everything after "--" is a file name, so the option comes first.
+          gh release upload "$TAG" --clobber -- *
