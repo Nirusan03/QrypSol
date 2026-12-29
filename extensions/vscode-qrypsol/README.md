@@ -1,16 +1,38 @@
 # QrypSol for VS Code
 
-Underlines leaked secrets, unsafe patterns, quantum-vulnerable cryptography and risky crypto dependencies while you work. The extension contains the same scanner as the [QrypSol command line tool](https://github.com/Nirusan03/QrypSol) and works without it. Your code stays on your machine: the extension makes no network requests and has no telemetry.
+Finds leaked keys, unsafe code and cryptography that a quantum computer will break, while you or your AI agent write the code. Works in **VS Code, Cursor and Windsurf**.
 
-## What it does
+**Your code stays on your machine.** The extension makes no network requests, has no telemetry and needs no account.
 
-- **Underlines findings** when you open or save a file. Critical and high findings are red, medium ones are yellow and low ones are blue. Hover over a line to read why it matters and what to move to.
-- **Copy Agent Fix Prompt** in the light bulb menu copies a prompt for that finding, ready to paste into Claude, Cursor or another agent. Detected secrets are redacted.
-- **Suppress line with `qrypsol-ignore`** in the same menu adds the right comment for the language. Where a comment cannot stand, such as in JSON, the menu says what to do instead.
-- **Explanations in plain words.** Click the rule next to a message, such as `pqc/md5`, to read what it means, what can happen and how to fix it. This opens a page in your browser.
-- **Grades in the status bar** rate the whole workspace for security hygiene and quantum readiness. Click them to scan again.
+## What you see
 
-It follows the project's `.qrypsolrc.json` and `.qrypsolignore`. Findings recorded in a `.qrypsol-baseline.json` are not underlined, but the grades still count them.
+- **Underlined problems** when you open or save a file. Critical and high findings are red, medium ones are yellow and low ones are blue. Hover over a line to read why it matters and what to use instead.
+- **Two grades in the status bar**, from A+ to F: one for security today, one for readiness for quantum computers. Click them to scan again.
+
+## Let your AI agent fix it
+
+1. Click the light bulb on an underlined line.
+2. Choose **Copy Agent Fix Prompt**.
+3. Paste it into Claude Code, Cursor or another agent.
+
+The prompt says what is wrong, where, why it matters and which steps fix it. Detected secrets are blacked out before you copy it.
+
+## When a finding is fine as it is
+
+Choose **Suppress line with `qrypsol-ignore`** in the same menu. It adds the right comment for the language. Where a comment cannot stand, such as in JSON, the menu says what to do instead.
+
+New to security? Click the rule next to a message, such as `pqc/md5`, to read what it means in plain words. This opens a page in your browser.
+
+## What it checks
+
+| | |
+| --- | --- |
+| Secrets | API keys, tokens, passwords and private keys |
+| Unsafe code | `eval`, commands built from input, open CORS, certificate checks that are switched off |
+| Cryptography | RSA, elliptic curves, MD5, SHA-1, old TLS versions and more, in JavaScript, TypeScript, Python, Go, Java, Kotlin, Rust, PHP and Ruby |
+| Packages | Crypto packages with known problems, from a list inside the extension |
+
+Like every scanner of this kind, it can miss problems and report harmless code. In [15 popular open source projects](https://github.com/Nirusan03/QrypSol/blob/main/docs/BENCHMARKS.md), 7.3% of the findings were wrong, and those are fixed.
 
 ## Commands
 
@@ -26,20 +48,14 @@ It follows the project's `.qrypsolrc.json` and `.qrypsolignore`. Findings record
 | `qrypsol.scanWorkspaceOnStartup` | `true` | Scans the whole workspace when it opens. The grades need this |
 | `qrypsol.minimumSeverity` | `low` | Hides the underline of less severe findings |
 
-## Build it yourself
+The extension also follows the project's `.qrypsolrc.json` and `.qrypsolignore`. Findings recorded in a `.qrypsol-baseline.json` are not underlined, but the grades still count them.
 
-The extension bundles the scanner from the root of this repository, so install both:
+## More from QrypSol
 
-```bash
-npm ci
-```
+The [command line tool](https://github.com/Nirusan03/QrypSol) has the same scanner. It writes a dashboard and a fix plan for the whole project, checks pull requests and stops bad commits:
 
 ```bash
-cd extensions/vscode-qrypsol && npm ci && npm run package
+npx qrypsol scan . --open
 ```
 
-This checks the types, builds `dist/extension.js` and writes `vscode-qrypsol-6.0.1.vsix`. Install the file with **Extensions: Install from VSIX** in VS Code, Cursor or Windsurf.
-
-`npm test` runs the unit tests. `npm run test:editor` runs the extension in your installed VS Code with a temporary profile.
-
-To publish it, change `publisher` in `package.json` to your own Marketplace publisher and run `npx vsce publish --no-dependencies`.
+Found a problem? [Open an issue](https://github.com/Nirusan03/QrypSol/issues/new/choose). To build the extension yourself, follow [TESTING.md](https://github.com/Nirusan03/QrypSol/blob/main/TESTING.md).
