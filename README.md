@@ -1,5 +1,6 @@
 # QrypSol
 
+[![Tests](https://github.com/Nirusan03/QrypSol/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Nirusan03/QrypSol/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node.js 20+](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![CBOM: CycloneDX 1.6](https://img.shields.io/badge/CBOM-CycloneDX%201.6-6f42c1)](https://cyclonedx.org/capabilities/cbom/)
