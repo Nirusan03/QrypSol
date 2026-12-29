@@ -35,6 +35,11 @@
     "secrets",
     "sast",
     "sarif",
+    "ai-agents",
+    "claude-code",
+    "cursor",
+    "mcp",
+    "mcp-server",
     "iac",
     "kubernetes",
     "terraform",
@@ -53,7 +58,11 @@
   "bugs": {
     "url": "https://github.com/Nirusan03/QrypSol/issues"
   },
-  "homepage": "https://github.com/Nirusan03/QrypSol#readme",
+  "homepage": "https://nirusan03.github.io/QrypSol/",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "dependencies": {
     "@babel/parser": "^7.29.21",
     "@babel/traverse": "^7.29.20",
