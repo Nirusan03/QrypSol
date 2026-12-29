@@ -65,3 +65,26 @@ describe('secrets', () => {
     expect(JSON.stringify(report)).not.toContain(token);
   });
 });
+
+describe('cryptography', () => {
+  it('accepts X25519 as one half of a hybrid with ML-KEM (Paramiko)', () => {
+    const hybrid = 'class KexHybrid:\n    def start(self):\n        self.x = X25519PrivateKey.generate()\n        self.m = mlkem.MLKEM768PrivateKey.generate()\n';
+    expect(hits('kex.py', hybrid)).toEqual([]);
+    expect(scanText('kex.py', hybrid).assets.map(({ algorithm }) => algorithm).sort()).toEqual(['HYBRID-KEM', 'ML-KEM']);
+    // Another class in the same file is not protected by it.
+    expect(hits('kex.py', `${hybrid}\nclass KexClassic:\n    def start(self):\n        self.x = X25519PrivateKey.generate()\n`)).toEqual(['pqc/ecdh@8']);
+  });
+
+  it('knows the size of a hash from its use (Paramiko, Django)', () => {
+    expect(hits('a.py', 'from hashlib import sha1\nsalt = os.urandom(sha1().digest_size)\n')).toEqual([]);
+    expect(hits('a.py', 'import hashlib\nkey = "x" * hashlib.sha1().block_size\n')).toEqual([]);
+    expect(hits('a.py', 'from hashlib import sha1\nsha1(data).digest()\nh = sha1()\n')).toEqual(['pqc/sha1@2', 'pqc/sha1@3']);
+  });
+
+  it('accepts SHA-1 in the WebSocket handshake, which the standard asks for (Caddy)', () => {
+    const go = 'package a\nimport "crypto/sha1"\nfunc accept(key string) {\n';
+    expect(hits('ws.go', `${go}\th := sha1.Sum([]byte(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"))\n}\n`)).toEqual([]);
+    expect(hits('ws.go', `${go}\th := sha1.Sum([]byte(key + "salt"))\n}\n`)).toEqual(['pqc/sha1@4']);
+    expect(hits('ws.js', "import { createHash } from 'node:crypto';\ncreateHash('sha1')\n  .update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11')\n  .digest('base64');\n")).toEqual([]);
+  });
+});
