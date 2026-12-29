@@ -1,0 +1,26 @@
+
+[48;2;47;116;245m[37m[1m QrypSol [22m[39m[49m 6.1.0  [2mRuns on this machine. Your code is never uploaded.[22m
+
+[1mMeasured[22m Apple M4 [2m(darwin arm64, Node.js v24.24.0, BoringSSL)[22m
+[2mEach number is operations per second, and the average time of one.[22m
+
+[38;2;47;116;245m[1mSignatures[22m[39m
+[2m                          new key               sign             verify  key bytes  signature[22m
+  RSA-2048         10.1 [2m  99.5 ms[22m    2,492 [2m  0.40 ms[22m  111,047 [2m 0.009 ms[22m        270        256
+  ECDSA P-256    45,815 [2m 0.022 ms[22m   32,319 [2m 0.031 ms[22m   15,825 [2m 0.063 ms[22m         65         70
+  Ed25519        78,319 [2m 0.013 ms[22m   80,846 [2m 0.012 ms[22m   35,902 [2m 0.028 ms[22m         32         64
+  [38;2;27;143;90m[1mML-DSA-65    [22m[39m  16,140 [2m 0.062 ms[22m    4,994 [2m  0.20 ms[22m   20,341 [2m 0.049 ms[22m      1,952      3,309
+
+[38;2;47;116;245m[1mKey exchange[22m[39m
+[2m                          new key           one side         other side  key bytes  sent back[22m
+  X25519         78,832 [2m 0.013 ms[22m   35,636 [2m 0.028 ms[22m   35,636 [2m 0.028 ms[22m         32         32
+  [38;2;27;143;90m[1mML-KEM-768   [22m[39m  67,159 [2m 0.015 ms[22m  158,361 [2m 0.006 ms[22m  103,017 [2m 0.010 ms[22m      1,184      1,088
+
+  Size is the price of post-quantum signatures: one ML-DSA-65 signature is 47 times as large as one
+  of ECDSA P-256. Check columns, headers and tokens with a fixed length.
+  Checking an ML-DSA-65 signature takes 0.049 ms here, and 0.063 ms with ECDSA P-256.
+  Agreeing on a key with ML-KEM-768 takes 0.006 ms on one side and 0.010 ms on the other, and 0.028
+  ms on each side with X25519. A hybrid does both, so add them.
+
+[38;2;169;116;0m![39m One processor core, one message of 57 bytes. A real server spends most of its time on other
+  things, so compare the rows with each other, and not with a server.

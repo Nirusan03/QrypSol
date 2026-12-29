@@ -2,7 +2,7 @@
 // Texts about findings, the command reference and all terminal output come from the program itself.
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -83,7 +83,7 @@ function firstFindings(output, count) {
 export async function demos() {
   const { TERMINAL } = await import(pathToFileURL(path.join(ROOT, 'dist/ui/theme.js')).href);
   const folder = () => mkdtempSync(path.join(os.tmpdir(), 'qrypsol-site-'));
-  const [repository, copy, state, small] = [folder(), folder(), folder(), folder()];
+  const [repository, copy, state, small, old] = [folder(), folder(), folder(), folder(), folder()];
   // Scanned in a copy, so the reports land next to the code. A path to another folder would change the
   // layout of the output with the length of the path, which differs between computers.
   const app = path.join(copy, path.basename(APP));
@@ -105,6 +105,27 @@ export async function demos() {
     await git('add', '--all');
     return { diff, guard: (await git('commit', '--message', 'Add payments')).trim() };
   };
+  /** A repository with a key that was deleted. Names and dates are fixed, so the IDs of the commits are too. */
+  const history = async () => {
+    const shop = path.join(old, 'shop');
+    mkdirSync(shop);
+    const commit = async (date, message, text) => {
+      writeFileSync(path.join(shop, 'pay.js'), text);
+      await run('git', ['add', '--all'], shop);
+      const person = { NAME: 'Sam', EMAIL: 'sam@example.com', DATE: `${date}T09:00:00+00:00` };
+      await run('git', ['commit', '--quiet', '--message', message], shop, Object.fromEntries(['AUTHOR', 'COMMITTER'].flatMap((role) => Object.entries(person).map(([name, value]) => [`GIT_${role}_${name}`, value]))));
+    };
+    await run('git', ['init', '--quiet', '--initial-branch=main'], shop);
+    await commit('2026-03-02', 'Add payments', `const stripe = new Stripe('${['sk', 'live', 'a8Kd72mVx91LpQz40TnB'].join('_')}');\n`);
+    await commit('2026-03-03', 'Move the key', 'const stripe = new Stripe(process.env.STRIPE_KEY);\n');
+    const found = await cli(['history'], shop);
+    await cli(['attest', '.', '--generate-key', '../qrypsol-key.pem'], shop);
+    // Time and keys are new in every run.
+    const fixed = (text) => text.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, '2026-03-03T09:05:00.000Z').replace(/(sha256:)[0-9a-f]{16}/g, '$15d1c0a9be7f34268').replace(/(sha256 )[0-9a-f]{16}/g, '$1c27f91e08a6b3d54');
+    const attest = fixed(await cli(['attest', '.', '--key', '../qrypsol-key.pem'], shop));
+    const verify = fixed(await cli(['verify', 'qrypsol-attestation.json', '--key', 'qrypsol-attestation.pub.pem'], shop));
+    return { history: found, attest, verify };
+  };
   const baseline = async () => (await cli(['baseline', 'create', '.', '--output', path.join(state, '.qrypsol-baseline.json')], APP)).replaceAll(`${state}/`, '');
   const fix = async () => {
     writeFileSync(path.join(small, 'cache.ts'), "import { createHash } from 'node:crypto';\n\nexport const cacheKey = (body: string) => createHash('md5').update(body).digest('hex');\n");
@@ -114,7 +135,17 @@ export async function demos() {
     return output.slice(0, output.search(/\n.*Notes/)).trimEnd();
   };
   try {
-    const [scanned, { diff, guard }, recorded, harden, deps, explain, fixed] = await Promise.all([scan(), commits(), baseline(), cli(['harden', '.'], APP), cli(['deps', '.'], APP), cli(['explain', 'pqc/md5'], state), fix()]);
+    const [scanned, { diff, guard }, recorded, harden, deps, explain, fixed, agents, repositories] = await Promise.all([
+      scan(),
+      commits(),
+      baseline(),
+      cli(['harden', '.'], APP),
+      cli(['deps', '.'], APP),
+      cli(['explain', 'pqc/md5'], state),
+      fix(),
+      cli(['agent-audit', '.'], path.join(ROOT, 'test-fixtures/agent-app/vulnerable')),
+      history(),
+    ]);
     const plain = {
       scan: scanned,
       guard,
@@ -124,12 +155,17 @@ export async function demos() {
       baseline: recorded,
       explain,
       fix: fixed,
+      agents: firstFindings(agents, 1),
+      ...repositories,
       // The probe needs a network, so its output is saved: qrypsol probe https://example.com > site/probe.txt
       probe: body(source('probe.txt')),
+      // These change with the day and with the computer: qrypsol certs ./deploy, and qrypsol bench with Node.js 24.
+      certs: body(source('certs.txt')),
+      bench: body(source('bench.txt')),
     };
     return Object.fromEntries(Object.entries(plain).map(([name, output]) => [name, toHtml(output, TERMINAL)]));
   } finally {
-    for (const temp of [repository, copy, state, small]) rmSync(temp, { recursive: true, force: true });
+    for (const temp of [repository, copy, state, small, old]) rmSync(temp, { recursive: true, force: true });
   }
 }
 /** What changes between two runs: times, and the place of today on the timeline. */

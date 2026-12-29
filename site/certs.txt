@@ -1,0 +1,50 @@
+
+[48;2;47;116;245m[37m[1m QrypSol [22m[39m[49m 6.1.0  [2mRuns on this machine. Your code is never uploaded.[22m
+
+[1mChecked[22m deploy [2m(1 certificate, 1 public key, 1 private key in 3 files, 0.01s, no network)[22m
+
+[38;2;169;116;0m◆ Medium[39m    [1mCertificate expires within 30 days[22m  [2mcert/expiring[22m
+            [38;2;47;116;245mweb.crt:1[39m  RSA-2048 certificate of shop.example: ends on 2027-01-18, in 19 days
+
+            After that day, browsers and programs refuse the connection.
+
+            [38;2;47;116;245m[1m1[22m[39m  Renew the certificate now, while there is time to test it.
+            [38;2;47;116;245m[1m2[22m[39m  Automate the renewal, so that nobody has to remember the date.
+
+[38;2;169;116;0m◆ Medium[39m    [1mKey or certificate that a quantum computer breaks[22m  [2mcert/quantum-vulnerable[22m
+            [38;2;47;116;245mid_ed.pub:1[39m  Ed25519 public key: without an end date
+            [38;2;47;116;245mweb.key:1[39m  RSA-2048 private key: without an end date
+            [38;2;47;116;245mweb.crt:1[39m[2m (low)[22m  RSA-2048 certificate of shop.example: valid until 2027-01-18
+
+            It uses RSA or an elliptic curve. A large quantum computer finds the private key from
+            the public one. NIST deprecates it after 2030 and disallows it after 2035 (NIST IR 8547,
+            October 2026).
+
+            [38;2;47;116;245m[1m1[22m[39m  Write down where this key is used and who trusts it. Long-lived roots and firmware
+               keys come first, because they are the hardest to replace.
+            [38;2;47;116;245m[1m2[22m[39m  Shorten the life of certificates and automate their renewal, so that a new algorithm
+               only needs a new setting.
+            [38;2;47;116;245m[1m3[22m[39m  Test ML-DSA certificates in a private PKI now. Public certificate authorities will
+               follow.
+            [38;2;47;116;245m[1m4[22m[39m  For key exchange, turn on X25519MLKEM768 in TLS 1.3. It works with the certificates
+               you have today.
+            [1mMove to[22m [38;2;27;143;90mML-DSA-65 (FIPS 204) or SLH-DSA (FIPS 205) for signatures[39m
+
+[38;2;47;116;245m[1mEverything that was found[22m[39m
+  [1mEd25519 public key[22m  [38;2;169;116;0mquantum-vulnerable[39m
+      [38;2;47;116;245mid_ed.pub:1[39m
+  [1mRSA-2048 certificate of shop.example[22m  [38;2;169;116;0mquantum-vulnerable[39m[2m, [22muntil 2027-01-18[38;2;169;116;0m (soon)[39m[2m, [22m[2msha256WithRSAEncryption[22m
+      [38;2;47;116;245mweb.crt:1[39m
+  [1mRSA-2048 private key[22m  [38;2;169;116;0mquantum-vulnerable[39m[2m, [22m[38;2;169;116;0mwithout a password[39m
+      [38;2;47;116;245mweb.key:1[39m
+
+  NIST retires quantum-vulnerable keys on this schedule, at every key size:
+  [38;2;47;116;245m━[39m[38;2;47;116;245m━[39m[38;2;47;116;245m━[39m[38;2;47;116;245m━[39m[38;2;47;116;245m━[39m[38;2;47;116;245m[1m●[22m[39m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[38;2;169;116;0m[1m┼[22m[39m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[38;2;224;57;63m[1m┼[22m[39m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m─[22m[2m▶[22m
+       today               end of 2030             end of 2035
+                           [38;2;169;116;0mdeprecated[39m              [38;2;224;57;63mdisallowed[39m
+
+[1m4 findings[22m: 3 medium, 1 low.
+To learn what a finding means: [1mqrypsol explain cert/expiring[22m
+
+[38;2;169;116;0m![39m 1 private key has no password, so whoever can read the file can use the key. Keep such files out
+  of Git, and readable for one user only.
