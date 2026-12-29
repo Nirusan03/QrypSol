@@ -79,4 +79,4 @@ const IMPACT: Record<RuleId, string> = {
 const SHORT_KEY = 'A key this short can be broken with computers of today, by an attacker with enough money. They can then pass as you, or read what was encrypted with it.';
 
 export const businessImpact = ({ ruleId, subject }: Pick<Finding, 'ruleId' | 'subject'>, now: Date): string =>
-  ruleId.startsWith('pqc/rsa') && transitionFor(ruleId, subject, now)?.status === 'disallowed' && now.getUTCFullYear() < 2036 ? SHORT_KEY : IMPACT[ruleId as RuleId];
+  ruleId.startsWith('pqc/rsa') && transitionFor(ruleId, subject, now)?.status === 'disallowed' && now.getUTCFullYear() < 2036 ? SHORT_KEY : (IMPACT[ruleId as RuleId] ?? 'The code breaks a rule that your team has set for itself.');

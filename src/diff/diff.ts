@@ -7,10 +7,11 @@ import { UserError } from '../engine/errors.js';
 import { finishManifest, scanFile, scoresFor } from '../engine/file.js';
 import { extension, fileKind } from '../engine/filetype.js';
 import type { ScanRun } from '../engine/index.js';
+import { policyFor } from '../engine/policy/load.js';
 import { compareFindings, normalizeCode } from '../engine/scorer.js';
 import { stripControl } from '../engine/text.js';
 import type { CryptoAsset, CryptoLibrary, Finding, SourceFile } from '../engine/types.js';
-import { classifyPath, decode, isBinary, readConfig, sizeLimit } from '../engine/walker.js';
+import { classifyPath, decode, isBinary, readConfig, readProjectFile, sizeLimit } from '../engine/walker.js';
 import { blobSizes, git, readBlobs, repositoryRoot, tryGit } from '../guard/git.js';
 
 export interface DiffBase {
@@ -196,7 +197,8 @@ function readPrevious(root: string, files: readonly ChangedFile[]): Map<string, 
 export async function scanDiff(cwd: string, baseName?: string, onProgress?: (files: number, file: string) => void): Promise<DiffRun> {
   const started = performance.now();
   const root = repositoryRoot(cwd);
-  const { disabledRules, filter, failOn } = await readConfig(root);
+  const { disabledRules, filter, failOn, rulesFile } = await readConfig(root);
+  const policy = await policyFor({ ...(rulesFile ? { rulesFile } : {}) }, (name) => readProjectFile(root, name));
   const base = resolveBase(root, baseName);
   const addedLines = base.commit
     ? parseHunks(git(root, ['-c', 'core.quotePath=false', 'diff', '-U0', '--inter-hunk-context=0', '--src-prefix=a/', '--dst-prefix=b/', '--diff-filter=MRT', ...PLAIN, base.commit, '--']).toString())
@@ -232,7 +234,7 @@ export async function scanDiff(cwd: string, baseName?: string, onProgress?: (fil
     onProgress?.(filesScanned, file.path);
     const content = decode(data);
     if (manifestKind(file.path) && !file.secretsOnly) manifests.set(file.path, { file, content });
-    const report = scanFile(source(file.path, content), disabledRules, { dependencies: false });
+    const report = scanFile(source(file.path, content), disabledRules, { dependencies: false, policy });
     suppressed += report.suppressed;
     const relevant = file.secretsOnly ? report.findings.filter(({ ruleId }) => ruleId.startsWith('secret/')) : report.findings;
     if (relevant.length > 0) candidates.push({ file, content, findings: relevant });
@@ -250,7 +252,7 @@ export async function scanDiff(cwd: string, baseName?: string, onProgress?: (fil
   const previous = readPrevious(root, [...candidates.map(({ file }) => file), ...[...manifests.values()].map(({ file }) => file)]);
   for (const { file, content, findings: current } of candidates) {
     const old = previous.get(file.path) ?? '';
-    const before = old === '' ? [] : scanFile(source(file.path, old), disabledRules, { dependencies: false }).findings;
+    const before = old === '' ? [] : scanFile(source(file.path, old), disabledRules, { dependencies: false, policy }).findings;
     for (const finding of introduced(current, content, added(file), before, old)) findings.push(finding);
   }
 
@@ -289,7 +291,7 @@ export async function scanDiff(cwd: string, baseName?: string, onProgress?: (fil
     assets,
     libraries,
     scores: scoresFor(findings),
-    coverage: { filesScanned, ...stats, secretsOnly, parseFailures, suppressed, disabledRules: [...disabledRules].sort(), since: base.name },
+    coverage: { filesScanned, ...stats, secretsOnly, parseFailures, suppressed, disabledRules: [...disabledRules].sort(), since: base.name, ...(policy ? { policy: policy.summary } : {}) },
     base,
     ...(failOn ? { failOn } : {}),
   };

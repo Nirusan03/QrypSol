@@ -20,6 +20,7 @@ import { buildPdf } from '../reporters/pdf.js';
 import { buildSarif } from '../reporters/sarif.js';
 import { banner, renderTerminal, type WrittenReport } from '../reporters/terminal.js';
 import { loadBaseline } from './baseline.js';
+import { loadPacks } from './rules.js';
 import { applyGate } from './gate.js';
 import { openReport, type ReportFile, writeFiles } from './output.js';
 import { startSpinner } from './spinner.js';
@@ -40,6 +41,8 @@ export interface ScanCommandOptions extends NotifyOptions {
   compliance?: FrameworkId[];
   /** Also write the audit report. */
   pdf?: boolean;
+  /** Rules files, or the names of packs that come with QrypSol. */
+  rules?: string[];
 }
 
 export interface ScanOutcome {
@@ -52,6 +55,7 @@ export async function runScan(target: string, options: ScanCommandOptions): Prom
   console.log(banner());
   // Read first, so a wrong path does not cost a scan.
   const baseline = options.baseline === undefined ? undefined : await loadBaseline(options.baseline);
+  const packs = await loadPacks(options.rules);
   const notification = await notificationFor(target, options);
   const needsPosture = Boolean(options.compliance || options.pdf || notification);
   const spinner = startSpinner('Scanning', { announce: true });
@@ -61,6 +65,7 @@ export async function runScan(target: string, options: ScanCommandOptions): Prom
     result = await scan(target, {
       // Controls also cover servers and containers, which a plain scan leaves to `qrypsol harden`.
       infrastructure: needsPosture,
+      packs,
       onProgress: (count, file) => {
         const now = Date.now();
         if (now - lastUpdate < 80) return;

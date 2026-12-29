@@ -4,10 +4,11 @@ import { UserError } from '../engine/errors.js';
 import { promises as fs } from 'node:fs';
 import { scoresFor } from '../engine/file.js';
 import { scan, type ScanRun } from '../engine/index.js';
+import { projectRules } from '../engine/policy/load.js';
 import { compareFindings } from '../engine/scorer.js';
 import { stripControl } from '../engine/text.js';
 import { type ScanResult, SEVERITIES, type Severity } from '../engine/types.js';
-import { readConfig } from '../engine/walker.js';
+import { readConfig, readProjectFile } from '../engine/walker.js';
 import { type DetectedProject, detectProjects, PROJECT_FOLDERS } from './detect.js';
 
 export interface WorkspaceProject {
@@ -60,6 +61,8 @@ export async function scanWorkspace(root: string, { onProgress }: WorkspaceOptio
     );
   }
 
+  // The rules of the workspace apply to every project in it, on top of the project's own.
+  const packs = config.rulesFile === undefined ? [] : [await projectRules(config.rulesFile, (name) => readProjectFile(root, name))];
   const paths = new Set(detected.map((project) => project.path));
   const jobs: { path: string; kind: WorkspaceProject['kind'] }[] = [...detected, { path: SHARED, kind: 'shared' }];
   const projects: WorkspaceProject[] = [];
@@ -68,7 +71,7 @@ export async function scanWorkspace(root: string, { onProgress }: WorkspaceOptio
     const isShared = job.kind === 'shared';
     const result = await scan(path.join(root, job.path), {
       onProgress: (_, file) => onProgress?.(projectName(job), index + 1, jobs.length, file),
-      ...(isShared ? { skipFolder: (folder: string) => paths.has(folder) } : { workspace: { config, prefix: job.path } }),
+      ...(isShared ? { skipFolder: (folder: string) => paths.has(folder) } : { workspace: { config, prefix: job.path }, packs }),
     });
     if (result.coverage.filesScanned === 0) {
       if (!isShared) empty.push(job.path);

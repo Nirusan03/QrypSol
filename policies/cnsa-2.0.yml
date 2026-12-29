@@ -1,0 +1,131 @@
+# The Commercial National Security Algorithm Suite 2.0 of the NSA, for systems that have to follow it.
+# It is stricter than NIST IR 8547: ML-KEM-768, ML-DSA-65, AES-128 and SHA-256 are good choices elsewhere, but not here.
+#
+#   qrypsol scan . --rules cnsa-2.0
+#
+# To change a rule, copy this file into your project and pass its path instead.
+name: CNSA 2.0
+version: 1
+description: Reports every algorithm that is not part of CNSA 2.0.
+rules:
+  - id: cnsa-rsa
+    title: RSA is not part of CNSA 2.0
+    severity: high
+    category: quantum
+    ignoreCase: true
+    pattern: '\brsa(?:key)?\.(?:generate|newkeys|sign|verify|encrypt|decrypt)|["''](?:rsa|rsa-pss|rsa-oaep|rsa-oaep-256|rsassa-pkcs1-v1_5)["'']|["''](?:rs|ps)(?:256|384|512)["'']|\bgenrsa\b|-newkey\s{1,5}rsa\b|\brsaprivatekey::new\b|\bsigningmethod(?:rs|ps)\d{3}\b'
+    fileGlobs: ['**']
+    message: CNSA 2.0 has no RSA at any key size, because a quantum computer breaks all of them.
+    remediation:
+      - Use ML-DSA-87 for signatures and ML-KEM-1024 for key exchange.
+      - Use LMS or XMSS to sign firmware, where the verifier cannot be updated.
+    replacement: ML-DSA-87 (FIPS 204) or ML-KEM-1024 (FIPS 203)
+    cwe: CWE-327
+
+  - id: cnsa-elliptic-curve
+    title: Elliptic curves are not part of CNSA 2.0
+    severity: high
+    category: quantum
+    ignoreCase: true
+    pattern: '\b(?:ecdsa|ecdh|ed25519|x25519|ed448|x448)\b(?!mlkem)|["''](?:es(?:256k?|384|512)|eddsa|prime256v1|secp\d{3}[kr]1|p-(?:256|384|521))["'']|\belliptic\.p\d{3}\b|\becc\.generate\b|\bec\.generate_private_key\b'
+    fileGlobs: ['**', '!*.md', '!*.txt']
+    message: CNSA 2.0 has no elliptic curves. P-384 was part of CNSA 1.0, and is not any more.
+    remediation:
+      - Use ML-DSA-87 instead of ECDSA and EdDSA.
+      - Use ML-KEM-1024 instead of ECDH and X25519.
+    replacement: ML-DSA-87 (FIPS 204) or ML-KEM-1024 (FIPS 203)
+    cwe: CWE-327
+
+  - id: cnsa-diffie-hellman
+    title: Diffie-Hellman is not part of CNSA 2.0
+    severity: high
+    category: quantum
+    pattern: '\bcreateDiffieHellman(?:Group)?\s*\(|\bdh\.generate_parameters\b|\bopenssl\s{1,5}dhparam\b|\bssl_dhparam\b|getInstance\(\s*"(?:DH|DiffieHellman)"'
+    fileGlobs: ['**']
+    message: CNSA 2.0 has no Diffie-Hellman, not even with 3072 bits or more.
+    remediation: Use ML-KEM-1024 to agree on a key.
+    replacement: ML-KEM-1024 (FIPS 203)
+    cwe: CWE-327
+
+  - id: cnsa-ml-kem-level
+    title: ML-KEM below the CNSA 2.0 level
+    severity: medium
+    category: quantum
+    ignoreCase: true
+    pattern: 'ml[-_]?kem[-_]?(?:512|768)(?!\d)'
+    fileGlobs: ['**', '!*.md', '!*.txt']
+    message: ML-KEM-768 is safe against quantum computers as far as anybody knows, but CNSA 2.0 only allows the strongest set.
+    remediation:
+      - Use ML-KEM-1024.
+      - In TLS 1.3, offer the group SecP384r1MLKEM1024 or MLKEM1024 where your library has it.
+    replacement: ML-KEM-1024 (FIPS 203)
+
+  - id: cnsa-ml-dsa-level
+    title: ML-DSA below the CNSA 2.0 level
+    severity: medium
+    category: quantum
+    ignoreCase: true
+    pattern: 'ml[-_]?dsa[-_]?(?:44|65)(?!\d)'
+    fileGlobs: ['**', '!*.md', '!*.txt']
+    message: ML-DSA-65 is safe against quantum computers as far as anybody knows, but CNSA 2.0 only allows the strongest set.
+    remediation: Use ML-DSA-87.
+    replacement: ML-DSA-87 (FIPS 204)
+
+  - id: cnsa-slh-dsa
+    title: SLH-DSA is not part of CNSA 2.0
+    severity: medium
+    category: quantum
+    ignoreCase: true
+    pattern: '\bslh[-_]?dsa\b|\bslh[-_]dsa[-_](?:sha2|shake)|\bsphincs\b'
+    fileGlobs: ['**', '!*.md', '!*.txt']
+    message: SLH-DSA is a NIST standard, but the NSA did not put it into CNSA 2.0.
+    remediation: Use ML-DSA-87, or LMS and XMSS to sign firmware.
+    replacement: ML-DSA-87 (FIPS 204)
+
+  - id: cnsa-aes-key-size
+    title: AES with less than 256 bits
+    severity: medium
+    category: quantum
+    ignoreCase: true
+    pattern: '\baes[-_]?(?:128|192)(?!\d)'
+    fileGlobs: ['**', '!*.md', '!*.txt']
+    message: CNSA 2.0 asks for AES with 256-bit keys.
+    remediation: Use AES-256-GCM, and create the key with 32 random bytes.
+    replacement: AES-256 (FIPS 197)
+    cwe: CWE-326
+
+  - id: cnsa-hash-size
+    title: Hash shorter than SHA-384
+    severity: low
+    category: quantum
+    ignoreCase: true
+    pattern: '\b(?:hashlib|hashes)\.(?:md5|sha1|sha224|sha256)\s*\(|create(?:hash|hmac)\(\s*["''](?:rsa-)?(?:md5|sha-?1|sha-?224|sha-?256)["'']|\b(?:md5|sha1|sha256)\.(?:new|sum\d{0,3})\s*\(|getinstance\(\s*"(?:md5|sha-?1|sha-?224|sha-?256)"|["'']hs256["'']'
+    fileGlobs: ['**']
+    message: CNSA 2.0 asks for SHA-384 or SHA-512. SHA-256 is still a good hash everywhere else.
+    remediation:
+      - Use SHA-384 or SHA-512.
+      - Stored hashes get longer, so check the size of the column or field first.
+    replacement: SHA-384 or SHA-512 (FIPS 180-4)
+    cwe: CWE-328
+
+  - id: cnsa-chacha20
+    title: ChaCha20 is not part of CNSA 2.0
+    severity: low
+    category: quantum
+    ignoreCase: true
+    pattern: '\bchacha20'
+    fileGlobs: ['**', '!*.md', '!*.txt']
+    message: ChaCha20-Poly1305 is a good cipher, but CNSA 2.0 only has AES-256.
+    remediation: Use AES-256-GCM.
+    replacement: AES-256 (FIPS 197)
+
+  - id: cnsa-tls-version
+    title: TLS older than 1.3
+    severity: high
+    category: quantum
+    pattern: '\b(?:SSLv[23]|TLSv1(?:[._][0-2])?(?![\d._])|VersionTLS1[0-2]|VersionSSL30|TLS_1_[0-2])(?!\d)'
+    fileGlobs: ['**', '!*.md', '!*.txt']
+    message: ML-KEM needs TLS 1.3. A server that still accepts an older version can be talked down to it.
+    remediation: Set the minimum version to TLS 1.3, and remove the older ones from the list.
+    replacement: TLS 1.3 with ML-KEM-1024
+    cwe: CWE-327

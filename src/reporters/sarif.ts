@@ -2,7 +2,8 @@ import { FRAMEWORKS, type FrameworkId } from '../compliance/frameworks.js';
 import { controlsFor } from '../compliance/mapping.js';
 import { transitionFor } from '../compliance/nist.js';
 import { evidenceOf } from '../compliance/posture.js';
-import { ruleMeta } from '../engine/rules/catalog.js';
+import { isPolicyRule } from '../engine/policy/policy.js';
+import { type RuleMeta, ruleMeta } from '../engine/rules/catalog.js';
 import { type Finding, type ScanResult, SEVERITIES, type Severity } from '../engine/types.js';
 import { VERSION } from '../version.js';
 import { coverageNotes } from './notes.js';
@@ -24,8 +25,7 @@ export interface SarifOptions {
 const pascalCase = (id: string): string => id.replace(/(?:^|[^a-zA-Z0-9]+)([a-zA-Z0-9])/g, (_, ch: string) => ch.toUpperCase());
 
 /** `CWE-79` becomes `external/cwe/cwe-079`, the form CodeQL uses. Standards come from the rule text, so they cannot drift from it. */
-function ruleTags(ruleId: string): string[] {
-  const { category, cwe, why, replacement = '', fix } = ruleMeta(ruleId);
+function ruleTags(ruleId: string, { category, cwe, why, replacement = '', fix }: RuleMeta): string[] {
   const text = [why, replacement, ...fix].join(' ');
   const standards = [...text.matchAll(/\b(FIPS|NIST IR|RFC) (\d{3,5})\b/g)].map(([, body = '', number]) =>
     body === 'RFC' ? `rfc-${number}` : `nist/${body === 'FIPS' ? 'fips' : 'ir'}-${number}`,
@@ -73,8 +73,7 @@ function resultControls({ ruleId, subject }: Finding, frameworks: readonly Frame
 }
 
 /** `worst` is the most severe finding of this rule in the run. GitHub reads severity from the rule, not from each result. */
-function ruleDescriptor(ruleId: string, worst: Severity, controls: readonly ControlRef[]): object {
-  const meta = ruleMeta(ruleId);
+function ruleDescriptor(ruleId: string, meta: RuleMeta, worst: Severity, controls: readonly ControlRef[]): object {
   const steps = meta.fix.map((step, index) => `${index + 1}. ${step}`).join('\n');
   const target = meta.replacement ? `Target: ${meta.replacement}` : '';
   return {
@@ -92,7 +91,7 @@ function ruleDescriptor(ruleId: string, worst: Severity, controls: readonly Cont
       ? { relationships: controls.map(({ framework, id, index, taxonomy }) => ({ target: { id, index, toolComponent: { name: FRAMEWORKS[framework].name, index: taxonomy } }, kinds: ['relevant'] })) }
       : {}),
     properties: {
-      tags: [...ruleTags(ruleId), ...controls.map(({ framework, id }) => `${FRAMEWORKS[framework].tag}/${id.replace(/ /g, '-')}`)].slice(0, 20),
+      tags: [...ruleTags(ruleId, meta), ...controls.map(({ framework, id }) => `${FRAMEWORKS[framework].tag}/${id.replace(/ /g, '-')}`)].slice(0, 20),
       precision: ruleId === 'secret/generic' ? 'medium' : 'high',
       'security-severity': SECURITY_SEVERITY[worst],
     },
@@ -161,7 +160,11 @@ export function buildSarif(result: ScanResult, { base = '' }: SarifOptions = {})
             version: VERSION,
             semanticVersion: VERSION,
             informationUri: HOMEPAGE,
-            rules: ruleIds.map((id) => ruleDescriptor(id, worst.get(id) as Severity, controlRefs(findings.filter(({ ruleId }) => ruleId === id), frameworks, now))),
+            rules: ruleIds.map((id) => {
+              const own = findings.filter(({ ruleId }) => ruleId === id);
+              // A rule from a file is not in the catalog. Its findings carry everything the file says about it.
+              return ruleDescriptor(id, isPolicyRule(id) ? (own[0] as Finding) : ruleMeta(id), worst.get(id) as Severity, controlRefs(own, frameworks, now));
+            }),
             ...(frameworks.length > 0 ? { supportedTaxonomies: frameworks.map((id, index) => ({ name: FRAMEWORKS[id].name, index })) } : {}),
           },
         },

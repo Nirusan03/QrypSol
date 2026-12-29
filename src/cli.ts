@@ -25,6 +25,9 @@ function seconds(value: string): number {
   return parsed;
 }
 
+const RULES_HELP = 'also run the rules in this YAML file, or a built-in pack: cnsa-2.0, agent-safety or sql-injection-lite. Can be repeated';
+const collect = (value: string, values: string[] | undefined): string[] => [...(values ?? []), value];
+
 const program = new Command()
   .name('qrypsol')
   .description('Checks a codebase for leaked secrets, unsafe patterns and quantum-vulnerable cryptography. Runs on your machine.')
@@ -51,6 +54,7 @@ program
   .addOption(new Option('--format <name>', 'also write this report format. The same as --sarif').choices(['sarif']))
   .option('--fail-on <severity>', 'exit with code 1 if a finding is this severe or worse: critical, high, medium or low', parseThreshold)
   .option('--baseline <file>', 'leave out the findings in this file, so only new ones are reported and can fail the gate')
+  .option('--rules <file>', RULES_HELP, collect)
   .option('--compliance <framework>', 'rate the controls of a framework and add them to every report: nist, soc2, iso27001, owasp or all', parseFrameworks)
   .option('--pdf', 'also write qrypsol-audit-report.pdf, an audit report for managers, auditors and clients')
   .addOption(new Option('--notify <service>', 'send a summary without code or file names to a team channel').choices(NOTIFY_FORMATS))

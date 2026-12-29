@@ -82,5 +82,6 @@ export const RULE_CONTROLS: Record<RuleId, RuleControls> = {
 /** Every control a finding counts against, per framework. */
 export const controlsFor = (ruleId: string, subject: string | undefined, now: Date): Record<FrameworkId, readonly string[]> => ({
   nist: transitionFor(ruleId, subject, now)?.controls ?? [],
-  ...RULE_CONTROLS[ruleId as RuleId],
+  // Rules from a file have no mapping.
+  ...(RULE_CONTROLS[ruleId as RuleId] ?? { soc2: [], iso27001: [], owasp: [] }),
 });
