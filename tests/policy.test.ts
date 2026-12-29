@@ -460,6 +460,14 @@ it('runs all packs together', async () => {
 });
 
 describe('the README', () => {
+  it('has an example that works', async () => {
+    const readme = await fs.readFile(new URL('../README.md', import.meta.url), 'utf8');
+    const example = /```yaml\n(rules:\n[\s\S]*?)```/.exec(readme)?.[1] ?? '';
+    const pack = parseRules(example, 'README.md');
+    const policy = new Policy([pack]);
+    expect(policy.check({ path: 'src/a.ts', content: "console.log('token', user.token);\nconsole.log('ready');\n" }, 'js', new Set()).findings.map(({ ruleId, line }) => [ruleId, line])).toEqual([['policy/no-console-token', 1]]);
+  });
+
   it('refuses the pattern that it calls dangerous', () => {
     expect(() => compilePattern('(a+)+', false)).toThrow(/nested|repeat/i);
   });

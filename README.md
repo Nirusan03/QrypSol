@@ -46,9 +46,15 @@ Follow CLAUDE_SECURITY_FIX.md. Start with priority 1 and stop after each priorit
 | [`qrypsol baseline`](#qrypsol-baseline-create-target) | Records the problems a project already has, so that scans report only new ones |
 | [`qrypsol deps`](#qrypsol-deps-path) | Finds vulnerable, abandoned and quantum-vulnerable crypto packages, without a network |
 | [`qrypsol harden`](#qrypsol-harden-path) | Checks Dockerfiles, Compose files, Kubernetes manifests and Terraform, and prints the fixes |
+| [`qrypsol agent-audit`](#qrypsol-agent-audit-path) | Checks AI agents, their tools and MCP servers for injected commands, open access and shared keys |
+| [`qrypsol certs`](#qrypsol-certs-path) | Checks certificates, key files and SSH keys for weak keys, end dates and quantum-vulnerable algorithms |
+| [`qrypsol history`](#qrypsol-history-path) | Finds secrets in old Git commits, also the ones that were deleted later |
 | [`qrypsol fix`](#qrypsol-fix-path) | Repairs old hashes, old TLS versions, missing headers and more, with a preview, a backup and an undo |
+| [`qrypsol attest`](#qrypsol-attest-path) | Scans a commit and signs the result |
+| [`qrypsol verify`](#qrypsol-verify-attestation) | Checks a signed result, without a network and without the project |
 | [`qrypsol guard`](#qrypsol-guard) | Stops commits that contain critical secrets or new quantum-vulnerable cryptography |
 | [`qrypsol probe`](#qrypsol-probe-https-url) | Checks the TLS setup of a live server |
+| [`qrypsol bench`](#qrypsol-bench) | Measures how fast classical and post-quantum cryptography is on your computer |
 | [`qrypsol explain`](#qrypsol-explain-topic) | Says in plain words what a finding means, why it matters and how to fix it |
 | [`qrypsol mcp`](#qrypsol-mcp) | Gives Claude, Cursor, Windsurf and other AI agents these checks as tools |
 
@@ -68,9 +74,11 @@ Semgrep, Gitleaks and Trivy are good, proven tools with far more users. QrypSol 
 | **Use it for** | A first check of a whole project, and the move to post-quantum cryptography | Bugs and unsafe patterns in code, and your own rules | Secrets, above all in old commits | Known vulnerabilities in packages, containers and clusters |
 | Quantum-vulnerable cryptography in source code | **Yes, in 9 languages, without rules to write** | Only with rules from others or your own | No | No. Finds certificates and keys in container images (experimental) |
 | List of all cryptography (CBOM) | **Yes, CycloneDX 1.6 from source code** | No | No | From container images (experimental) |
+| AI agents and MCP servers | **Yes, in JavaScript, TypeScript, Python and settings files** | With rules | No | No |
+| Your own rules | Yes, one line at a time | **Best choice. Follows values through a function** | Yes, for secrets | Yes, for settings |
 | Unsafe code | A few common patterns | **Best choice. Over 30 languages** | No | No |
 | Secrets in current files | Yes | Not the focus. Semgrep Secrets is a separate product | **Yes, with far more key formats** | Yes |
-| Secrets in the Git history | No | No | **Yes** | No |
+| Secrets in the Git history | Yes, with fewer key formats | No | **Best choice** | No |
 | Vulnerable packages | Crypto packages only, offline | Semgrep Supply Chain is a separate product | No | **Best choice. Most ecosystems** |
 | Docker, Kubernetes, Terraform | 11 checks, with the fix | With rules | No | **Best choice** |
 | Fix plan for an AI agent | **One file for the whole project, written on your machine** | Gives findings to the agent while it writes | No | Answers the agent's questions |
@@ -81,9 +89,9 @@ Semgrep, Gitleaks and Trivy are good, proven tools with far more users. QrypSol 
 **Which one should you take?**
 
 - **You ship with an AI agent and have checked nothing so far:** start with QrypSol. One command gives you a grade and a plan.
-- **You may have committed a key in the past:** run Gitleaks or Betterleaks once over the whole history.
+- **You may have committed a key in the past:** run `qrypsol history` for the common keys, and Gitleaks or Betterleaks once over the whole history for all the others.
 - **You ship containers or have many dependencies:** add Trivy.
-- **You want deep checks of your code, or your own rules:** add Semgrep.
+- **You want deep checks of your code, or rules that follow a value through it:** add Semgrep.
 - **A client asks about post-quantum or a CBOM:** that is what QrypSol is for.
 
 *Checked against the documentation of each project on 30 December 2026. Something wrong or out of date? [Open an issue](https://github.com/Nirusan03/QrypSol/issues/new/choose).*
@@ -120,6 +128,8 @@ One engine does all the checking. Everything else is a way to reach it.
   |  ast + langs   cryptography in nine languages and in config files                 |
   |  deps          crypto packages, with an offline list of known vulnerabilities     |
   |  iac           Dockerfiles, Compose, Kubernetes, Terraform                        |
+  |  agent         AI agents, their tools, MCP servers and settings                   |
+  |  policy        your own rules, from a YAML file                                   |
   |  baseline      what was known before          suppress   what you accepted        |
   |  scorer        security hygiene and quantum readiness, from A+ to F               |
   |  compliance    controls of NIST, SOC 2, ISO 27001 and OWASP for every rule        |
@@ -143,6 +153,7 @@ Secrets are masked inside the engine, before a finding exists. No output can con
 | Dashboard | `qrypsol-report.html` | Search, filter and copy a fix prompt for each finding. One file that works offline |
 | CBOM | `qrypsol-cbom.json` | Keep an inventory of every algorithm you use, in CycloneDX 1.6 format |
 | SARIF | `qrypsol.sarif`, with `--sarif` | Show the findings in the Security tab of GitHub and in pull requests |
+| Signed result | `qrypsol-attestation.json`, with `attest` | Show others what was found for a commit. They can check that nobody has changed it |
 | Audit report | `qrypsol-audit-report.pdf`, with `--pdf` | Give managers, clients and auditors a document they can read. See [the audit report](#the-audit-report) |
 | Workspace dashboard | `qrypsol-workspace.html` and `qrypsol-workspace-cbom.json`, with `scan-workspace` | Compare all projects of a monorepo |
 
@@ -191,6 +202,7 @@ The target is a folder or a `.zip` file. Archives are read in memory and never u
 | `--fail-on <severity>` | Ends with exit code 1 if a finding is this severe or worse: `critical`, `high`, `medium` or `low` |
 | `--baseline <file>` | Leaves out the findings in this file, so only new ones are reported and can fail the gate. See [`baseline`](#qrypsol-baseline-create-target) |
 | `--compliance <framework>` | Rates the project against `nist`, `soc2`, `iso27001`, `owasp` or `all`. See [Compliance](#compliance) |
+| `--rules <file>` | Also runs the rules in this YAML file, or a built-in pack. See [your own rules](#your-own-rules) |
 | `--pdf` | Also writes `qrypsol-audit-report.pdf`. See [the audit report](#the-audit-report) |
 | `--notify <service>` | Sends a summary to `slack`, `discord`, `teams` or `generic`. See [Team notifications](#team-notifications) |
 | `--webhook-url <url>` | The address of the channel. The variable `QRYPSOL_WEBHOOK_URL` is the safer place for it |
@@ -374,6 +386,62 @@ Each problem comes with a fix for your file:
 
 It reads the files as they are. Helm templates, Terraform modules from a registry and values that are only known at deploy time are not resolved. `harden` prints a checklist and writes no report files.
 
+### `qrypsol agent-audit <path>`
+
+An AI agent reads web pages, issues and documents, and a sentence hidden in one of them can tell it what to do. This command checks what could happen then. It reads JavaScript, TypeScript and Python that uses an agent or MCP package, and settings files such as `.mcp.json`, `.cursor/mcp.json` and `.claude/settings.json`.
+
+```bash
+qrypsol agent-audit .
+qrypsol agent-audit . --fail-on high   # for CI
+```
+
+| Rule | What it finds |
+| --- | --- |
+| `agent/tool-shell` | A tool that puts its input into a shell command |
+| `agent/tool-sql` | A tool that puts its input into a database query |
+| `agent/tool-file-write` | A tool that writes or deletes files at any path |
+| `agent/model-output-exec` | An answer of a model that is run as code |
+| `agent/prompt-injection` | Text from outside that becomes part of the system prompt |
+| `agent/shared-credential` | A key in an agent file, or the key of an administrator |
+| `agent/insecure-transport` | An MCP server that is open to the network without a login, or reached without TLS |
+| `agent/broad-access` | A setting that gives an agent the whole disk, every command, or every tool without a question |
+
+It follows a value inside one file, and knows common checks: a schema with fixed values, a list of allowed values, an argument list instead of a shell, a placeholder in a query. A value that travels through several files is not followed. [`test-fixtures/agent-app`](test-fixtures/agent-app) has the same small agent twice, once broken and once repaired.
+
+### `qrypsol certs <path>`
+
+Reads `.pem`, `.crt`, `.cer`, `.der`, `.pub` and `.key` files, and SSH keys. It lists every certificate and key, and reports:
+
+- RSA and elliptic curves, with the dates of NIST: deprecated after 2030, disallowed after 2035. A certificate that ends earlier is a small problem, and one that lives longer is a big one
+- RSA keys with less than 2048 bits, and other keys that are too short
+- Signatures with MD5 or SHA-1
+- Certificates that have expired, or will within 30 days
+
+```bash
+qrypsol certs ./deploy
+qrypsol certs ./deploy --cbom   # also writes qrypsol-certs-cbom.json
+```
+
+It does not ask a server whether a certificate was revoked, and does not check who signed it. Private keys are read to learn their algorithm, and never printed.
+
+### `qrypsol history [path]`
+
+A key that you delete is still in the Git history, and in every copy of the repository. This command reads old commits and says for each secret who added it, when, and whether the newest commit still has it.
+
+```bash
+qrypsol history
+qrypsol history . --max-commits 5000 --all-branches
+qrypsol history . --since "3 months ago" --fail-on high
+```
+
+| Option | What it does |
+| --- | --- |
+| `--max-commits <n>` | How many commits to read, the newest first. The default is 500, and the output says when there are more |
+| `--since <date>` | Only commits after this date |
+| `--all-branches` | Every branch and tag, and not only the current branch |
+
+Replace every key that it finds, also the deleted ones. Removing a file from the history comes second, because somebody may have a copy. Changes that were made inside a merge commit are not read.
+
 ### `qrypsol fix [path]`
 
 Repairs well-known problems for you. Every fix is a fixed rule, so the same code always gets the same change. No AI is involved, and nothing leaves your machine. Without `--apply` it only shows a diff and changes no file.
@@ -448,6 +516,42 @@ Most findings need a decision that no rule can make, such as which algorithm rep
 > [!IMPORTANT]
 > Backups hold your original files, with any secrets in them. Only your user can read the folder, and Git ignores it. Delete `.qrypsol-backup` when you are happy with the result.
 
+### `qrypsol attest <path>`
+
+Scans a commit and signs the result. A client, an auditor or a deployment can then check what was found, and that nobody has changed it since. Think of a sealed letter: everybody can read it, and everybody sees if the seal is broken.
+
+```bash
+qrypsol attest . --generate-key ~/keys/qrypsol.pem   # the first time
+qrypsol attest . --key ~/keys/qrypsol.pem            # after that
+```
+
+It writes three files: `qrypsol-attestation.json`, the public key and the CBOM. The attestation holds the commit, both grades, the number of findings, the number of rules, the hash of the CBOM and the time. It holds no code, no file names and no secrets.
+
+| Option | What it does |
+| --- | --- |
+| `--key <file>` | Signs with this private key, Ed25519 or ML-DSA in PEM format. A password goes into the variable `QRYPSOL_KEY_PASSPHRASE` |
+| `--generate-key <file>` | Makes a new key and keeps it in this file. It never replaces a file |
+| `--algorithm <name>` | `ed25519` (default), or `ml-dsa-65`, which is safe against quantum computers and needs Node.js 24.7 |
+| `--commit <ref>` | Another commit, branch or tag than the newest commit |
+| `--rules <file>` | Also runs [your own rules](#your-own-rules). Their hash becomes part of the result |
+| `--fail-on <severity>` | Signs nothing when a finding is this severe or worse |
+
+Without a key, it makes one, uses it once and throws it away. That is good for trying it out. The files are read from Git and not from the folder, so changes that you have not committed cannot slip in.
+
+The content is an [in-toto](https://in-toto.io) statement and is signed in the way of [DSSE](https://github.com/secure-systems-lab/dsse), like other proofs in a software supply chain.
+
+> [!IMPORTANT]
+> A signature proves who made a statement, and not that the project is safe. Keep the private key out of the repository.
+
+### `qrypsol verify <attestation>`
+
+```bash
+qrypsol verify qrypsol-attestation.json --key qrypsol-attestation.pub.pem
+qrypsol verify qrypsol-attestation.json --key qrypsol-attestation.pub.pem --cbom qrypsol-cbom.json
+```
+
+Ends with exit code 0 when the signature fits, and with 1 when a single character was changed. It needs no network and no project. Get the public key from a place you trust, such as the website of the signer. Somebody who changes the file could put another key next to it.
+
 ### `qrypsol guard`
 
 ```bash
@@ -494,6 +598,17 @@ qrypsol probe https://example.com
 
 Testing for post-quantum key exchange needs a client that can offer it. That means OpenSSL 3.5 or later, which comes with recent Node.js 24 releases. On older versions the probe reports the key exchange as `UNKNOWN` and does not blame the server.
 
+### `qrypsol bench`
+
+Measures how long keys, signatures and key exchange take on your computer, with the cryptography that is part of Node.js: RSA-2048, ECDSA P-256, Ed25519 and X25519, next to ML-DSA-65 and ML-KEM-768. It also shows how large keys and signatures get, because that is what breaks a column with a fixed length.
+
+```bash
+qrypsol bench
+qrypsol bench --json --duration 1000   # a second for each operation, for more exact numbers
+```
+
+ML-DSA and ML-KEM need Node.js 24.7 or later. On an older version you see their sizes from the standards, and a note.
+
 ### `qrypsol explain [topic]`
 
 New to security? This command explains every finding in plain words: what it is, an example from daily life, what can happen, how soon to fix it, the steps, and the code before and after.
@@ -515,6 +630,9 @@ Runs QrypSol as a local [Model Context Protocol](https://modelcontextprotocol.io
 | `qrypsol_scan_path` | Scans a folder, `.zip` file or single file, and returns grades and findings as JSON |
 | `qrypsol_generate_cbom` | Returns the CycloneDX 1.6 CBOM for a path |
 | `qrypsol_harden_iac` | Checks Docker, Kubernetes and Terraform files, and returns the corrected settings |
+| `qrypsol_agent_audit` | Checks AI agents, their tools and MCP servers |
+| `qrypsol_audit_certs` | Lists certificates and keys, and what is wrong with them |
+| `qrypsol_scan_history` | Finds secrets in old Git commits |
 | `qrypsol_preview_fixes` | Shows what `qrypsol fix` would change, as diffs. Changes nothing |
 | `qrypsol_apply_fixes` | Applies the safe fixes, and with `includeReview` all of them, after a backup |
 | `qrypsol_probe_tls` | Checks the TLS setup, post-quantum key exchange and security headers of a live server |
@@ -799,15 +917,17 @@ QrypSol reads two optional files from the folder that you scan. All commands fol
 {
   "failOn": "high",
   "disabledRuleIds": ["web/cors-wildcard", "secret/generic"],
-  "exclude": ["examples/", "**/*.snap"]
+  "exclude": ["examples/", "**/*.snap"],
+  "rulesFile": "security/my-rules.yml"
 }
 ```
 
 | Setting | What it does |
 | --- | --- |
-| `failOn` | The threshold for `scan`, `diff`, `deps` and `harden`. `--fail-on` overrides it |
+| `failOn` | The threshold for `scan`, `diff`, `deps`, `harden`, `agent-audit`, `certs`, `history` and `attest`. `--fail-on` overrides it |
 | `disabledRuleIds` | Rules to turn off. `web/*` turns off a whole group. `ruleIds` is accepted as another name |
 | `exclude` | Paths to leave out, with `.gitignore` patterns |
+| `rulesFile` | A file with [your own rules](#your-own-rules), relative to this file |
 
 A misspelled setting or rule ID stops the scan with an error, so a typo cannot quietly open the gate.
 
@@ -818,6 +938,41 @@ A misspelled setting or rule ID stops the scan with an error, so a typo cannot q
 test-fixtures/
 !test-fixtures/README.md
 ```
+
+### Your own rules
+
+Write rules for your team in a YAML file, and pass it with `--rules` or name it as `rulesFile`:
+
+```yaml
+rules:
+  - id: no-console-token
+    title: Token written to the log
+    severity: high
+    category: security
+    pattern: 'console\.log\([^)]*token'
+    fileGlobs: ['*.ts', '*.js']
+    message: Logs are kept for years, and many people can read them.
+    remediation:
+      - Remove the token from the message.
+```
+
+```bash
+qrypsol scan . --rules ./my-rules.yml
+qrypsol scan . --rules cnsa-2.0 --rules agent-safety
+```
+
+Three packs are part of QrypSol. Use them by name, or copy one from [`policies`](policies) as a start:
+
+| Pack | What it finds |
+| --- | --- |
+| `cnsa-2.0` | Everything that is not part of CNSA 2.0, the rules of the NSA for national security systems. ML-KEM-768 and SHA-256 are reported too |
+| `agent-safety` | Risky settings and calls in agent code |
+| `sql-injection-lite` | Queries that are put together from texts and variables, in JavaScript, TypeScript, Python, Go, Java, Kotlin, PHP, Ruby and C# |
+
+- Every key above is required. `ignoreCase`, `includeComments`, `secret`, `replacement` and `cwe` are optional. A misspelled key stops the scan.
+- A pattern sees one line at a time, and lines that are only a comment are left out.
+- A pattern that could take very long on a hostile line is refused, with the reason. An example is `(a+)+`.
+- In reports the rule is called `policy/no-console-token`. It counts for `--fail-on`, and not for the two grades, so that grades stay comparable between projects.
 
 ### Silencing one line
 
@@ -856,6 +1011,14 @@ Nothing disappears without a trace. The reports say how many findings are hidden
 - MD5, SHA-1, DES, 3DES, RC4 and Blowfish, and AES in ECB mode
 - SSLv3, TLS 1.0, 1.1 and 1.2, weak cipher suites, and key exchange pinned to classical groups
 
+**AI agents and MCP servers**
+
+- Tools that run commands, queries or file writes with unchecked input, model output that is run as code, and open servers. See [`qrypsol agent-audit`](#qrypsol-agent-audit-path)
+
+**Certificates and keys**
+
+- Short keys, old signatures and end dates. See [`qrypsol certs`](#qrypsol-certs-path)
+
 **Crypto packages**
 
 - Vulnerable, abandoned and quantum-vulnerable packages from npm, PyPI, Go and crates.io. See [`qrypsol deps`](#qrypsol-deps-path)
@@ -888,7 +1051,7 @@ The other languages are matched with patterns that work on code, not on lines. T
 
 When a project contains files from the last row, every report says so. A good quantum grade does not cover them.
 
-QrypSol skips `node_modules`, `.git`, `dist`, `build`, `.next`, `venv`, `__pycache__` and similar folders, binary files, symbolic links, and files over 2 MB. Like any static scanner, it can miss things and raise false alarms. In [15 popular projects](docs/BENCHMARKS.md), 7.3% of the findings were wrong, and those are fixed. It does not check the Git history, and among your dependencies it knows only crypto packages.
+QrypSol skips `node_modules`, `.git`, `dist`, `build`, `.next`, `venv`, `__pycache__` and similar folders, binary files, symbolic links, and files over 2 MB. Like any static scanner, it can miss things and raise false alarms. In [15 popular projects](docs/BENCHMARKS.md), 7.3% of the findings were wrong, and those are fixed. A scan reads the files of today, and [`qrypsol history`](#qrypsol-history-path) the old commits. Among your dependencies it knows only crypto packages.
 
 ## Scores
 
@@ -973,7 +1136,9 @@ QrypSol has no telemetry and no update checks. That also holds for the desktop a
 - `--ai-fix` sends redacted snippets to the provider whose key you set.
 - `--notify` and `--webhook-url` send grades, counts and rule IDs to the address you set. No code and no file names.
 
-Detected secrets are masked in every report, including the SARIF file, the PDF, the diffs of `fix` and the output of `harden` and `guard`. The backups of `fix` hold your original files, and they stay on your machine. A secret that QrypSol does not recognise cannot be masked, so read a report before you share it.
+`history`, `attest` and `verify` work with the repository on your disk and turn off everything in Git that could use a network. Nothing is sent when you sign.
+
+Detected secrets are masked in every report, including the SARIF file, the PDF, the diffs of `fix` and the output of `harden`, `history` and `guard`. The backups of `fix` hold your original files, and they stay on your machine. A secret that QrypSol does not recognise cannot be masked, so read a report before you share it.
 
 ## Development
 
@@ -994,6 +1159,13 @@ The last command is for maintainers and is the only one that needs a network. It
 | `src/engine` | File walker, syntax tree analysis, language patterns, configuration and scoring |
 | `src/engine/deps` | Readers for dependency files, the list of crypto packages and the known vulnerabilities |
 | `src/engine/iac` | Readers and checks for Dockerfiles, YAML and Terraform |
+| `src/engine/agent` | The checks for AI agents, their tools and MCP servers |
+| `src/engine/policy` | Your own rules: the file format, the check of patterns and the matching |
+| `src/certs` | Reads certificates, keys and SSH keys |
+| `src/history` | Reads old commits and finds secrets in them |
+| `src/attest` | Signs the result for a commit, and checks a signature |
+| `src/bench` | Measures the cryptography of Node.js |
+| `policies` | The rule packs that come with QrypSol |
 | `src/fixer` | The rules of `qrypsol fix`, the syntax check, backups and rollback |
 | `src/compliance` | Links between rules and the controls of NIST, SOC 2, ISO 27001 and OWASP |
 | `src/pdf` | Writes the PDF without a browser |
@@ -1014,6 +1186,7 @@ The last command is for maintainers and is the only one that needs a network. It
 | `site` | Source of the website. `npm run site` builds the pages |
 | `docs` | The built website with the playground. To publish it, open Settings → Pages and choose the `/docs` folder of `main` |
 | `test-fixtures/vulnerable-app` | A small app with planted problems. Every credential in it is fake |
+| `test-fixtures/agent-app` | A small AI agent, once broken and once repaired |
 
 ## Contributing
 
