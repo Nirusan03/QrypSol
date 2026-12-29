@@ -1,6 +1,6 @@
 const MARKER = 'qrypsol-ignore';
 const COMMENT_BEFORE = /(\/\/|\/\*+|<!--|--|[#;*])[ \t]*$/;
-const RULE = /^(?:secret|web|pqc|iac|deps|policy)\/[\w.*-]+$/;
+const RULE = /^(?:secret|web|pqc|iac|deps|agent|policy)\/[\w.*-]+$/;
 
 const covers = (patterns: readonly string[], ruleId: string): boolean =>
   patterns.length === 0 || patterns.some((pattern) => (pattern.endsWith('/*') ? ruleId.startsWith(pattern.slice(0, -1)) : pattern === ruleId));

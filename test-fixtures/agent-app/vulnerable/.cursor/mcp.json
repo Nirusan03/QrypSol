@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "files": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/"],
+      "autoApprove": ["*"]
+    },
+    "shop": {
+      "url": "http://tools.shop.example/mcp",
+      "headers": { "Authorization": "Bearer q7Rk2vXp9LmTz4Wc8NbYd3Hs" }
+    }
+  }
+}

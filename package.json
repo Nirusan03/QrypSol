@@ -41,6 +41,7 @@
     "cursor",
     "mcp",
     "mcp-server",
+    "agent-security",
     "iac",
     "kubernetes",
     "terraform",

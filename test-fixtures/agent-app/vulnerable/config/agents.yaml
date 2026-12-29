@@ -1,0 +1,6 @@
+analyst:
+  role: Data analyst
+  goal: Answer questions about sales
+  backstory: Works with the exports of the shop
+  allow_code_execution: true
+  code_execution_mode: unsafe

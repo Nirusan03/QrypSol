@@ -74,6 +74,15 @@ const IMPACT: Record<RuleId, string> = {
   'iac/unencrypted-storage': 'A copied disk or backup can be read directly. After a leak, you have to report it as unprotected data.',
   'iac/public-storage': 'Anyone can read these files. Open storage is one of the most common causes of large data leaks.',
   'iac/public-database': 'Anyone can reach the database and try to log in, so one weak password exposes all customer data.',
+
+  'agent/tool-shell': 'A sentence hidden in a web page or an issue can make an AI agent run commands on a company computer.',
+  'agent/tool-sql': 'An AI agent can be talked into reading or deleting data that it should never touch.',
+  'agent/tool-file-write': 'An AI agent can be talked into changing files anywhere on the computer, including login and start-up files.',
+  'agent/model-output-exec': 'Text written by a model runs as a program. Whoever can influence the text controls the program.',
+  'agent/prompt-injection': 'Users or web pages can overwrite the rules that the company gave its AI agent.',
+  'agent/shared-credential': 'One tricked agent reaches everything the shared key can reach, and nobody can tell which agent it was.',
+  'agent/insecure-transport': 'Strangers in the same network can use the tools of the AI agent without a password.',
+  'agent/broad-access': 'A single hidden instruction gives an attacker the same power over the computer as its owner.',
 };
 
 const SHORT_KEY = 'A key this short can be broken with computers of today, by an attacker with enough money. They can then pass as you, or read what was encrypted with it.';

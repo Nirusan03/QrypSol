@@ -4,6 +4,7 @@ import { Command, InvalidArgumentError, Option } from 'commander';
 import { AGENTS } from './agents.js';
 import { parseFrameworks } from './commands/compliance.js';
 import { parseThreshold } from './commands/gate.js';
+import type { AgentAuditOptions } from './commands/agent-audit.js';
 import type { DepsCommandOptions } from './commands/deps.js';
 import type { DiffCommandOptions } from './commands/diff.js';
 import type { FixCommandOptions } from './commands/fix.js';
@@ -124,6 +125,16 @@ program
   .action(async (target: string, options: DepsCommandOptions) => {
     const { runDeps } = await import('./commands/deps.js');
     if (await runDeps(target, options)) process.exitCode = 1;
+  });
+
+program
+  .command('agent-audit')
+  .description('check AI agents, their tools and MCP servers for injected commands, open access and shared keys')
+  .argument('<path>', 'project folder, .zip file or a single file')
+  .option('--fail-on <severity>', 'exit with code 1 if a finding is this severe or worse: critical, high, medium or low', parseThreshold)
+  .action(async (target: string, options: AgentAuditOptions) => {
+    const { runAgentAudit } = await import('./commands/agent-audit.js');
+    if (await runAgentAudit(target, options)) process.exitCode = 1;
   });
 
 program

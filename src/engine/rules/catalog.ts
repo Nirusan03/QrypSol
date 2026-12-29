@@ -1,4 +1,5 @@
 import type { Category, Severity } from '../types.js';
+import { AGENT_RULES } from './agent-catalog.js';
 import { DEPS_RULES } from './deps-catalog.js';
 import { IAC_RULES } from './iac-catalog.js';
 
@@ -434,6 +435,9 @@ export const RULES = {
 
   // --------------------------------------------------------- infrastructure
   ...IAC_RULES,
+
+  // ----------------------------------------------------------------- agents
+  ...AGENT_RULES,
 } as const satisfies Record<string, RuleMeta>;
 
 export type RuleId = keyof typeof RULES;
