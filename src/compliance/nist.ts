@@ -50,6 +50,7 @@ const RULES: Record<string, Rule> = {
   'pqc/jwt-classical': vulnerable(SIGNATURE, NIST_SIGNATURES),
   'pqc/classical-certificate': vulnerable(SIGNATURE, NIST_SIGNATURES),
   'pqc/eddsa': vulnerable(SIGNATURE, NIST_SIGNATURES),
+  'cert/quantum-vulnerable': vulnerable(SIGNATURE, NIST_SIGNATURES),
   // FIPS 186-5 dropped DSA in 2023. Only the verification of old signatures is still allowed.
   'pqc/dsa': already('FIPS 186-5', SIGNATURE, NIST_SIGNATURES),
   // A key or a package can serve either purpose, so both targets apply.

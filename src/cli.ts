@@ -5,6 +5,7 @@ import { AGENTS } from './agents.js';
 import { parseFrameworks } from './commands/compliance.js';
 import { parseThreshold } from './commands/gate.js';
 import type { AgentAuditOptions } from './commands/agent-audit.js';
+import type { CertsCommandOptions } from './commands/certs.js';
 import type { DepsCommandOptions } from './commands/deps.js';
 import type { DiffCommandOptions } from './commands/diff.js';
 import type { FixCommandOptions } from './commands/fix.js';
@@ -135,6 +136,18 @@ program
   .action(async (target: string, options: AgentAuditOptions) => {
     const { runAgentAudit } = await import('./commands/agent-audit.js');
     if (await runAgentAudit(target, options)) process.exitCode = 1;
+  });
+
+program
+  .command('certs')
+  .description('check certificates, key files and SSH keys for short keys, broken signatures, end dates and quantum-vulnerable algorithms')
+  .argument('<path>', 'folder, .zip file or a single certificate or key file')
+  .option('--cbom', 'also write qrypsol-certs-cbom.json, a CycloneDX 1.6 list of every certificate and key')
+  .option('-o, --output <dir>', 'folder to write the CBOM to', '.')
+  .option('--fail-on <severity>', 'exit with code 1 if a finding is this severe or worse: critical, high, medium or low', parseThreshold)
+  .action(async (target: string, options: CertsCommandOptions) => {
+    const { runCerts } = await import('./commands/certs.js');
+    if (await runCerts(target, options)) process.exitCode = 1;
   });
 
 program

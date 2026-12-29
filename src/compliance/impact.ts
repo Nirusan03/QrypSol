@@ -83,6 +83,12 @@ const IMPACT: Record<RuleId, string> = {
   'agent/shared-credential': 'One tricked agent reaches everything the shared key can reach, and nobody can tell which agent it was.',
   'agent/insecure-transport': 'Strangers in the same network can use the tools of the AI agent without a password.',
   'agent/broad-access': 'A single hidden instruction gives an attacker the same power over the computer as its owner.',
+
+  'cert/quantum-vulnerable': 'Certificates and keys of this kind lose their protection once large quantum computers exist, and NIST has set dates for replacing them.',
+  'cert/weak-key': 'The key can be broken with computers of today. An attacker can pose as the company.',
+  'cert/broken-signature': 'An attacker may be able to make a second certificate that looks just as valid.',
+  'cert/expired': 'Customers see a security warning instead of the service, or connections between systems stop.',
+  'cert/expiring': 'The service stops for everyone in less than a month if nobody renews the certificate.',
 };
 
 const SHORT_KEY = 'A key this short can be broken with computers of today, by an attacker with enough money. They can then pass as you, or read what was encrypted with it.';

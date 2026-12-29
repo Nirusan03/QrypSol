@@ -86,6 +86,12 @@ export const RULE_CONTROLS: Record<RuleId, RuleControls> = {
   'agent/shared-credential': SECRET,
   'agent/insecure-transport': controls('CC6.1 CC6.7', 'A.8.3 A.8.20', 'A07'),
   'agent/broad-access': PRIVILEGE,
+
+  'cert/quantum-vulnerable': KEY_EXCHANGE,
+  'cert/weak-key': ALGORITHM,
+  'cert/broken-signature': ALGORITHM,
+  'cert/expired': TLS,
+  'cert/expiring': TLS,
 };
 
 /** Every control a finding counts against, per framework. */

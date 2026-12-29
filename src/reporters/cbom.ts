@@ -72,9 +72,9 @@ const CRYPTO_FUNCTIONS: Record<CryptoUsage, string> = {
   library: 'other',
 };
 
-const slug = (value: string): string => value.toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '');
+export const slug = (value: string): string => value.toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '');
 
-function cryptoProperties(group: AssetGroup): object {
+export function cryptoProperties(group: AssetGroup): object {
   if (group.usages.includes('protocol')) {
     return {
       assetType: 'protocol',
@@ -207,9 +207,11 @@ export function buildCbom(result: ScanResult): object {
   };
 }
 
-/** RFC 9562 version 8 UUID derived from the scan, so the same result gives the same serial number. */
-function uuidFor(result: ScanResult): string {
-  const hash = sha256(JSON.stringify([result.target, result.scannedAt, result.assets, result.libraries]));
+const uuidFor = (result: ScanResult): string => uuidOf(JSON.stringify([result.target, result.scannedAt, result.assets, result.libraries]));
+
+/** RFC 9562 version 8 UUID derived from a text, so the same result gives the same serial number. */
+export function uuidOf(text: string): string {
+  const hash = sha256(text);
   const variant = ((parseInt(hash[16] as string, 16) & 0x3) | 0x8).toString(16);
   return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-${variant}${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
 }
