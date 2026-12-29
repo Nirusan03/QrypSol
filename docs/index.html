@@ -290,7 +290,7 @@ try {
         <button type="button" role="tab" id="tab-probe" aria-controls="out-probe" aria-selected="false" tabindex="-1" data-command="qrypsol probe https://example.com">Probe a server</button>
       </div>
       <p class="prompt"><code id="typed">npx qrypsol scan . --fail-on critical</code></p>
-      <pre role="tabpanel" tabindex="0" id="out-scan" aria-labelledby="tab-scan"><i class="b">Scanned</i> vulnerable-app <i class="d">(23 files, 0.06s)</i>
+      <pre role="tabpanel" tabindex="0" id="out-scan" aria-labelledby="tab-scan"><i class="b">Scanned</i> vulnerable-app <i class="d">(23 files, 0.10s)</i>
 
 <i class="b brand">Grades</i>  <i class="d">A is best, F is worst</i>
   Security hygiene   <i class="b critical">F </i>   0  <i class="critical">●</i><i class="d">─────────────────────────────────────────────────</i>
@@ -391,7 +391,7 @@ try {
 <i class="b brand">When you can leave it</i>
   The hash only names a cache entry, and nobody gains anything from a duplicate. In Python,
   usedforsecurity=False says so.</pre>
-      <pre role="tabpanel" tabindex="0" id="out-harden" aria-labelledby="tab-harden" hidden><i class="b">Checked</i> vulnerable-app <i class="d">(1 Dockerfile, 1 Compose file, 1 Kubernetes manifest, 2 Terraform files, 0.02s)</i>
+      <pre role="tabpanel" tabindex="0" id="out-harden" aria-labelledby="tab-harden" hidden><i class="b">Checked</i> vulnerable-app <i class="d">(1 Dockerfile, 1 Compose file, 1 Kubernetes manifest, 2 Terraform files, 0.03s)</i>
 
 <i class="b critical">■ Critical</i>  <i class="b">Container can control the container runtime</i>  <i class="d">iac/docker-socket</i>
             <i class="brand">deploy/k8s/api.yaml:32</i>  /var/run/docker.sock
@@ -557,7 +557,7 @@ export const secretFor = (theirMlKemKey: KeyObject) =&gt; encapsulate(theirMlKem
 </main>
 
 <footer><div class="wrap">
-  <span>QrypSol 6.0.1, MIT licence</span>
+  <span>QrypSol 6.1.0, MIT licence</span>
   <a href="start.html">Get started</a>
   <a href="explain.html">Explain a finding</a>
   <a href="https://github.com/Nirusan03/QrypSol#readme">Full documentation</a>
