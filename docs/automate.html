@@ -335,7 +335,7 @@ jobs:
 <p>In Claude Desktop, open Settings, Developer, Edit Config. In Cursor, save the file as <code>.cursor/mcp.json</code> in your project. Windsurf reads <code>~/.codeium/windsurf/mcp_config.json</code>.</p>
 <p>Then ask in your own words:</p>
 <figure class="file"><figcaption>Message to your agent<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code>Scan this project with QrypSol and fix the critical findings.</code></pre></figure>
-<p class="note">The tools change no files, and known secrets are blacked out in their answers. Your agent sends these answers to its AI provider, like everything else it reads. They include a few lines of code around each finding.</p>
+<p class="note">Only <code>qrypsol_apply_fixes</code> changes files, and your agent can ask you first. Known secrets are blacked out in their answers. Your agent sends these answers to its AI provider, like everything else it reads. They include a few lines of code around each finding.</p>
 
 </main>
 </div>

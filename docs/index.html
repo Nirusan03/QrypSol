@@ -290,7 +290,7 @@ try {
         <button type="button" role="tab" id="tab-probe" aria-controls="out-probe" aria-selected="false" tabindex="-1" data-command="qrypsol probe https://example.com">Probe a server</button>
       </div>
       <p class="prompt"><code id="typed">npx qrypsol scan . --fail-on critical</code></p>
-      <pre role="tabpanel" tabindex="0" id="out-scan" aria-labelledby="tab-scan"><i class="b">Scanned</i> vulnerable-app <i class="d">(23 files, 0.10s)</i>
+      <pre role="tabpanel" tabindex="0" id="out-scan" aria-labelledby="tab-scan"><i class="b">Scanned</i> vulnerable-app <i class="d">(23 files, 0.09s)</i>
 
 <i class="b brand">Grades</i>  <i class="d">A is best, F is worst</i>
   Security hygiene   <i class="b critical">F </i>   0  <i class="critical">●</i><i class="d">─────────────────────────────────────────────────</i>
@@ -473,7 +473,7 @@ To commit anyway: <i class="b">git commit --no-verify</i></pre>
       <h2 id="learn-title">Every finding explained, without the jargon</h2>
       <p>You do not need to know what ECDH means before you start. Each rule has an explanation: what it is, what can happen, how soon to fix it, and the code before and after.</p>
       <p>The same text is in the terminal, in the report, in the desktop app and on this website.</p>
-      <ul class="groups"><li><a href="explain.html#group-secrets">Leaked keys and passwords</a><span>2</span></li><li><a href="explain.html#group-code">Dangerous code</a><span>5</span></li><li><a href="explain.html#group-quantum">Cryptography a quantum computer breaks</a><span>6</span></li><li><a href="explain.html#group-old">Cryptography that is broken today</a><span>3</span></li><li><a href="explain.html#group-transport">Secure connections (TLS)</a><span>4</span></li><li><a href="explain.html#group-packages">Packages you depend on</a><span>4</span></li><li><a href="explain.html#group-infrastructure">Servers, containers and cloud</a><span>5</span></li></ul>
+      <ul class="groups"><li><a href="explain.html#group-secrets">Leaked keys and passwords</a><span>2</span></li><li><a href="explain.html#group-code">Dangerous code</a><span>5</span></li><li><a href="explain.html#group-quantum">Cryptography a quantum computer breaks</a><span>6</span></li><li><a href="explain.html#group-old">Cryptography that is broken today</a><span>3</span></li><li><a href="explain.html#group-transport">Secure connections (TLS)</a><span>4</span></li><li><a href="explain.html#group-packages">Packages you depend on</a><span>4</span></li><li><a href="explain.html#group-infrastructure">Servers, containers and cloud</a><span>5</span></li><li><a href="explain.html#group-agents">AI agents and their tools</a><span>6</span></li><li><a href="explain.html#group-certificates">Certificates and key files</a><span>3</span></li></ul>
     </div>
     <article class="sample" aria-labelledby="sample-title">
       <h3 id="sample-title">Agreeing on a secret with ECDH, X25519 or Diffie-Hellman</h3>
