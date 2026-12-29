@@ -156,7 +156,9 @@ The installers have no paid certificate, so your system warns you the first time
 
 ### You only have one computer?
 
-GitHub can build for all three systems. Push the project, open **Actions** → **Release desktop app** → **Run workflow**. It builds and tests the app on Windows, macOS and Ubuntu, and publishes nothing. A tag such as `v6.0.0` also creates a release with all installers.
+GitHub can build for all three systems. Push the project, open **Actions** → **Release desktop app** → **Run workflow**. It builds and tests the app on Windows, macOS and Ubuntu, and publishes nothing. A tag such as `v6.1.0` also creates a release with all installers.
+
+The same tag publishes to npm, the Visual Studio Marketplace and Open VSX. To check the packages without publishing, start **Publish to npm** or **Publish the VS Code extension** by hand.
 
 ## 5. VS Code extension
 

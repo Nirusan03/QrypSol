@@ -3,15 +3,16 @@ import { aesEcb, classifyCipher, classifyHash, classifyJwa, classifyKeyType, cla
 import type { AstHit, CryptoHit } from '../ast.js';
 import { type FileKind, isJson } from '../filetype.js';
 import { joinContinuations, LineIndex, maskHashComments, maskPython } from '../text.js';
-import type { RuleOutput, Severity, SourceFile } from '../types.js';
+import type { RawFinding, RuleOutput, Severity, SourceFile } from '../types.js';
 import { applyRules, callArguments, Collector, type PatternRule, rule } from './collector.js';
 import { CODE_SCANNERS } from './languages.js';
 
 // ------------------------------------------------------------------- Python
 
 const keySize = (args: string): string | undefined => /key_size\s*=\s*(\d+)/.exec(args)?.[1] ?? /(?:^|bits\s*=\s*)\s*(\d{3,5})\b/.exec(args)?.[1];
-const pyHash = (name: string, args: string): [CryptoMatch | null, { severity?: Severity }] => [
-  classifyHash(name),
+const pyHash = (name: string, args: string, after = ''): [CryptoMatch | null, { severity?: Severity }] => [
+  // sha1().digest_size only asks for a number. Nothing is hashed.
+  /^\s*\)\.(?:digest_size|block_size|name)\b/.test(after) ? null : classifyHash(name),
   // The author has declared that this digest is not a security control.
   /usedforsecurity\s*=\s*False/.test(args) ? { severity: 'LOW' } : {},
 ];
@@ -26,7 +27,8 @@ const PYTHON_RULES: PatternRule[] = [
   ),
   rule(/\bECC\.generate\s*\(/g, (_, emit, after) => emit(ec('EC', /curve\s*=\s*["']([\w-]+)/.exec(callArguments(after))?.[1]), 'keygen')),
   rule(/\bECDSAKey\.generate\s*\(/g, (_, emit) => emit(ec('ECDSA'), 'keygen')),
-  rule(/\b(Ed25519|Ed448|X25519|X448)PrivateKey\.(?:generate|from_private_bytes)\s*\(/g, ([type], emit) => emit(classifyKeyType(type ?? ''), 'keygen')),
+  rule(/\bMLKEM(768|1024)PrivateKey\.(?:generate|from_seed_bytes)\s*\(/g, ([size], emit) => emit(classifyKeyType(`ml-kem-${size}`), 'key-exchange')),
+  rule(/\b(Ed25519|Ed448)PrivateKey\.(?:generate|from_private_bytes)\s*\(/g, ([type], emit) => emit(classifyKeyType(type ?? ''), 'keygen')),
   rule(/\bdsa\.generate_(?:private_key|parameters)\s*\(|\bDSA\.generate\s*\(/g, (_, emit) => emit(classifyKeyType('dsa'), 'keygen')),
   rule(/\bdh\.generate_parameters\s*\(/g, (_, emit) => emit(classifyKeyType('dh'), 'keygen')),
   rule(/\bec\.ECDSA\s*\(/g, (_, emit) => emit(ec('ECDSA'), 'sign')),
@@ -35,7 +37,7 @@ const PYTHON_RULES: PatternRule[] = [
   rule(/\bpadding\.OAEP\s*\(|\bPKCS1_(?:OAEP|v1_5)\.new\s*\(/g, (_, emit) => emit(rsa(), 'encrypt')),
   rule(/\bDSS\.new\s*\(/g, (_, emit) => emit(ec('ECDSA'), 'sign')),
   rule(/\bhashlib\.(md5|sha1|sha224|sha256|sha384|sha512|sha3_\d+)\s*\(/g, ([name], emit, after) => {
-    const [match, options] = pyHash(name ?? '', callArguments(after));
+    const [match, options] = pyHash(name ?? '', callArguments(after), after);
     emit(match, 'digest', options);
   }),
   rule(/\bhashlib\.new\s*\(\s*["']([\w-]+)["']/g, ([name], emit, after) => {
@@ -87,7 +89,7 @@ function pythonAliases(text: string): PatternRule[] {
     rule(/(?<![\w.])(\w+(?:\.\w+)?)\s*\(/g, ([local], emit, after) => {
       const name = names.get(local ?? '');
       if (!name) return;
-      const [match, options] = pyHash(name, callArguments(after));
+      const [match, options] = pyHash(name, callArguments(after), after);
       emit(match, 'digest', options);
     }),
   ];
@@ -95,10 +97,25 @@ function pythonAliases(text: string): PatternRule[] {
 
 const PYTHON_TLS = /\bPROTOCOL_(SSLv2|SSLv3|TLSv1(?:_[12])?)\b|\b(minimum_version|maximum_version)\s*=\s*(?:ssl\.)?TLSVersion\.(SSLv3|TLSv1(?:_[123])?)\b/g;
 
+/** X25519 next to ML-KEM is a hybrid, which is what QrypSol recommends. Both have to be in the same class or function. */
+function scanPythonXdh(text: string, lines: LineIndex, out: Collector): void {
+  let start = 0;
+  for (const block of text.split(/^(?=class\b|def\b|async def\b|@)/m)) {
+    const size = /\bMLKEM(768|1024)PrivateKey\b/.exec(block)?.[1];
+    for (const match of block.matchAll(/\b(X25519|X448)PrivateKey\.(?:generate|from_private_bytes)\s*\(/g)) {
+      const [type, line] = [match[1] as string, lines.lineAt(start + match.index)];
+      if (size) out.asset({ algorithm: 'HYBRID-KEM', name: `${type}MLKEM${size}` }, 'key-exchange', line);
+      else out.crypto(classifyKeyType(type) as CryptoMatch, 'keygen', line);
+    }
+    start += block.length;
+  }
+}
+
 function scanPython(file: SourceFile, out: Collector): void {
   const text = maskPython(file.content);
   const lines = new LineIndex(text);
   applyRules(text, lines, [...PYTHON_RULES, ...pythonAliases(text)], out);
+  scanPythonXdh(text, lines, out);
   for (const match of text.matchAll(PYTHON_TLS)) {
     const version = classifyTls(match[1] ?? match[3] ?? '');
     if (version) out.tls(version, match[2] === 'minimum_version' ? 'min' : 'only', lines.lineAt(match.index));
@@ -268,6 +285,16 @@ function applyAstHits(hits: readonly AstHit[], out: Collector): void {
 
 const toMatch = ({ algorithm, name, parameter }: CryptoHit): CryptoMatch => ({ algorithm, name, ...(parameter === undefined ? {} : { parameter }) });
 
+/** RFC 6455 has every WebSocket server hash this value with SHA-1. It protects nothing, so there is nothing to replace. */
+const WEBSOCKET_ID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+
+function withoutHandshake(findings: RawFinding[], content: string): RawFinding[] {
+  if (!content.includes(WEBSOCKET_ID)) return findings;
+  const lines = content.split('\n');
+  // The value can follow on the next lines, as in createHash('sha1').update(key + id).
+  return findings.filter(({ ruleId, line }) => ruleId !== 'pqc/sha1' || !lines.slice(line - 1, line + 2).join('\n').includes(WEBSOCKET_ID));
+}
+
 /** `ast` is null for files that are not JS/TS, and for JS/TS that did not parse. */
 export function scanPqc(file: SourceFile, kind: FileKind, ast: readonly AstHit[] | null): RuleOutput {
   const out = new Collector(file.path);
@@ -282,5 +309,5 @@ export function scanPqc(file: SourceFile, kind: FileKind, ast: readonly AstHit[]
   } else if (kind !== 'code' && kind !== 'text') {
     scanConfig(file, kind, out);
   }
-  return out;
+  return { assets: out.assets, findings: withoutHandshake(out.findings, file.content) };
 }

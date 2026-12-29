@@ -11,6 +11,7 @@ on:
       run_id:
         description: Attach the installers of this earlier run, when only its last step failed
         required: false
+        type: string
 
 permissions:
   contents: read

@@ -12,6 +12,10 @@
 .go .cmd { margin: 0 0 14px; border-color: transparent; background: var(--rail-ink); color: #0a1a3c; color-scheme: light; font-size: 17px; }
 .go .cmd pre { padding-block: 16px; }
 .go :focus-visible { outline-color: var(--rail-ink); }
+.reasons { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 40px; margin-top: 12px; }
+.reasons dt { font-weight: 640; }
+.reasons dt a { color: inherit; }
+.reasons dd { margin: 4px 0 0; max-width: 40ch; font-size: 15px; color: var(--rail-ink-2); }
 .demo { grid-column: 1 / -1; margin: 20px 0 0; border-radius: 14px; box-shadow: 0 24px 60px -24px rgb(4 14 46 / 0.55); }
 .tabs { display: flex; overflow-x: auto; scrollbar-width: none; background: var(--surface); border-bottom: 1px solid var(--line); }
 .tabs button { flex: none; padding: 15px 20px; border: 0; border-block: 2px solid transparent; background: none; color: var(--ink-2); font-size: 15px; font-weight: 540; cursor: pointer; }
@@ -103,7 +107,7 @@
   .demo pre { height: 420px; font-size: 12px; padding-inline: 14px; }
   .demo .prompt { padding-inline: 14px; }
   .tabs button { padding-inline: 14px; }
-  .places dl > div { grid-template-columns: minmax(0, 1fr); }
+  .places dl > div, .reasons { grid-template-columns: minmax(0, 1fr); }
   .phases span { font-size: 13px; }
   .phases b { font-size: 15px; }
 }

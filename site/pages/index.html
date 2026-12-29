@@ -1,16 +1,21 @@
-<!-- title: QrypSol: find leaked secrets and quantum-vulnerable cryptography
-     description: QrypSol checks your code for leaked keys, weak settings and cryptography that a quantum computer will break. It explains every problem in plain words, and runs on your machine. -->
+<!-- title: QrypSol: check the code your AI writes, on your own machine
+     description: One command finds leaked keys, unsafe code and quantum-vulnerable cryptography, and writes the fix plan for Claude Code, Cursor or Windsurf. No account and no upload. -->
 <main id="main">
 <section class="hero">
   <div class="wrap">
     <div class="pitch">
-      <h1>Your RSA keys have an end date. Find them first.</h1>
-      <p>QrypSol checks your code for leaked keys, weak settings and cryptography that a quantum computer will break. It explains each problem in plain words and writes the fix plan. Your code stays on your machine.</p>
+      <h1>Your AI writes the code. Check it before you ship.</h1>
+      <p>One command finds leaked keys, unsafe code and cryptography that a quantum computer will break. Then it writes the fix plan for Claude Code, Cursor or Windsurf. Made for small teams that ship fast without a security team.</p>
     </div>
     <div class="go">
       <div class="cmd"><pre tabindex="0"><code>npx qrypsol scan . --open</code></pre><button type="button" class="copy">Copy</button></div>
-      <p><a href="start.html">New to this? Take the ten-minute tutorial</a>, or <a href="playground.html">try it in your browser</a>. Free, open source, needs Node.js 20.</p>
+      <p>Free and open source. Needs Node.js 20. <a href="playground.html">Try it in your browser</a> or <a href="start.html">take the ten-minute tutorial</a>.</p>
     </div>
+    <dl class="reasons">
+      <div><dt>Nothing is uploaded</dt><dd>The scan runs on your machine. No account and no statistics.</dd></div>
+      <div><dt>One click for the fix</dt><dd>Copy the prompt from the report, or give your agent the whole plan.</dd></div>
+      <div><dt><a href="#dates">Ready for 2030 and 2035</a></dt><dd>NIST retires RSA and elliptic curves in two steps. See where you use them.</dd></div>
+    </dl>
     <div class="screen demo" id="demo">
       <div class="tabs" role="tablist" aria-label="Commands">
         <button type="button" role="tab" id="tab-scan" aria-controls="out-scan" aria-selected="true" data-command="npx qrypsol scan . --fail-on critical">Scan a project</button>

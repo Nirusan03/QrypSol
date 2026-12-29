@@ -364,6 +364,10 @@ function objectValue(input: NodePath | null | undefined, key: string, depth = 0)
 
 /** Every string the expression can evaluate to, as far as this file shows. */
 /** Whether a setting can be `false`, `0` or `'0'`. */
+/** `.expect('Access-Control-Allow-Origin', '*')` looks at a header in a test, and sets nothing. */
+const isAssertion = (callee: t.Node): boolean =>
+  t.isMemberExpression(callee) && !callee.computed && t.isIdentifier(callee.property) && /^(?:expect|assert\w*|(?:strictE|deepE|e)qual|toHaveProperty|\w*[cC]alledWith\w*)$/.test(callee.property.name);
+
 function canBeOff(input: NodePath | null | undefined, depth = 0): boolean {
   const path = unwrap(input);
   if (!path || depth > MAX_DEPTH) return false;
@@ -503,7 +507,7 @@ class Analyzer {
       if (module) return this.library(node, module);
     }
     const args = path.get('arguments') as NodePath[];
-    if (args.length >= 2 && resolveStrings(args[0]).some((name) => /^access-control-allow-origin$/i.test(name)) && resolveStrings(args[1]).includes('*')) {
+    if (args.length >= 2 && resolveStrings(args[0]).some((name) => /^access-control-allow-origin$/i.test(name)) && resolveStrings(args[1]).includes('*') && !isAssertion(node.callee)) {
       this.web(node, 'web/cors-wildcard');
     }
 

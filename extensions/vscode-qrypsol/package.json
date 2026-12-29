@@ -1,7 +1,7 @@
 {
   "name": "vscode-qrypsol",
   "displayName": "QrypSol",
-  "description": "Finds leaked secrets, unsafe patterns and quantum-vulnerable cryptography while you code. Runs on your machine.",
+  "description": "Finds leaked secrets, unsafe code and quantum-vulnerable cryptography while you or your AI agent write code. Runs on your machine.",
   "version": "6.0.1",
   "publisher": "qrypsol",
   "license": "MIT",
@@ -12,10 +12,11 @@
     "url": "https://github.com/Nirusan03/QrypSol.git",
     "directory": "extensions/vscode-qrypsol"
   },
-  "homepage": "https://github.com/Nirusan03/QrypSol/tree/main/extensions/vscode-qrypsol#readme",
+  "homepage": "https://nirusan03.github.io/QrypSol/automate.html#editor",
   "bugs": { "url": "https://github.com/Nirusan03/QrypSol/issues" },
-  "categories": ["Linters", "Programming Languages"],
-  "keywords": ["security", "post-quantum", "secrets", "cryptography", "sast"],
+  "categories": ["Linters", "AI", "Other"],
+  "pricing": "Free",
+  "keywords": ["security", "secrets", "post-quantum", "pqc", "cryptography", "sast", "vulnerability", "claude", "cursor", "windsurf", "ai agent"],
   "engines": { "vscode": "^1.100.0" },
   "main": "./dist/extension.js",
   "activationEvents": ["onStartupFinished"],
@@ -59,6 +60,7 @@
     "@types/vscode": "1.100.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
+    "ovsx": "^1.5.0",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"
   }

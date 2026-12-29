@@ -80,14 +80,31 @@ const REFERENCE = /^(?:https?:|\/|\.{1,2}\/|\$|%|\{\{|@|process\.|import\.|os\.|
 /** Base64 can start with a slash, and password hashes start with a dollar sign. */
 const AMBIGUOUS_REFERENCE = /^(?:\/|\$(?!\w+$|[{(]))/;
 
-function jwtRole(token: string): string | undefined {
+function jwtPayload(token: string): Record<string, unknown> {
   try {
     const payload: unknown = JSON.parse(decodeBase64Url(token.split('.')[1] ?? ''));
-    return typeof payload === 'object' && payload !== null ? String((payload as Record<string, unknown>)['role']) : undefined;
+    return typeof payload === 'object' && payload !== null ? (payload as Record<string, unknown>) : {};
   } catch {
-    return undefined;
+    return {};
   }
 }
+const jwtRole = (token: string): string => String(jwtPayload(token)['role']);
+
+/** A token that nobody accepts any more. */
+function hasExpired(value: string): boolean {
+  if (!value.startsWith('eyJ')) return false;
+  const expiry = jwtPayload(value)['exp'];
+  return typeof expiry === 'number' && expiry * 1000 < Date.now();
+}
+
+const ALPHABET = 'abcdefghijklmnopqrstuvwxyz';
+/** Six letters in the order of the alphabet, or abc123. By chance, that happens in fewer than one of 100,000 keys. */
+const followsAlphabet = (value: string): boolean =>
+  /abc[_-]?123/i.test(value) || Array.from({ length: ALPHABET.length - 5 }, (_, at) => ALPHABET.slice(at, at + 6)).some((run) => value.toLowerCase().includes(run));
+
+/** Values that only stand for a secret: FORBIDDEN_VALUE2, or `username:password` in Base64. */
+const standsForSecret = (value: string): boolean =>
+  /^[A-Z]{3,}(?:_[A-Z]{3,})*_[A-Z]{3,}\d{0,2}$/.test(value) || (value.length % 4 === 0 && /^[A-Za-z0-9+/]{16,64}={0,2}$/.test(value) && /^user(?:name)?:pass(?:word)?$/i.test(decodeBase64Url(value)));
 
 /** Random-looking: long enough, mixes letters and digits, and has high entropy. */
 export function looksRandom(value: string): boolean {
@@ -170,7 +187,8 @@ export function scanSecrets(file: SourceFile, kind: FileKind): SecretScan {
       // The start of the variable name, on the same line. Minified files can have lines of a megabyte.
       const name = content.slice(Math.max(0, match.index - 80), start).split('\n').at(-1) ?? '';
       const publicByDesign = /public|publishable|anon/i.test(name) || jwtRole(value) === 'anon';
-      if (!publicByDesign && !reference && !code && !/\s/.test(value) && looksRandom(value)) report('secret/generic', start, end);
+      if (publicByDesign || reference || code || /\s/.test(value) || !looksRandom(value)) return;
+      if (!hasExpired(value) && !followsAlphabet(value) && !standsForSecret(value)) report('secret/generic', start, end);
     };
     for (const match of content.matchAll(QUOTED_ASSIGNMENT)) consider(match, match[2] as string, true);
     if (kind === 'config' || kind === 'docker' || kind === 'shell' || kind === 'nginx') {
@@ -217,7 +235,7 @@ function inHttpCall(text: string, index: number): boolean {
 
 /** Dangerous patterns outside of JS/TS, plus a fallback for JS/TS that did not parse. */
 const LINE_PATTERNS: { id: WebPattern; kinds: readonly FileKind[]; pattern: RegExp; applies?: (text: string, index: number) => boolean }[] = [
-  { id: 'web/eval', kinds: ['python', 'js', 'markup'], pattern: /(?<![\w.$])eval\s*\(/g },
+  { id: 'web/eval', kinds: ['python', 'js', 'markup'], pattern: /(?<![\w.$]|\bdef\s{1,9})eval\s*\(/g },
   { id: 'web/dangerous-html', kinds: ['js', 'markup'], pattern: /\bdangerouslySetInnerHTML\s*[=:]/g },
   { id: 'web/command-injection', kinds: ['js', 'markup'], pattern: /(?<![\w$])(?:child_process\.)?exec(?:Sync)?\s*\(\s*`[^`\n]*\$\{/g },
   { id: 'web/cors-wildcard', kinds: ['js', 'markup'], pattern: /\borigin\s*:\s*(?:\[\s*)?(["'`])\*\1/g },
@@ -229,7 +247,8 @@ const LINE_PATTERNS: { id: WebPattern; kinds: readonly FileKind[]; pattern: RegE
   {
     id: 'web/cors-wildcard',
     kinds: ['python', 'nginx', 'config', 'js', 'markup'],
-    pattern: /Access-Control-Allow-Origin["']?\]?\s*(?:[,:=]\s*)?["']?\*/gi,
+    // `< Access-Control-Allow-Origin: *` is a response that was copied from the output of curl.
+    pattern: /(?<!<\s?)Access-Control-Allow-Origin["']?\]?\s*(?:[,:=]\s*)?["']?\*/gi,
   },
   { id: 'web/tls-verify-disabled', kinds: ['js', 'markup'], pattern: /\brejectUnauthorized["']?\s*:\s*false\b/g },
   {

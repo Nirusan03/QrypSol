@@ -1,0 +1,135 @@
+# Publishes the VS Code extension to the Visual Studio Marketplace and to Open VSX, which Cursor and Windsurf use.
+# Push a version tag such as v6.1.0 to publish. A run that is started by hand from a branch only builds the .vsix file.
+#
+# Each registry takes a secret, or trusted publishing when the secret is missing:
+#   Marketplace  VSCE_PAT, or a Trusted Publishing policy for publish-vscode.yml on marketplace.visualstudio.com/manage.
+#                Microsoft switches these tokens off on 27 January 2027.
+#   Open VSX     OVSX_PAT, or a trusted publisher for publish-vscode.yml in the settings of the namespace on open-vsx.org.
+name: Publish the VS Code extension
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-vscode-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  package:
+    name: Build the extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # No cache, so that nothing from another run ends up in the extension.
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Compare the tag with the version
+        if: ${{ github.ref_type == 'tag' }}
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(node -p "require('./extensions/vscode-qrypsol/package.json').version")
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::The tag is $TAG, but the version of the extension is $version."
+            exit 1
+          fi
+
+      # The extension contains the engine from src/, which needs its own packages.
+      - name: Install the packages
+        run: |
+          npm ci
+          npm ci --prefix extensions/vscode-qrypsol
+
+      - name: Test
+        working-directory: extensions/vscode-qrypsol
+        run: npm test
+
+      - name: Build the .vsix file
+        working-directory: extensions/vscode-qrypsol
+        run: npm run package -- --out qrypsol.vsix
+
+      - name: Keep the .vsix file
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: vsix
+          path: extensions/vscode-qrypsol/qrypsol.vsix
+          if-no-files-found: error
+
+  # One job for each registry, so that a problem with one does not stop the other.
+  publish:
+    if: ${{ github.ref_type == 'tag' }}
+    name: Publish to ${{ matrix.registry }}
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # for trusted publishing
+    strategy:
+      fail-fast: false
+      matrix:
+        registry: [Visual Studio Marketplace, Open VSX]
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install the publishing tools
+        run: npm ci --prefix extensions/vscode-qrypsol
+
+      - name: Collect the .vsix file
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: vsix
+          path: extensions/vscode-qrypsol
+
+      - name: Publish to the Visual Studio Marketplace
+        if: ${{ matrix.registry == 'Visual Studio Marketplace' }}
+        working-directory: extensions/vscode-qrypsol
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [ -n "$VSCE_PAT" ]; then
+            npx vsce publish --packagePath qrypsol.vsix --skip-duplicate
+          else
+            unset VSCE_PAT
+            npx vsce publish --packagePath qrypsol.vsix --skip-duplicate --oidc
+          fi
+
+      - name: Publish to Open VSX
+        if: ${{ matrix.registry == 'Open VSX' }}
+        working-directory: extensions/vscode-qrypsol
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -n "$OVSX_PAT" ]; then
+            npx ovsx publish qrypsol.vsix --skip-duplicate
+          else
+            unset OVSX_PAT
+            npx ovsx publish qrypsol.vsix --skip-duplicate --trusted-publishing
+          fi
