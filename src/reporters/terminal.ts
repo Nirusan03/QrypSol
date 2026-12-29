@@ -2,7 +2,7 @@ import chalk from 'chalk';
 import { isPolicyRule } from '../engine/policy/policy.js';
 import { stripControl } from '../engine/text.js';
 import { type Finding, type LibraryStatus, type ScanResult, SEVERITIES, type Score } from '../engine/types.js';
-import { color, command, gradeScale, gradeTicks, heading, nistTimeline, remark, scoreColor, SEVERITY_COLOR, severityTag, steps, symbols, textWidth, wrapText } from '../ui/terminal.js';
+import { color, command, gradeScale, gradeTicks, heading, nistTimeline, remark, scoreColor, SEVERITY_COLOR, severityTag, steps, symbols, textWidth, truncateStart as truncate, wrapText } from '../ui/terminal.js';
 import { groupAssets } from './cbom.js';
 import { renderPosture } from './compliance.js';
 import { coverageNotes } from './notes.js';
@@ -29,7 +29,7 @@ function severities(findings: readonly Finding[], width: number): string[] {
   ];
 }
 
-export const truncate = (text: string, width: number): string => (text.length > width ? `…${text.slice(-(width - 1))}` : text);
+export { truncateStart as truncate } from '../ui/terminal.js';
 
 /** As many places as fit in one line, then how many more there are. */
 function placesLine(places: readonly string[], width: number): string {

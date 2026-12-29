@@ -9,7 +9,9 @@ import type { CertsCommandOptions } from './commands/certs.js';
 import type { DepsCommandOptions } from './commands/deps.js';
 import type { DiffCommandOptions } from './commands/diff.js';
 import type { FixCommandOptions } from './commands/fix.js';
+import { DEFAULT_COMMITS } from './commands/defaults.js';
 import type { HardenCommandOptions } from './commands/harden.js';
+import type { HistoryCommandOptions } from './commands/history.js';
 import type { ScanCommandOptions } from './commands/scan.js';
 import type { WorkspaceCommandOptions } from './commands/scan-workspace.js';
 import { UserError } from './engine/errors.js';
@@ -29,6 +31,12 @@ function seconds(value: string): number {
 
 const RULES_HELP = 'also run the rules in this YAML file, or a built-in pack: cnsa-2.0, agent-safety or sql-injection-lite. Can be repeated';
 const collect = (value: string, values: string[] | undefined): string[] => [...(values ?? []), value];
+
+function wholeNumber(value: string): number {
+  const count = Number(value);
+  if (!Number.isInteger(count) || count < 1 || count > 10_000_000) throw new InvalidArgumentError('Use a whole number, 1 or more.');
+  return count;
+}
 
 const program = new Command()
   .name('qrypsol')
@@ -148,6 +156,19 @@ program
   .action(async (target: string, options: CertsCommandOptions) => {
     const { runCerts } = await import('./commands/certs.js');
     if (await runCerts(target, options)) process.exitCode = 1;
+  });
+
+program
+  .command('history')
+  .description('find secrets in old Git commits, also the ones that were deleted later')
+  .argument('[path]', 'folder of a Git repository', '.')
+  .option('--max-commits <n>', 'how many commits to read, starting with the newest', wholeNumber, DEFAULT_COMMITS)
+  .option('--since <date>', 'only commits after this date, such as 2026-01-01 or "3 months ago"')
+  .option('--all-branches', 'read every branch and tag, and not only the current branch')
+  .option('--fail-on <severity>', 'exit with code 1 if a finding is this severe or worse: critical, high, medium or low', parseThreshold)
+  .action(async (target: string, options: HistoryCommandOptions) => {
+    const { runHistory } = await import('./commands/history.js');
+    if (await runHistory(target, options)) process.exitCode = 1;
   });
 
 program

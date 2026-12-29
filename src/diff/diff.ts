@@ -65,7 +65,7 @@ function resolveBase(root: string, name: string | undefined): DiffBase {
 const ESCAPES: Record<string, number> = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13, '"': 34, '\\': 92 };
 
 /** Git puts unusual names in quotes and writes their bytes as octal numbers. */
-function unquote(raw: string): string {
+export function unquote(raw: string): string {
   // A tab follows names with a space in them, whether or not they are in quotes.
   const name = raw.replace(/\t$/, '');
   if (!name.startsWith('"')) return name;
