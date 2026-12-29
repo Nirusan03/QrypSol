@@ -842,7 +842,7 @@ The other languages are matched with patterns that work on code, not on lines. T
 
 When a project contains files from the last row, every report says so. A good quantum grade does not cover them.
 
-QrypSol skips `node_modules`, `.git`, `dist`, `build`, `.next`, `venv`, `__pycache__` and similar folders, binary files, symbolic links, and files over 2 MB. Like any static scanner, it can miss things and raise false alarms. It does not check the Git history, and among your dependencies it knows only crypto packages.
+QrypSol skips `node_modules`, `.git`, `dist`, `build`, `.next`, `venv`, `__pycache__` and similar folders, binary files, symbolic links, and files over 2 MB. Like any static scanner, it can miss things and raise false alarms. In [15 popular projects](docs/BENCHMARKS.md), 7.3% of the findings were wrong, and those are fixed. It does not check the Git history, and among your dependencies it knows only crypto packages.
 
 ## Scores
 
