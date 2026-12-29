@@ -11,7 +11,7 @@ import { compareFindings, normalizeCode } from '../engine/scorer.js';
 import { stripControl } from '../engine/text.js';
 import type { CryptoAsset, CryptoLibrary, Finding, SourceFile } from '../engine/types.js';
 import { classifyPath, decode, isBinary, readConfig, sizeLimit } from '../engine/walker.js';
-import { blobSizes, git, GuardError, readBlobs, repositoryRoot } from '../guard/git.js';
+import { blobSizes, git, readBlobs, repositoryRoot, tryGit } from '../guard/git.js';
 
 export interface DiffBase {
   /** What the user calls it, for example `main`. */
@@ -34,16 +34,6 @@ interface ChangedFile {
 
 /** Output that does not depend on the user's Git settings. */
 const PLAIN = ['--no-color', '--no-ext-diff', '--no-textconv', '--no-relative', '--submodule=short', '--ignore-submodules=all', '-M'];
-
-/** Runs Git and returns undefined when it fails. */
-function tryGit(cwd: string, args: readonly string[]): string | undefined {
-  try {
-    return git(cwd, args).toString().trim();
-  } catch (error) {
-    if (error instanceof GuardError) return undefined;
-    throw error;
-  }
-}
 
 // A name that starts with a dash would be read as an option, and Git does not allow one anyway.
 const commitOf = (root: string, name: string): string | undefined => (name.startsWith('-') ? undefined : tryGit(root, ['rev-parse', '--verify', '--quiet', `${name}^{commit}`]));
