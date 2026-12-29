@@ -9,10 +9,12 @@ import type { CertsCommandOptions } from './commands/certs.js';
 import type { DepsCommandOptions } from './commands/deps.js';
 import type { DiffCommandOptions } from './commands/diff.js';
 import type { FixCommandOptions } from './commands/fix.js';
-import { DEFAULT_COMMITS } from './commands/defaults.js';
+import type { AttestCommandOptions } from './commands/attest.js';
+import { DEFAULT_COMMITS, NEW_KEYS } from './commands/defaults.js';
 import type { HardenCommandOptions } from './commands/harden.js';
 import type { HistoryCommandOptions } from './commands/history.js';
 import type { ScanCommandOptions } from './commands/scan.js';
+import type { VerifyCommandOptions } from './commands/verify.js';
 import type { WorkspaceCommandOptions } from './commands/scan-workspace.js';
 import { UserError } from './engine/errors.js';
 import { BASELINE_FILE } from './engine/outputs.js';
@@ -184,6 +186,33 @@ program
   .action(async (target: string, options: FixCommandOptions) => {
     const { runFix } = await import('./commands/fix.js');
     if (!(await runFix(target, options))) process.exitCode = 1;
+  });
+
+program
+  .command('attest')
+  .description('scan a commit and sign the result, so that others can check that nobody has changed it')
+  .argument('<path>', 'folder of a Git repository, or a folder inside of one')
+  .option('--key <file>', 'private key in PEM format to sign with: Ed25519 or ML-DSA')
+  .option('--generate-key <file>', 'make a new key, sign with it and keep it in this file')
+  .addOption(new Option('--algorithm <name>', 'kind of the new key. ml-dsa-65 is safe against quantum computers and needs Node.js 24.7').choices([...NEW_KEYS]).default('ed25519'))
+  .option('--commit <ref>', 'commit, branch or tag to check (default: the newest commit)')
+  .option('--rules <file>', RULES_HELP, collect)
+  .option('--fail-on <severity>', 'sign nothing and exit with code 1 if a finding is this severe or worse: critical, high, medium or low', parseThreshold)
+  .option('-o, --output <dir>', 'folder to write the attestation, the public key and the CBOM to', '.')
+  .action(async (target: string, options: AttestCommandOptions) => {
+    const { runAttest } = await import('./commands/attest.js');
+    if (await runAttest(target, options)) process.exitCode = 1;
+  });
+
+program
+  .command('verify')
+  .description('check a signed attestation, without a network and without the project')
+  .argument('<attestation>', 'file that qrypsol attest has written')
+  .requiredOption('--key <file>', 'public key of the signer in PEM format')
+  .option('--cbom <file>', 'also check that this CBOM is the signed one')
+  .action(async (file: string, options: VerifyCommandOptions) => {
+    const { runVerify } = await import('./commands/verify.js');
+    if (!(await runVerify(file, options))) process.exitCode = 1;
   });
 
 const guard = program.command('guard').description('stop commits that contain critical secrets or new quantum-vulnerable cryptography');

@@ -42,6 +42,7 @@
     "mcp",
     "mcp-server",
     "agent-security",
+    "attestation",
     "iac",
     "kubernetes",
     "terraform",

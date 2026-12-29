@@ -10,7 +10,7 @@ import type { RulePack } from './policy/rules.js';
 import { compareFindings } from './scorer.js';
 import { stripControl } from './text.js';
 import type { CryptoAsset, CryptoLibrary, Finding, ScanResult, Severity, SourceFile } from './types.js';
-import { type LoadOptions, loadTarget, MAX_FILE_BYTES } from './walker.js';
+import { type LoadedTarget, type LoadOptions, loadTarget, MAX_FILE_BYTES } from './walker.js';
 
 export { type FileReport, scanFile } from './file.js';
 
@@ -21,6 +21,8 @@ export interface ScanOptions extends Pick<LoadOptions, 'allowFile' | 'skipFolder
   infrastructure?: boolean;
   /** Rules to run on top of the built-in ones and of the project's own rules file. */
   packs?: readonly RulePack[];
+  /** Reads the files from somewhere else than the target, such as a commit. */
+  load?: () => Promise<LoadedTarget>;
 }
 
 export interface ScanRun extends ScanResult {
@@ -30,7 +32,7 @@ export interface ScanRun extends ScanResult {
 
 export async function scan(target: string, options: ScanOptions = {}): Promise<ScanRun> {
   const started = performance.now();
-  const loaded = await loadTarget(target, options);
+  const loaded = await (options.load?.() ?? loadTarget(target, options));
   const findings: Finding[] = [];
   const assets: CryptoAsset[] = [];
   const libraries: CryptoLibrary[] = [];
