@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 6.1.0
 
 - Fewer false alarms. Tokens that have expired, made-up values such as `abc123`, Python methods called `eval` and X25519 inside a hybrid with ML-KEM are no longer reported.
 

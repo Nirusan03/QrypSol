@@ -648,7 +648,7 @@ cd extensions/vscode-qrypsol && npm install && npm run package
 ```
 
 ```bash
-code --install-extension vscode-qrypsol-6.0.1.vsix
+code --install-extension vscode-qrypsol-6.1.0.vsix
 ```
 
 It works in Cursor and Windsurf too. Choose **Extensions: Install from VSIX** in the command palette.
