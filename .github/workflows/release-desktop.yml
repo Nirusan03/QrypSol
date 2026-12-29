@@ -114,4 +114,5 @@ jobs:
           if ! gh release view "$TAG" > /dev/null 2>&1; then
             gh release create "$TAG" --verify-tag --title "QrypSol $TAG" --generate-notes
           fi
-          gh release upload "$TAG" -- * --clobber
+          # Everything after "--" is a file name, so the option comes first.
+          gh release upload "$TAG" --clobber -- *
