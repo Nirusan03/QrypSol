@@ -4,12 +4,20 @@ What is new in each version of QrypSol. Versions follow [Semantic Versioning](ht
 
 ## Unreleased
 
+### Added
+
+- [Results on 15 popular open source projects](docs/BENCHMARKS.md), with the time, the false alarms and what these numbers don't say.
+- A comparison with Semgrep, Gitleaks and Trivy in the README, and a [roadmap](ROADMAP.md).
+- Workflows that publish to npm, the Visual Studio Marketplace and Open VSX when a version is tagged. The npm package shows where and how it was built.
+- ML-KEM and its hybrids with X25519 and X448 in Python show up in the CBOM.
+
 ### Changed
 
 - The desktop app has the same version number as the command line tool. Built from source, it was still called 4.0.0.
 
 ### Fixed
 
+- False alarms for expired tokens, made-up values, Python methods called `eval`, tests of a CORS header, responses copied from `curl`, X25519 inside a hybrid with ML-KEM, and uses of SHA-1 that protect nothing.
 - The release workflow attaches the installers to the release. The upload failed after all three builds had passed.
 
 ## 6.0.1
