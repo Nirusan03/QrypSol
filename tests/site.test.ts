@@ -213,6 +213,7 @@ describe('versions', () => {
       expect(new Set(used), file).toEqual(new Set([major]));
     }
     expect(version('extensions/vscode-qrypsol/package.json')).toBe(version('package.json'));
+    expect(version('apps/desktop/package.json')).toBe(version('package.json'));
     expect(read('docs/playground.js')).toContain(`QrypSol ${version('package.json')},`);
   });
 

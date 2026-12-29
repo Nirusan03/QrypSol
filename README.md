@@ -582,7 +582,7 @@ cd apps/desktop && npm install && npm start
 | `npm run icons` | Draws all icons from `build/icon.svg` |
 | `npm run smoke` | Starts the real app and uses every view. Add `-- --packaged` to test the result of `pack` |
 
-Pushing a tag such as `v4.0.0` runs [a workflow](.github/workflows/release-desktop.yml) that builds and tests the app on Windows, macOS and Ubuntu, and attaches the installers to a GitHub release.
+Pushing a tag such as `v6.1.0` runs [a workflow](.github/workflows/release-desktop.yml) that builds and tests the app on Windows, macOS and Ubuntu, and attaches the installers to a GitHub release. The tag has to match the version in `package.json`.
 
 The interface runs in a sandbox without access to files or the network. It can only call a fixed list of functions, for paths that you opened yourself.
 

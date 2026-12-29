@@ -141,13 +141,13 @@ The result is in `apps/desktop/release`:
 
 | System | File | How to open it |
 | --- | --- | --- |
-| macOS, Apple silicon | `QrypSol-4.0.0-mac-arm64.dmg` | Open it and drag QrypSol to Applications |
-| macOS, Intel | `QrypSol-4.0.0-mac-x64.dmg` | The same |
-| Windows | `QrypSol-4.0.0-win-x64.exe` | Double click it |
-| Ubuntu, Debian | `QrypSol-4.0.0-linux-amd64.deb` | `sudo apt install ./QrypSol-4.0.0-linux-amd64.deb` |
-| Other Linux | `QrypSol-4.0.0-linux-x86_64.AppImage` | `chmod +x QrypSol-*.AppImage`, then `./QrypSol-*.AppImage` |
+| macOS, Apple silicon | `QrypSol-<version>-mac-arm64.dmg` | Open it and drag QrypSol to Applications |
+| macOS, Intel | `QrypSol-<version>-mac-x64.dmg` | The same |
+| Windows | `QrypSol-<version>-win-x64.exe` | Double click it |
+| Ubuntu, Debian | `QrypSol-<version>-linux-amd64.deb` | `sudo apt install ./QrypSol-<version>-linux-amd64.deb` |
+| Other Linux | `QrypSol-<version>-linux-x86_64.AppImage` | `chmod +x QrypSol-*.AppImage`, then `./QrypSol-*.AppImage` |
 
-The desktop app has its own version number, so 4.0.0 is correct here.
+`<version>` is the version of QrypSol. The app, the command line tool and the VS Code extension share one number.
 
 The installers have no paid certificate, so your system warns you the first time:
 

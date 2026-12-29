@@ -1,5 +1,5 @@
 # Builds QrypSol Desktop for Windows, macOS and Linux and attaches the installers to a GitHub release.
-# Push a version tag such as v4.0.0 to start it. A run that is started by hand only builds and tests.
+# Push a version tag such as v6.1.0 to start it. A run that is started by hand only builds and tests.
 name: Release desktop app
 
 on:
@@ -45,6 +45,18 @@ jobs:
         with:
           persist-credentials: false
 
+      # The installers take their name from package.json, so a wrong tag has to stop here.
+      - name: Compare the tag with the version of the app
+        if: ${{ github.ref_type == 'tag' }}
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(node -p "require('./apps/desktop/package.json').version")
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::The tag is $TAG, but the version of the app is $version."
+            exit 1
+          fi
+
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -67,12 +79,10 @@ jobs:
       - name: Build the installers
         working-directory: apps/desktop
         env:
-          # A tag sets the version. Without one, the version in package.json stays.
-          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
           npm run build
-          npx electron-builder --publish never ${VERSION:+"-c.extraMetadata.version=${VERSION#v}"}
+          npx electron-builder --publish never
 
       - name: Try the packaged app
         working-directory: apps/desktop

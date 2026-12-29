@@ -1,8 +1,12 @@
 # Changelog
 
-What is new in each version of QrypSol. Versions follow [Semantic Versioning](https://semver.org). The desktop app has its own version number.
+What is new in each version of QrypSol. Versions follow [Semantic Versioning](https://semver.org). The command line tool, the desktop app and the VS Code extension share one number.
 
 ## Unreleased
+
+### Changed
+
+- The desktop app has the same version number as the command line tool. Built from source, it was still called 4.0.0.
 
 ### Fixed
 
