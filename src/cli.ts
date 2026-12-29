@@ -5,12 +5,13 @@ import { AGENTS } from './agents.js';
 import { parseFrameworks } from './commands/compliance.js';
 import { parseThreshold } from './commands/gate.js';
 import type { AgentAuditOptions } from './commands/agent-audit.js';
+import type { BenchCommandOptions } from './commands/bench.js';
 import type { CertsCommandOptions } from './commands/certs.js';
 import type { DepsCommandOptions } from './commands/deps.js';
 import type { DiffCommandOptions } from './commands/diff.js';
 import type { FixCommandOptions } from './commands/fix.js';
 import type { AttestCommandOptions } from './commands/attest.js';
-import { DEFAULT_COMMITS, NEW_KEYS } from './commands/defaults.js';
+import { DEFAULT_COMMITS, DEFAULT_DURATION, NEW_KEYS } from './commands/defaults.js';
 import type { HardenCommandOptions } from './commands/harden.js';
 import type { HistoryCommandOptions } from './commands/history.js';
 import type { ScanCommandOptions } from './commands/scan.js';
@@ -28,6 +29,12 @@ import { VERSION } from './version.js';
 function seconds(value: string): number {
   const parsed = Number(value);
   if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 300) throw new InvalidArgumentError('Use a number of seconds from 1 to 300.');
+  return parsed;
+}
+
+function milliseconds(value: string): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 1 || parsed > 60_000) throw new InvalidArgumentError('Use a number of milliseconds from 1 to 60000.');
   return parsed;
 }
 
@@ -241,6 +248,13 @@ program
     const { runProbe } = await import('./commands/probe.js');
     await runProbe(url, { timeout: options.timeout * 1000 });
   });
+
+program
+  .command('bench')
+  .description('measure how fast classical and post-quantum cryptography is on this computer, and how large keys and signatures get')
+  .option('--json', 'print the result as JSON')
+  .option('--duration <ms>', 'milliseconds to spend on each operation', milliseconds, DEFAULT_DURATION)
+  .action(async (options: BenchCommandOptions) => (await import('./commands/bench.js')).runBench(options));
 
 program
   .command('explain')
