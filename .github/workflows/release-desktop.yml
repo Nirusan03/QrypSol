@@ -1,11 +1,16 @@
 # Builds QrypSol Desktop for Windows, macOS and Linux and attaches the installers to a GitHub release.
 # Push a version tag such as v6.1.0 to start it. A run that is started by hand only builds and tests.
+# With run_id, it builds nothing and attaches the installers that an earlier run of a tag has built.
 name: Release desktop app
 
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      run_id:
+        description: Attach the installers of this earlier run, when only its last step failed
+        required: false
 
 permissions:
   contents: read
@@ -21,7 +26,7 @@ defaults:
 jobs:
   build:
     # Tags such as v3 only point the GitHub Action to its latest version. They are not a release.
-    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.ref_name, '.') }}
+    if: ${{ !inputs.run_id && (github.event_name == 'workflow_dispatch' || contains(github.ref_name, '.')) }}
     name: Build on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
@@ -97,26 +102,43 @@ jobs:
           compression-level: 0
 
   release:
-    if: ${{ github.event_name == 'push' }}
+    if: ${{ !cancelled() && (inputs.run_id || (github.event_name == 'push' && needs.build.result == 'success')) }}
     name: Attach to the release
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write # to create the release and add files to it
+      actions: read # to read the installers of an earlier run
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ inputs.run_id || github.run_id }}
     steps:
+      # The tag comes from the run itself, so installers can only go to the release they were built for.
+      - name: Find the tag of the run
+        id: run
+        run: |
+          read -r path event tag < <(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq '"\(.path) \(.event) \(.head_branch)"')
+          gh api "repos/$GH_REPO/git/ref/tags/$tag" > /dev/null
+          if [ "$path" != .github/workflows/release-desktop.yml ] || [ "$event" != push ]; then
+            echo "::error::Run $RUN did not build a release."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
       - name: Collect the installers
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: installers-*
           path: installers
           merge-multiple: true
+          run-id: ${{ env.RUN }}
+          github-token: ${{ github.token }}
 
       - name: Publish
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ steps.run.outputs.tag }}
         run: |
           cd installers
           sha256sum -- * > SHA256SUMS.txt
