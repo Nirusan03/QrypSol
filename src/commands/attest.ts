@@ -48,14 +48,16 @@ async function keyFor({ key, generateKey, algorithm }: AttestCommandOptions): Pr
   return { key: created, created: generateKey };
 }
 
+/** Whether `git add` would take this file. Git is asked from its folder, because one folder can have several names. */
+function isOpenToGit(file: string): boolean {
+  const { dir, base } = path.parse(path.resolve(file));
+  return tryGit(dir, ['rev-parse', '--is-inside-work-tree']) === 'true' && tryGit(dir, ['check-ignore', '--quiet', `./${base}`]) === undefined;
+}
+
 function notesFor({ root, commit }: CommitScan, { created, options, attestation }: { created: string | undefined; options: AttestCommandOptions; attestation: Attestation }): string[] {
   const notes: string[] = [];
   if (options.key === undefined && created === undefined) notes.push('A new key was used once and not kept. To sign the next one with the same key, add --generate-key <file> now and --key <file> after that.');
-  if (created !== undefined) {
-    const file = path.resolve(created);
-    const isInside = !path.relative(root, file).startsWith('..') && !path.isAbsolute(path.relative(root, file));
-    notes.push(`${created} is your private key. Whoever has it can sign in your name.${isInside && tryGit(root, ['check-ignore', '--quiet', file]) === undefined ? ' It is inside your repository and Git does not ignore it, so add it to .gitignore or move it now.' : ''}`);
-  }
+  if (created !== undefined) notes.push(`${created} is your private key. Whoever has it can sign in your name.${isOpenToGit(created) ? ' It is inside a repository and Git does not ignore it, so add it to .gitignore or move it now.' : ''}`);
   if (tryGit(root, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}']) === commit && tryGit(root, ['-c', 'core.fsmonitor=false', 'status', '--porcelain', '--untracked-files=no'])) notes.push('You have changes that are not committed. They are not part of this result, which is about the commit.');
   if (attestation.signature.algorithm === 'Ed25519') notes.push('Ed25519 is safe today, and not against a large quantum computer. With Node.js 24.7 or later you can use --algorithm ml-dsa-65.');
   return notes;

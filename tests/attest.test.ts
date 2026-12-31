@@ -250,6 +250,29 @@ describe('qrypsol attest and verify', () => {
     expect(text().replace(/\s+/g, ' ')).not.toContain('Git does not ignore it');
   });
 
+  // Windows has two names for one folder, such as RUNNER~1 and runneradmin. A link does the same on every system.
+  it('warns about it under every name of the folder, and in every repository', async () => {
+    repo.commit({ 'a.js': '1;\n', '.gitignore': 'ignored.pem\n' });
+    const link = at('link');
+    await fs.symlink(repo.dir, link, 'junction');
+    const other = new TestRepo();
+    const warns = async (generateKey: string): Promise<boolean> => {
+      output.length = 0;
+      await runAttest(repo.dir, { algorithm: 'ed25519', output: at('reports'), generateKey });
+      const shown = text().replace(/\s+/g, ' ');
+      expect(shown).toContain('is your private key');
+      return shown.includes('Git does not ignore it');
+    };
+    try {
+      expect(await warns(path.join(link, 'open.pem')), 'through a link').toBe(true);
+      expect(await warns(path.join(link, 'ignored.pem')), 'ignored, through a link').toBe(false);
+      expect(await warns(path.join(other.dir, 'open.pem')), 'in another repository').toBe(true);
+      expect(await warns(at('open.pem')), 'in no repository').toBe(false);
+    } finally {
+      other.remove();
+    }
+  });
+
   it('signs nothing when the gate fails, and records the gate when it passes', async () => {
     repo.commit({ 'a.js': MD5 });
     expect(await runAttest(repo.dir, { algorithm: 'ed25519', output: out, failOn: 'HIGH' })).toBe(true);
