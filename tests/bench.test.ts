@@ -96,10 +96,10 @@ describe('qrypsol bench', () => {
     await expect(runBenchmark({ durationMs: 1, api: { ...OLD_NODE, verify: () => false } })).rejects.toThrow(/does not verify/);
   });
 
-  it.runIf(hasPqc)('agrees with the standards about the sizes', async () => {
+  it('agrees with the standards about the sizes, also without the algorithms', async () => {
     const run = await runBenchmark({ durationMs: 1 });
     for (const { name, sizes } of CANDIDATES.filter(({ quantumSafe }) => quantumSafe)) {
-      expect(run.rows.find((row) => row.name === name), name).toMatchObject({ supported: true, publicKeyBytes: sizes.publicKey, outputBytes: sizes.output });
+      expect(run.rows.find((row) => row.name === name), name).toMatchObject({ supported: hasPqc, publicKeyBytes: sizes.publicKey, outputBytes: sizes.output });
     }
   });
 

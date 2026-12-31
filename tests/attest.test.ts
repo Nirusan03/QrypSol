@@ -14,7 +14,7 @@ import { fake, FIXTURE, TestRepo } from './helpers.js';
 
 const STRIPE = fake('sk_', 'live_', 'a8Kd72mVx91LpQz40TnB');
 const MD5 = "import { createHash } from 'node:crypto';\nexport const id = (s) => createHash('md5').update(s).digest('hex');\n";
-/** Older versions of Node.js have no ML-DSA. The tests for it run where it exists, as in CI. */
+/** Older versions of Node.js have no ML-DSA. CI uses one that has it. */
 const hasMlDsa = ((): boolean => {
   try {
     return Boolean(newKey('ml-dsa-65'));
@@ -180,15 +180,15 @@ describe('keys', () => {
     expect(() => readPublicKey('hello', 'k')).toThrow(/not a public key in PEM format/);
   });
 
-  it.skipIf(hasMlDsa)('says what ML-DSA needs, where it is missing', () => {
-    expect(() => newKey('ml-dsa-65')).toThrow(/ML-DSA-65 needs Node\.js 24\.7 or later/);
-    // SEQUENCE { SEQUENCE { id-ml-dsa-65 }, BIT STRING } with an empty key of the right size.
-    const der = Buffer.concat([Buffer.from('308207b2300b0609608648016503040312038207a100', 'hex'), Buffer.alloc(1952)]);
-    const key = `-----BEGIN PUBLIC KEY-----\n${der.toString('base64').replace(/.{64}/g, '$&\n')}\n-----END PUBLIC KEY-----\n`;
-    expect(() => readPublicKey(key, 'signer.pem')).toThrow(/signer\.pem is a key for ML-DSA-65, which needs Node\.js 24\.7 or later/);
-  });
-
-  it.runIf(hasMlDsa)('signs with ML-DSA-65', async () => {
+  it('signs with ML-DSA-65, or says which Node.js it needs', async () => {
+    if (!hasMlDsa) {
+      expect(() => newKey('ml-dsa-65')).toThrow(/ML-DSA-65 needs Node\.js 24\.7 or later/);
+      // SEQUENCE { SEQUENCE { id-ml-dsa-65 }, BIT STRING } with an empty key of the right size.
+      const der = Buffer.concat([Buffer.from('308207b2300b0609608648016503040312038207a100', 'hex'), Buffer.alloc(1952)]);
+      const pem = `-----BEGIN PUBLIC KEY-----\n${der.toString('base64').replace(/.{64}/g, '$&\n')}\n-----END PUBLIC KEY-----\n`;
+      expect(() => readPublicKey(pem, 'signer.pem')).toThrow(/signer\.pem is a key for ML-DSA-65, which needs Node\.js 24\.7 or later/);
+      return;
+    }
     repo.commit({ 'a.js': MD5 });
     const { attestation, key } = await signed(newKey('ml-dsa-65'));
     expect(attestation.signature.algorithm).toBe('ML-DSA-65');

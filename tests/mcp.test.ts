@@ -15,7 +15,6 @@ interface Message {
   id?: number | string | null;
   method?: string;
   params?: Record<string, unknown>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   result?: any;
   error?: { code: number; message: string; data?: unknown };
 }
