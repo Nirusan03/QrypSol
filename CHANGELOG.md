@@ -2,7 +2,7 @@
 
 What is new in each version of QrypSol. Versions follow [Semantic Versioning](https://semver.org). The command line tool, the desktop app and the VS Code extension share one number.
 
-## 7.0.0 (not released yet)
+## 7.0.0
 
 ### Added
 

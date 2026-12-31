@@ -2,7 +2,7 @@
   "name": "vscode-qrypsol",
   "displayName": "QrypSol",
   "description": "Finds leaked secrets, unsafe code and quantum-vulnerable cryptography while you or your AI agent write code. Runs on your machine.",
-  "version": "6.1.0",
+  "version": "7.0.0",
   "publisher": "qrypsol",
   "license": "MIT",
   "icon": "icon.png",

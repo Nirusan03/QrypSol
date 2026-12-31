@@ -1,5 +1,11 @@
 # Changelog
 
+## 7.0.0
+
+Same version number as the command line tool. The built-in rules are unchanged. New in the command line tool: `qrypsol agent-audit`, `attest`, `history`, `certs` and `bench`.
+
+- Shows findings of your own rules, when `rulesFile` in `.qrypsolrc.json` names a file with them.
+
 ## 6.1.0
 
 - Fewer false alarms. Tokens that have expired, made-up values such as `abc123`, Python methods called `eval` and X25519 inside a hybrid with ML-KEM are no longer reported.
