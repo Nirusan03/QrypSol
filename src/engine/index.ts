@@ -5,10 +5,12 @@ import { manifestKind } from './deps/manifests.js';
 import { finishManifest, scanFile, scoresFor } from './file.js';
 import { extension, fileKind } from './filetype.js';
 import { Auditor } from './iac/auditor.js';
+import { policyFor } from './policy/load.js';
+import type { RulePack } from './policy/rules.js';
 import { compareFindings } from './scorer.js';
 import { stripControl } from './text.js';
 import type { CryptoAsset, CryptoLibrary, Finding, ScanResult, Severity, SourceFile } from './types.js';
-import { type LoadOptions, loadTarget, MAX_FILE_BYTES } from './walker.js';
+import { type LoadedTarget, type LoadOptions, loadTarget, MAX_FILE_BYTES } from './walker.js';
 
 export { type FileReport, scanFile } from './file.js';
 
@@ -17,6 +19,10 @@ export interface ScanOptions extends Pick<LoadOptions, 'allowFile' | 'skipFolder
   onProgress?: (filesScanned: number, file: string) => void;
   /** Also audit Dockerfiles, Compose files, Kubernetes manifests and Terraform. Findings, scores and the gate stay as they are. */
   infrastructure?: boolean;
+  /** Rules to run on top of the built-in ones and of the project's own rules file. */
+  packs?: readonly RulePack[];
+  /** Reads the files from somewhere else than the target, such as a commit. */
+  load?: () => Promise<LoadedTarget>;
 }
 
 export interface ScanRun extends ScanResult {
@@ -26,7 +32,7 @@ export interface ScanRun extends ScanResult {
 
 export async function scan(target: string, options: ScanOptions = {}): Promise<ScanRun> {
   const started = performance.now();
-  const loaded = await loadTarget(target, options);
+  const loaded = await (options.load?.() ?? loadTarget(target, options));
   const findings: Finding[] = [];
   const assets: CryptoAsset[] = [];
   const libraries: CryptoLibrary[] = [];
@@ -34,6 +40,7 @@ export async function scan(target: string, options: ScanOptions = {}): Promise<S
   const parseFailures: string[] = [];
   const secretsOnly: Record<string, number> = {};
   const { failOn, disabledRules } = loaded.config;
+  const policy = await policyFor(loaded.config, loaded.read, { packs: options.packs, root: loaded.root });
   const auditor = options.infrastructure ? new Auditor(disabledRules) : undefined;
   let filesScanned = 0;
   let suppressed = 0;
@@ -45,7 +52,7 @@ export async function scan(target: string, options: ScanOptions = {}): Promise<S
     if (manifestKind(file.path)) manifests.push(file);
     // Only lockfiles are read above the size limit, and nothing but their package list matters.
     if (file.content.length > MAX_FILE_BYTES) continue;
-    const report = scanFile(file, disabledRules, { dependencies: false });
+    const report = scanFile(file, disabledRules, { dependencies: false, policy });
     suppressed += report.suppressed;
     findings.push(...report.findings);
     assets.push(...report.assets);
@@ -76,7 +83,7 @@ export async function scan(target: string, options: ScanOptions = {}): Promise<S
     assets,
     libraries,
     scores: scoresFor(findings),
-    coverage: { filesScanned, manifests: manifests.length, ...loaded.stats, secretsOnly, parseFailures, suppressed, disabledRules: [...disabledRules].sort() },
+    coverage: { filesScanned, manifests: manifests.length, ...loaded.stats, secretsOnly, parseFailures, suppressed, disabledRules: [...disabledRules].sort(), ...(policy ? { policy: policy.summary } : {}) },
     ...(auditor ? { infrastructure: auditor.finish() } : {}),
     ...(failOn ? { failOn } : {}),
   };

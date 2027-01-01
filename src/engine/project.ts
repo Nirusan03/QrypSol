@@ -6,9 +6,11 @@ import { auditProject } from './deps/index.js';
 import { manifestKind } from './deps/manifests.js';
 import { scanFile, scoresFor } from './file.js';
 import { scan, type ScanRun } from './index.js';
+import { policyFor } from './policy/load.js';
+import type { Policy } from './policy/policy.js';
 import { compareFindings } from './scorer.js';
 import type { Finding, ScanResult } from './types.js';
-import { classifyPath, MAX_FILE_BYTES, readConfig } from './walker.js';
+import { classifyPath, MAX_FILE_BYTES, readConfig, readProjectFile } from './walker.js';
 
 export type Scores = ScanResult['scores'];
 
@@ -19,9 +21,9 @@ const NO_RULES: ReadonlySet<string> = new Set();
 const isDependency = ({ ruleId }: Finding): boolean => ruleId.startsWith('deps/');
 
 /** Checks one text without knowing the project around it. */
-export function checkText(file: string, content: string, disabledRules = NO_RULES): Finding[] {
+export function checkText(file: string, content: string, disabledRules = NO_RULES, policy?: Policy): Finding[] {
   if (content.length > MAX_FILE_BYTES || classifyPath(file) !== 'source') return [];
-  return scanFile({ path: file, content }, disabledRules).findings.sort(compareFindings);
+  return scanFile({ path: file, content }, disabledRules, { policy }).findings.sort(compareFindings);
 }
 
 /**
@@ -33,6 +35,7 @@ export class Project {
   private run: ScanRun | undefined;
   private baseline: Baseline | undefined;
   private config: Awaited<ReturnType<typeof readConfig>> | undefined;
+  private policy: Policy | undefined;
 
   constructor(readonly root: string) {}
 
@@ -64,6 +67,7 @@ export class Project {
 
   private async readSettings(): Promise<void> {
     this.config = await readConfig(this.root);
+    this.policy = await policyFor(this.config, (name) => readProjectFile(this.root, name));
     const text = await fs.readFile(path.join(this.root, BASELINE_FILE), 'utf8').catch(() => null);
     this.baseline = text === null ? undefined : parseBaseline(text, BASELINE_FILE);
   }
@@ -72,7 +76,7 @@ export class Project {
   async check(file: string, content: string): Promise<Finding[]> {
     if (!this.config) await this.readSettings();
     if (this.config?.filter.ignoredBy(file) !== null) return [];
-    return checkText(file, content, this.config.disabledRules);
+    return checkText(file, content, this.config.disabledRules, this.policy);
   }
 
   /** Replaces what is known about one file. */
@@ -85,7 +89,7 @@ export class Project {
 
   /** To be called when a file was saved. Rereads whatever depends on it. */
   async saved(file: string, content: string): Promise<void> {
-    if (SETTINGS.has(file)) {
+    if (SETTINGS.has(file) || file === this.config?.rulesFile) {
       if (this.run) await this.scan();
       else await this.readSettings();
       return;

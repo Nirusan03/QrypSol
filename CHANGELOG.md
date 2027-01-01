@@ -2,6 +2,28 @@
 
 What is new in each version of QrypSol. Versions follow [Semantic Versioning](https://semver.org). The command line tool, the desktop app and the VS Code extension share one number.
 
+## 7.0.0
+
+### Added
+
+- `qrypsol agent-audit` checks AI agents, their tools and MCP servers: shell commands, queries and file writes with unchecked input, model output that is run as code, prompt injection, keys in settings files, and servers that are open to the network.
+- `qrypsol attest` scans a commit and signs the result with Ed25519 or ML-DSA-65. `qrypsol verify` checks it without a network, and refuses a file in which a single character was changed.
+- `qrypsol history` finds secrets in old Git commits, and says whether the newest commit still has them.
+- `qrypsol certs` checks certificates, key files and SSH keys for short keys, old signatures, end dates and quantum-vulnerable algorithms. `--cbom` writes them as CycloneDX 1.6.
+- `qrypsol bench` measures RSA, ECDSA, Ed25519 and X25519 next to ML-DSA-65 and ML-KEM-768 on your computer.
+- Your own rules in a YAML file, with `--rules` or `rulesFile`. Three packs are included: `cnsa-2.0`, `agent-safety` and `sql-injection-lite`.
+- The MCP tools `qrypsol_agent_audit`, `qrypsol_audit_certs` and `qrypsol_scan_history`.
+- Explanations in plain words for every new finding.
+
+### Fixed
+
+- `qrypsol diff` skipped changed files with a space and a quote or a letter outside of ASCII in their name.
+
+### Security
+
+- `qrypsol diff` and `qrypsol guard run` let the Git settings of a project start a program. Git does not copy these settings with `git clone`, but a folder or archive from someone else can contain them. No command follows them any more. If you use version 6 on projects that you got in such a way, please update.
+- No command downloads missing files of a partial clone. QrypSol says which Git command gets them.
+
 ## 6.1.0
 
 ### Added

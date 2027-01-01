@@ -11,6 +11,7 @@ export const COMMANDS = {
       ['npx qrypsol scan . --output ./reports', 'Put the reports in a folder of their own.'],
       ['npx qrypsol scan ./project.zip --agent cursor', 'Check a .zip file without unpacking it, and write the fix plan for Cursor.'],
       ['npx qrypsol scan . --sarif --fail-on critical', 'Stop a build when something critical is found.'],
+      ['npx qrypsol scan . --rules cnsa-2.0', 'Also use a pack of extra rules, or a file with your own.'],
     ],
     demo: ['scan', 'npx qrypsol scan . --fail-on critical'],
     notes: `<h3>The files it writes</h3>
@@ -71,6 +72,37 @@ export const COMMANDS = {
     demo: ['harden', 'qrypsol harden .'],
     notes: '<p>It prints a checklist and writes no files. Values that are only known at deploy time, such as Helm templates, are not resolved.</p>',
   },
+  'agent-audit': {
+    title: 'Checks AI agents, their tools and MCP servers.',
+    when: 'You build an agent or an MCP server, or your project has settings for one. An agent reads text from strangers, and this shows what such a text could make it do.',
+    examples: [
+      ['npx qrypsol agent-audit .', 'Check every agent file and settings file in the project.'],
+      ['npx qrypsol agent-audit . --fail-on high', 'Stop a build on a serious problem.'],
+    ],
+    demo: ['agents', 'qrypsol agent-audit .'],
+    notes: '<p>It reads JavaScript, TypeScript and Python that uses an agent package, and files such as <code>.mcp.json</code> and <code>.claude/settings.json</code>. It follows a value inside one file, and not from file to file.</p>',
+  },
+  certs: {
+    title: 'Checks certificates and key files.',
+    when: 'You have <code>.pem</code>, <code>.crt</code> or <code>.key</code> files, or SSH keys, and want to know which ones end soon, are too weak, or have to change before quantum computers arrive.',
+    examples: [
+      ['npx qrypsol certs ./deploy', 'Check every certificate and key in a folder.'],
+      ['npx qrypsol certs ./deploy --cbom', 'Also write the list to qrypsol-certs-cbom.json, for other tools.'],
+    ],
+    demo: ['certs', 'qrypsol certs ./deploy'],
+    notes: '<p>It works without a network, so it cannot tell whether a certificate was revoked. Private keys are never printed.</p>',
+  },
+  history: {
+    title: 'Finds secrets in old Git commits.',
+    when: 'You deleted a key from the code. It is still in the history, and in every copy of the repository. This shows which keys you have to replace.',
+    examples: [
+      ['npx qrypsol history', 'Read the newest 500 commits of this repository.'],
+      ['npx qrypsol history . --max-commits 5000 --all-branches', 'Read more commits, on every branch.'],
+      ['npx qrypsol history . --since "3 months ago"', 'Read only the last three months.'],
+    ],
+    demo: ['history', 'qrypsol history'],
+    notes: '<p>"Deleted" means that the newest commit no longer has the key. It is still public if the repository is. Create a new key at the provider first, and turn off the old one. Changes that were made inside a merge commit are not read.</p>',
+  },
   fix: {
     title: 'Repairs well-known problems, and shows you the changes first.',
     when: 'A scan found old hashes, old TLS versions or missing headers. These have a standard repair, so you do not have to type it yourself.',
@@ -82,6 +114,24 @@ export const COMMANDS = {
     ],
     demo: ['fix', 'qrypsol fix . --apply'],
     notes: '<p>Fixes are fixed rules, not AI. A <strong>safe</strong> fix has one right answer. The others, such as moving a key out of the code, wait until you add <code>--include-review</code>. "Safe" can still change results: SHA-256 gives other values than MD5, so stored hashes no longer match. Run your tests afterwards.</p><p>The saved originals are in <code>.qrypsol-backup</code> and can contain secrets. Git ignores the folder. Delete it when you are happy with the result.</p>',
+  },
+  attest: {
+    title: 'Scans a commit and signs the result.',
+    when: 'A client or an auditor asks what you checked. You give them a file that says it, and that nobody can change without being noticed. Think of a sealed letter.',
+    examples: [
+      ['npx qrypsol attest . --generate-key ../qrypsol-key.pem', 'The first time: make a key, keep it outside of the project, and sign with it.'],
+      ['npx qrypsol attest . --key ../qrypsol-key.pem', 'After that: sign with the same key.'],
+      ['npx qrypsol attest . --key ../qrypsol-key.pem --fail-on critical', 'Sign only when nothing critical is found.'],
+    ],
+    demo: ['attest', 'qrypsol attest . --key ../qrypsol-key.pem'],
+    notes: '<p>The file holds the commit, the grades, counts and hashes. It holds no code, no file names and no secrets. Files are read from the commit, so changes that you have not committed do not count.</p><p class="note">Whoever has the private key can sign in your name. Keep it out of the repository. A signature proves who made a statement, and not that the project is safe.</p>',
+  },
+  verify: {
+    title: 'Checks a signed result.',
+    when: 'Somebody gave you a <code>qrypsol-attestation.json</code>. This shows whether it is unchanged since it was signed.',
+    examples: [['npx qrypsol verify qrypsol-attestation.json --key qrypsol-attestation.pub.pem', 'Check the file with the public key of the signer.']],
+    demo: ['verify', 'qrypsol verify qrypsol-attestation.json --key qrypsol-attestation.pub.pem'],
+    notes: '<p>Exit code 0 means valid, and 1 means changed or signed by somebody else. It needs no network. Get the public key from a place you trust, and not from the same message as the file.</p>',
   },
   guard: {
     title: 'Checks every Git commit before it is saved.',
@@ -100,6 +150,16 @@ export const COMMANDS = {
     examples: [['npx qrypsol probe https://example.com', 'Check one server.']],
     demo: ['probe', 'qrypsol probe https://example.com'],
     notes: '<p>This is the one check that uses the network: it connects to the address you name, and nowhere else. Testing for post-quantum key exchange needs Node.js 24.7 or later. Older versions report it as unknown.</p>',
+  },
+  bench: {
+    title: 'Measures how fast old and new cryptography is on your computer.',
+    when: 'You plan the move to post-quantum cryptography and want to know what it costs in time and in bytes.',
+    examples: [
+      ['npx qrypsol bench', 'Compare signatures and key exchange. It takes about five seconds.'],
+      ['npx qrypsol bench --json', 'Print the numbers for another program.'],
+    ],
+    demo: ['bench', 'qrypsol bench'],
+    notes: '<p>ML-DSA and ML-KEM need Node.js 24.7 or later. On older versions you see their sizes, and a note. The numbers above are from one laptop, so yours will differ.</p>',
   },
   explain: {
     title: 'Says in plain words what a finding means.',

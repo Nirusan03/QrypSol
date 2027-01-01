@@ -1,6 +1,11 @@
 import type { Category, Severity } from '../types.js';
+import { AGENT_RULES } from './agent-catalog.js';
+import { CERT_RULES } from './cert-catalog.js';
 import { DEPS_RULES } from './deps-catalog.js';
 import { IAC_RULES } from './iac-catalog.js';
+import { NIST_DEADLINE } from './nist-deadline.js';
+
+export { NIST_DEADLINE } from './nist-deadline.js';
 
 export interface RuleMeta {
   title: string;
@@ -11,9 +16,6 @@ export interface RuleMeta {
   replacement?: string;
   cwe?: string;
 }
-
-/** Applies to every quantum-vulnerable public-key algorithm, whatever its key size. */
-export const NIST_DEADLINE = 'NIST deprecates it after 2030 and disallows it after 2035 (NIST IR 8547, October 2026).';
 
 const HARVEST =
   'Traffic recorded today can be decrypted once a large quantum computer exists ("harvest now, decrypt later"), so key exchange is the most urgent part of a migration.';
@@ -434,6 +436,12 @@ export const RULES = {
 
   // --------------------------------------------------------- infrastructure
   ...IAC_RULES,
+
+  // ----------------------------------------------------------------- agents
+  ...AGENT_RULES,
+
+  // ------------------------------------------------------- keys, certificates
+  ...CERT_RULES,
 } as const satisfies Record<string, RuleMeta>;
 
 export type RuleId = keyof typeof RULES;

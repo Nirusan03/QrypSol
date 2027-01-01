@@ -44,6 +44,8 @@ const rulesFor = (framework: FrameworkId, control: string): string[] =>
 /** Whether a rule had anything to look at in this scan. */
 function wasChecked(rule: string, { coverage, infrastructure }: ScanResult): boolean {
   if (coverage.filesScanned === 0 || coverage.disabledRules.includes(rule)) return false;
+  // These run in commands of their own.
+  if (rule.startsWith('agent/') || rule.startsWith('cert/')) return false;
   if (rule.startsWith('iac/')) return infrastructure !== undefined && Object.keys(infrastructure.formats).length > 0;
   return !rule.startsWith('deps/') || coverage.manifests !== 0;
 }

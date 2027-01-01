@@ -77,10 +77,26 @@ export const RULE_CONTROLS: Record<RuleId, RuleControls> = {
   'iac/unencrypted-storage': controls('CC6.1', 'A.8.24', 'A02 A04'),
   'iac/public-storage': controls('CC6.1 CC6.6', 'A.8.3 A.8.9', 'A01 A05'),
   'iac/public-database': controls('CC6.6', 'A.8.3 A.8.20', 'A01 A05'),
+
+  'agent/tool-shell': INJECTION,
+  'agent/tool-sql': INJECTION,
+  'agent/tool-file-write': controls('CC6.1', 'A.8.3 A.8.28', 'A01'),
+  'agent/model-output-exec': INJECTION,
+  'agent/prompt-injection': INJECTION,
+  'agent/shared-credential': SECRET,
+  'agent/insecure-transport': controls('CC6.1 CC6.7', 'A.8.3 A.8.20', 'A07'),
+  'agent/broad-access': PRIVILEGE,
+
+  'cert/quantum-vulnerable': KEY_EXCHANGE,
+  'cert/weak-key': ALGORITHM,
+  'cert/broken-signature': ALGORITHM,
+  'cert/expired': TLS,
+  'cert/expiring': TLS,
 };
 
 /** Every control a finding counts against, per framework. */
 export const controlsFor = (ruleId: string, subject: string | undefined, now: Date): Record<FrameworkId, readonly string[]> => ({
   nist: transitionFor(ruleId, subject, now)?.controls ?? [],
-  ...RULE_CONTROLS[ruleId as RuleId],
+  // Rules from a file have no mapping.
+  ...(RULE_CONTROLS[ruleId as RuleId] ?? { soc2: [], iso27001: [], owasp: [] }),
 });

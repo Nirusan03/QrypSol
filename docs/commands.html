@@ -258,7 +258,7 @@ try {
   <details class="drawer"><summary>Menu</summary><nav aria-label="All pages"><a href="index.html">Home</a><a href="start.html">Your first scan</a><a href="commands.html" aria-current="page">npm and commands</a><a href="explain.html">Explain a finding</a><a href="report.html">Read the report</a><a href="desktop.html">Desktop app</a><a href="automate.html">Git, CI and AI agents</a><a href="playground.html">Playground</a><a href="https://github.com/Nirusan03/QrypSol">GitHub</a></nav></details>
 </div></header>
 <div class="wrap reading">
-<nav class="side" aria-label="Documentation"><ul><li><a href="start.html">Your first scan</a></li><li><a href="commands.html" aria-current="page">npm and commands</a><ul><li><a href="#run">Run it without installing</a></li><li><a href="#install">Install it</a></li><li><a href="#problems">When it does not start</a></li><li><a href="#overview">All commands</a></li><li><a href="#scan"><code>scan</code></a></li><li><a href="#scan-workspace"><code>scan-workspace</code></a></li><li><a href="#diff"><code>diff</code></a></li><li><a href="#baseline"><code>baseline</code></a></li><li><a href="#harden"><code>harden</code></a></li><li><a href="#deps"><code>deps</code></a></li><li><a href="#fix"><code>fix</code></a></li><li><a href="#guard"><code>guard</code></a></li><li><a href="#probe"><code>probe</code></a></li><li><a href="#explain"><code>explain</code></a></li><li><a href="#mcp"><code>mcp</code></a></li><li><a href="#exit-codes">Exit codes</a></li><li><a href="#settings">Settings for a project</a></li></ul></li><li><a href="explain.html">Explain a finding</a></li><li><a href="report.html">Read the report</a></li><li><a href="desktop.html">Desktop app</a></li><li><a href="automate.html">Git, CI and AI agents</a></li></ul></nav>
+<nav class="side" aria-label="Documentation"><ul><li><a href="start.html">Your first scan</a></li><li><a href="commands.html" aria-current="page">npm and commands</a><ul><li><a href="#run">Run it without installing</a></li><li><a href="#install">Install it</a></li><li><a href="#problems">When it does not start</a></li><li><a href="#overview">All commands</a></li><li><a href="#scan"><code>scan</code></a></li><li><a href="#scan-workspace"><code>scan-workspace</code></a></li><li><a href="#diff"><code>diff</code></a></li><li><a href="#baseline"><code>baseline</code></a></li><li><a href="#harden"><code>harden</code></a></li><li><a href="#deps"><code>deps</code></a></li><li><a href="#agent-audit"><code>agent-audit</code></a></li><li><a href="#certs"><code>certs</code></a></li><li><a href="#history"><code>history</code></a></li><li><a href="#fix"><code>fix</code></a></li><li><a href="#attest"><code>attest</code></a></li><li><a href="#verify"><code>verify</code></a></li><li><a href="#guard"><code>guard</code></a></li><li><a href="#probe"><code>probe</code></a></li><li><a href="#bench"><code>bench</code></a></li><li><a href="#explain"><code>explain</code></a></li><li><a href="#mcp"><code>mcp</code></a></li><li><a href="#exit-codes">Exit codes</a></li><li><a href="#settings">Settings for a project</a></li></ul></li><li><a href="explain.html">Explain a finding</a></li><li><a href="report.html">Read the report</a></li><li><a href="desktop.html">Desktop app</a></li><li><a href="automate.html">Git, CI and AI agents</a></li></ul></nav>
 <main id="main">
 <h1>npm and commands</h1>
 <p>QrypSol is an npm package with one command, <code>qrypsol</code>. It needs Node.js 20 or later and nothing else.</p>
@@ -291,7 +291,7 @@ try {
     "security:ci": "qrypsol scan . --output ./reports --fail-on critical"
   },
   "devDependencies": {
-    "qrypsol": "^6.1.0"
+    "qrypsol": "^7.0.0"
   }
 }</code></pre></figure>
 <div class="cmd"><pre tabindex="0"><code>npm run security</code></pre><button type="button" class="copy">Copy</button></div>
@@ -320,7 +320,7 @@ try {
 </table></div>
 
 <h2 id="overview">All commands</h2>
-<div class="scroll"><table class="options"><tbody><tr><th scope="row"><a href="#scan"><code>scan</code></a></th><td>Checks a whole project and writes the reports.</td></tr><tr><th scope="row"><a href="#scan-workspace"><code>scan-workspace</code></a></th><td>Scans every project in one big folder, and ranks them.</td></tr><tr><th scope="row"><a href="#diff"><code>diff</code></a></th><td>Checks only the lines that you added or changed.</td></tr><tr><th scope="row"><a href="#baseline"><code>baseline</code></a></th><td>Remembers the problems a project already has.</td></tr><tr><th scope="row"><a href="#harden"><code>harden</code></a></th><td>Checks Docker, Kubernetes and Terraform files, and prints the corrected lines.</td></tr><tr><th scope="row"><a href="#deps"><code>deps</code></a></th><td>Checks the cryptography packages your project depends on.</td></tr><tr><th scope="row"><a href="#fix"><code>fix</code></a></th><td>Repairs well-known problems, and shows you the changes first.</td></tr><tr><th scope="row"><a href="#guard"><code>guard</code></a></th><td>Checks every Git commit before it is saved.</td></tr><tr><th scope="row"><a href="#probe"><code>probe</code></a></th><td>Checks how a live website sets up its secure connections.</td></tr><tr><th scope="row"><a href="#explain"><code>explain</code></a></th><td>Says in plain words what a finding means.</td></tr><tr><th scope="row"><a href="#mcp"><code>mcp</code></a></th><td>Gives Claude, Cursor and other AI agents these checks as tools.</td></tr></tbody></table></div>
+<div class="scroll"><table class="options"><tbody><tr><th scope="row"><a href="#scan"><code>scan</code></a></th><td>Checks a whole project and writes the reports.</td></tr><tr><th scope="row"><a href="#scan-workspace"><code>scan-workspace</code></a></th><td>Scans every project in one big folder, and ranks them.</td></tr><tr><th scope="row"><a href="#diff"><code>diff</code></a></th><td>Checks only the lines that you added or changed.</td></tr><tr><th scope="row"><a href="#baseline"><code>baseline</code></a></th><td>Remembers the problems a project already has.</td></tr><tr><th scope="row"><a href="#harden"><code>harden</code></a></th><td>Checks Docker, Kubernetes and Terraform files, and prints the corrected lines.</td></tr><tr><th scope="row"><a href="#deps"><code>deps</code></a></th><td>Checks the cryptography packages your project depends on.</td></tr><tr><th scope="row"><a href="#agent-audit"><code>agent-audit</code></a></th><td>Checks AI agents, their tools and MCP servers.</td></tr><tr><th scope="row"><a href="#certs"><code>certs</code></a></th><td>Checks certificates and key files.</td></tr><tr><th scope="row"><a href="#history"><code>history</code></a></th><td>Finds secrets in old Git commits.</td></tr><tr><th scope="row"><a href="#fix"><code>fix</code></a></th><td>Repairs well-known problems, and shows you the changes first.</td></tr><tr><th scope="row"><a href="#attest"><code>attest</code></a></th><td>Scans a commit and signs the result.</td></tr><tr><th scope="row"><a href="#verify"><code>verify</code></a></th><td>Checks a signed result.</td></tr><tr><th scope="row"><a href="#guard"><code>guard</code></a></th><td>Checks every Git commit before it is saved.</td></tr><tr><th scope="row"><a href="#probe"><code>probe</code></a></th><td>Checks how a live website sets up its secure connections.</td></tr><tr><th scope="row"><a href="#bench"><code>bench</code></a></th><td>Measures how fast old and new cryptography is on your computer.</td></tr><tr><th scope="row"><a href="#explain"><code>explain</code></a></th><td>Says in plain words what a finding means.</td></tr><tr><th scope="row"><a href="#mcp"><code>mcp</code></a></th><td>Gives Claude, Cursor and other AI agents these checks as tools.</td></tr></tbody></table></div>
 <p>Every command explains itself. Add <code>--help</code>:</p>
 <div class="cmd"><pre tabindex="0"><code>npx qrypsol scan --help</code></pre><button type="button" class="copy">Copy</button></div>
 
@@ -331,8 +331,8 @@ try {
 <pre class="usage"><code>qrypsol scan [options] &lt;target&gt;</code></pre>
 
 <div class="scroll"><table class="options"><thead><tr><th scope="col">Argument</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>target</code></th><td>Project folder or .zip file.</td></tr></tbody></table></div>
-<div class="scroll"><table class="options"><thead><tr><th scope="col">Option</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>-a, --agent &lt;name&gt;</code></th><td>AI coding agent the fix plan is written for. One of <code>claude</code>, <code>cursor</code>, <code>generic</code>. Default: <code>claude</code>.</td></tr><tr><th scope="row"><code>-o, --output &lt;dir&gt;</code></th><td>Folder to write the reports to. Default: the current folder.</td></tr><tr><th scope="row"><code>--sarif</code></th><td>Also write qrypsol.sarif (SARIF 2.1.0) for GitHub code scanning.</td></tr><tr><th scope="row"><code>--format &lt;name&gt;</code></th><td>Also write this report format. The same as --sarif.</td></tr><tr><th scope="row"><code>--fail-on &lt;severity&gt;</code></th><td>Exit with code 1 if a finding is this severe or worse: critical, high, medium or low.</td></tr><tr><th scope="row"><code>--baseline &lt;file&gt;</code></th><td>Leave out the findings in this file, so only new ones are reported and can fail the gate.</td></tr><tr><th scope="row"><code>--compliance &lt;framework&gt;</code></th><td>Rate the controls of a framework and add them to every report: nist, soc2, iso27001, owasp or all.</td></tr><tr><th scope="row"><code>--pdf</code></th><td>Also write qrypsol-audit-report.pdf, an audit report for managers, auditors and clients.</td></tr><tr><th scope="row"><code>--notify &lt;service&gt;</code></th><td>Send a summary without code or file names to a team channel. One of <code>slack</code>, <code>discord</code>, <code>teams</code>, <code>generic</code>.</td></tr><tr><th scope="row"><code>--webhook-url &lt;url&gt;</code></th><td>Address of the channel. Better set QRYPSOL_WEBHOOK_URL, because commands end up in logs.</td></tr><tr><th scope="row"><code>--notify-format &lt;service&gt;</code></th><td>Format of the message, when it does not follow from the address. One of <code>slack</code>, <code>discord</code>, <code>teams</code>, <code>generic</code>.</td></tr><tr><th scope="row"><code>--notify-on &lt;when&gt;</code></th><td>Always, or only when --fail-on fails the scan (default: always) One of <code>always</code>, <code>fail</code>.</td></tr><tr><th scope="row"><code>--open</code></th><td>Open the dashboard in your browser when the scan finishes.</td></tr><tr><th scope="row"><code>--ai-fix</code></th><td>Add suggested patches to the top findings, using your own ANTHROPIC_API_KEY or OPENAI_API_KEY. Sends redacted snippets to that provider.</td></tr></tbody></table></div>
-<h3>Examples</h3><p class="say">Check the current folder and open the report in the browser. The dot means "this folder".</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol scan . --open</code></pre><button type="button" class="copy">Copy</button></div><p class="say">Put the reports in a folder of their own.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol scan . --output ./reports</code></pre><button type="button" class="copy">Copy</button></div><p class="say">Check a .zip file without unpacking it, and write the fix plan for Cursor.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol scan ./project.zip --agent cursor</code></pre><button type="button" class="copy">Copy</button></div><p class="say">Stop a build when something critical is found.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol scan . --sarif --fail-on critical</code></pre><button type="button" class="copy">Copy</button></div>
+<div class="scroll"><table class="options"><thead><tr><th scope="col">Option</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>-a, --agent &lt;name&gt;</code></th><td>AI coding agent the fix plan is written for. One of <code>claude</code>, <code>cursor</code>, <code>generic</code>. Default: <code>claude</code>.</td></tr><tr><th scope="row"><code>-o, --output &lt;dir&gt;</code></th><td>Folder to write the reports to. Default: the current folder.</td></tr><tr><th scope="row"><code>--sarif</code></th><td>Also write qrypsol.sarif (SARIF 2.1.0) for GitHub code scanning.</td></tr><tr><th scope="row"><code>--format &lt;name&gt;</code></th><td>Also write this report format. The same as --sarif.</td></tr><tr><th scope="row"><code>--fail-on &lt;severity&gt;</code></th><td>Exit with code 1 if a finding is this severe or worse: critical, high, medium or low.</td></tr><tr><th scope="row"><code>--baseline &lt;file&gt;</code></th><td>Leave out the findings in this file, so only new ones are reported and can fail the gate.</td></tr><tr><th scope="row"><code>--rules &lt;file&gt;</code></th><td>Also run the rules in this YAML file, or a built-in pack: cnsa-2.0, agent-safety or sql-injection-lite. Can be repeated.</td></tr><tr><th scope="row"><code>--compliance &lt;framework&gt;</code></th><td>Rate the controls of a framework and add them to every report: nist, soc2, iso27001, owasp or all.</td></tr><tr><th scope="row"><code>--pdf</code></th><td>Also write qrypsol-audit-report.pdf, an audit report for managers, auditors and clients.</td></tr><tr><th scope="row"><code>--notify &lt;service&gt;</code></th><td>Send a summary without code or file names to a team channel. One of <code>slack</code>, <code>discord</code>, <code>teams</code>, <code>generic</code>.</td></tr><tr><th scope="row"><code>--webhook-url &lt;url&gt;</code></th><td>Address of the channel. Better set QRYPSOL_WEBHOOK_URL, because commands end up in logs.</td></tr><tr><th scope="row"><code>--notify-format &lt;service&gt;</code></th><td>Format of the message, when it does not follow from the address. One of <code>slack</code>, <code>discord</code>, <code>teams</code>, <code>generic</code>.</td></tr><tr><th scope="row"><code>--notify-on &lt;when&gt;</code></th><td>Always, or only when --fail-on fails the scan (default: always) One of <code>always</code>, <code>fail</code>.</td></tr><tr><th scope="row"><code>--open</code></th><td>Open the dashboard in your browser when the scan finishes.</td></tr><tr><th scope="row"><code>--ai-fix</code></th><td>Add suggested patches to the top findings, using your own ANTHROPIC_API_KEY or OPENAI_API_KEY. Sends redacted snippets to that provider.</td></tr></tbody></table></div>
+<h3>Examples</h3><p class="say">Check the current folder and open the report in the browser. The dot means "this folder".</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol scan . --open</code></pre><button type="button" class="copy">Copy</button></div><p class="say">Put the reports in a folder of their own.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol scan . --output ./reports</code></pre><button type="button" class="copy">Copy</button></div><p class="say">Check a .zip file without unpacking it, and write the fix plan for Cursor.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol scan ./project.zip --agent cursor</code></pre><button type="button" class="copy">Copy</button></div><p class="say">Stop a build when something critical is found.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol scan . --sarif --fail-on critical</code></pre><button type="button" class="copy">Copy</button></div><p class="say">Also use a pack of extra rules, or a file with your own.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol scan . --rules cnsa-2.0</code></pre><button type="button" class="copy">Copy</button></div>
 <h3>What you see</h3><figure class="screen"><figcaption><code>npx qrypsol scan . --fail-on critical</code></figcaption><pre tabindex="0" aria-label="Output of the command"><i class="b">Scanned</i> vulnerable-app <i class="d">(23 files, 0.10s)</i>
 
 <i class="b brand">Grades</i>  <i class="d">A is best, F is worst</i>
@@ -458,7 +458,7 @@ Commit this file. It holds hashes, rule IDs and paths, but no code. To check for
 <div class="scroll"><table class="options"><thead><tr><th scope="col">Argument</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>path</code></th><td>Project folder, .zip file or a single file.</td></tr></tbody></table></div>
 <div class="scroll"><table class="options"><thead><tr><th scope="col">Option</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>--fail-on &lt;severity&gt;</code></th><td>Exit with code 1 if a finding is this severe or worse: critical, high, medium or low.</td></tr></tbody></table></div>
 <h3>Examples</h3><p class="say">Check every deployment file in the project.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol harden .</code></pre><button type="button" class="copy">Copy</button></div><p class="say">Check one file.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol harden deploy/k8s/api.yaml</code></pre><button type="button" class="copy">Copy</button></div>
-<h3>What you see</h3><figure class="screen"><figcaption><code>qrypsol harden .</code></figcaption><pre tabindex="0" aria-label="Output of the command"><i class="b">Checked</i> vulnerable-app <i class="d">(1 Dockerfile, 1 Compose file, 1 Kubernetes manifest, 2 Terraform files, 0.03s)</i>
+<h3>What you see</h3><figure class="screen"><figcaption><code>qrypsol harden .</code></figcaption><pre tabindex="0" aria-label="Output of the command"><i class="b">Checked</i> vulnerable-app <i class="d">(1 Dockerfile, 1 Compose file, 1 Kubernetes manifest, 2 Terraform files, 0.04s)</i>
 
 <i class="b critical">■ Critical</i>  <i class="b">Container can control the container runtime</i>  <i class="d">iac/docker-socket</i>
             <i class="brand">deploy/k8s/api.yaml:32</i>  /var/run/docker.sock
@@ -491,7 +491,7 @@ Commit this file. It holds hashes, rule IDs and paths, but no code. To check for
 <div class="scroll"><table class="options"><thead><tr><th scope="col">Argument</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>path</code></th><td>Project folder, .zip file or a single manifest.</td></tr></tbody></table></div>
 <div class="scroll"><table class="options"><thead><tr><th scope="col">Option</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>--fail-on &lt;severity&gt;</code></th><td>Exit with code 1 if a finding is this severe or worse: critical, high, medium or low.</td></tr></tbody></table></div>
 <h3>Examples</h3><p class="say">Check every manifest in the project.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol deps .</code></pre><button type="button" class="copy">Copy</button></div><p class="say">Check one file, and fail on a serious problem.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol deps package.json --fail-on high</code></pre><button type="button" class="copy">Copy</button></div>
-<h3>What you see</h3><figure class="screen"><figcaption><code>qrypsol deps .</code></figcaption><pre tabindex="0" aria-label="Output of the command"><i class="b">Checked</i> vulnerable-app <i class="d">(5 manifests, 0.03s, no network)</i>
+<h3>What you see</h3><figure class="screen"><figcaption><code>qrypsol deps .</code></figcaption><pre tabindex="0" aria-label="Output of the command"><i class="b">Checked</i> vulnerable-app <i class="d">(5 manifests, 0.07s, no network)</i>
 <i class="d">package-lock.json, package.json, requirements.txt, services/ledger/Cargo.toml,</i>
 <i class="d">services/gateway/go.mod</i>
 
@@ -515,6 +515,121 @@ Commit this file. It holds hashes, rule IDs and paths, but no code. To check for
 <i class="good">            the same Crypto module names, which makes it the quickest first step</i></pre></figure>
 <p>It reads <code>package.json</code>, <code>package-lock.json</code>, <code>requirements.txt</code>, <code>pyproject.toml</code>, <code>go.mod</code> and <code>Cargo.toml</code>. The list of known holes is part of QrypSol, so it needs no network. It covers cryptography only, so keep using <code>npm audit</code> for everything else.</p>
 </section>
+<section class="command" aria-labelledby="agent-audit">
+<h2 id="agent-audit"><code>agent-audit</code></h2>
+<p class="lead">Checks AI agents, their tools and MCP servers.</p>
+<p><strong>When you need it.</strong> You build an agent or an MCP server, or your project has settings for one. An agent reads text from strangers, and this shows what such a text could make it do.</p>
+<pre class="usage"><code>qrypsol agent-audit [options] &lt;path&gt;</code></pre>
+
+<div class="scroll"><table class="options"><thead><tr><th scope="col">Argument</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>path</code></th><td>Project folder, .zip file or a single file.</td></tr></tbody></table></div>
+<div class="scroll"><table class="options"><thead><tr><th scope="col">Option</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>--fail-on &lt;severity&gt;</code></th><td>Exit with code 1 if a finding is this severe or worse: critical, high, medium or low.</td></tr></tbody></table></div>
+<h3>Examples</h3><p class="say">Check every agent file and settings file in the project.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol agent-audit .</code></pre><button type="button" class="copy">Copy</button></div><p class="say">Stop a build on a serious problem.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol agent-audit . --fail-on high</code></pre><button type="button" class="copy">Copy</button></div>
+<h3>What you see</h3><figure class="screen"><figcaption><code>qrypsol agent-audit .</code></figcaption><pre tabindex="0" aria-label="Output of the command"><i class="b">Checked</i> vulnerable <i class="d">(3 files with agent code, 3 settings files, 0.08s)</i>
+
+<i class="b critical">■ Critical</i>  <i class="b">Text from a model is run as code</i>  <i class="d">agent/model-output-exec</i>
+            <i class="brand">assistant.ts:14</i>  eval()
+              <i class="d">return eval(block?.type === 'text' ? block.text : '0');</i>
+            <i class="brand">tools.py:45</i>  exec()
+              <i class="d">exec(answer.content[0].text)</i>
+
+            The answer of a model depends on everything it has read. Whoever can place a text there
+            can decide which code runs here.
+
+            <i class="b brand">1</i>  Ask the model for data with a fixed schema, and check the data before you use it.
+            <i class="b brand">2</i>  Let the model choose from a list of actions that you wrote, instead of writing code.
+            <i class="b brand">3</i>  If running generated code is the purpose, use a sandbox: a container without network
+               and secrets that is thrown away afterwards.</pre></figure>
+<p>It reads JavaScript, TypeScript and Python that uses an agent package, and files such as <code>.mcp.json</code> and <code>.claude/settings.json</code>. It follows a value inside one file, and not from file to file.</p>
+</section>
+<section class="command" aria-labelledby="certs">
+<h2 id="certs"><code>certs</code></h2>
+<p class="lead">Checks certificates and key files.</p>
+<p><strong>When you need it.</strong> You have <code>.pem</code>, <code>.crt</code> or <code>.key</code> files, or SSH keys, and want to know which ones end soon, are too weak, or have to change before quantum computers arrive.</p>
+<pre class="usage"><code>qrypsol certs [options] &lt;path&gt;</code></pre>
+
+<div class="scroll"><table class="options"><thead><tr><th scope="col">Argument</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>path</code></th><td>Folder, .zip file or a single certificate or key file.</td></tr></tbody></table></div>
+<div class="scroll"><table class="options"><thead><tr><th scope="col">Option</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>--cbom</code></th><td>Also write qrypsol-certs-cbom.json, a CycloneDX 1.6 list of every certificate and key.</td></tr><tr><th scope="row"><code>-o, --output &lt;dir&gt;</code></th><td>Folder to write the CBOM to. Default: the current folder.</td></tr><tr><th scope="row"><code>--fail-on &lt;severity&gt;</code></th><td>Exit with code 1 if a finding is this severe or worse: critical, high, medium or low.</td></tr></tbody></table></div>
+<h3>Examples</h3><p class="say">Check every certificate and key in a folder.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol certs ./deploy</code></pre><button type="button" class="copy">Copy</button></div><p class="say">Also write the list to qrypsol-certs-cbom.json, for other tools.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol certs ./deploy --cbom</code></pre><button type="button" class="copy">Copy</button></div>
+<h3>What you see</h3><figure class="screen"><figcaption><code>qrypsol certs ./deploy</code></figcaption><pre tabindex="0" aria-label="Output of the command"><i class="b">Checked</i> deploy <i class="d">(1 certificate, 1 public key, 1 private key in 3 files, 0.01s, no network)</i>
+
+<i class="medium">◆ Medium</i>    <i class="b">Certificate expires within 30 days</i>  <i class="d">cert/expiring</i>
+            <i class="brand">web.crt:1</i>  RSA-2048 certificate of shop.example: ends on 2027-01-18, in 19 days
+
+            After that day, browsers and programs refuse the connection.
+
+            <i class="b brand">1</i>  Renew the certificate now, while there is time to test it.
+            <i class="b brand">2</i>  Automate the renewal, so that nobody has to remember the date.
+
+<i class="medium">◆ Medium</i>    <i class="b">Key or certificate that a quantum computer breaks</i>  <i class="d">cert/quantum-vulnerable</i>
+            <i class="brand">id_ed.pub:1</i>  Ed25519 public key: without an end date
+            <i class="brand">web.key:1</i>  RSA-2048 private key: without an end date
+            <i class="brand">web.crt:1</i><i class="d"> (low)</i>  RSA-2048 certificate of shop.example: valid until 2027-01-18
+
+            It uses RSA or an elliptic curve. A large quantum computer finds the private key from
+            the public one. NIST deprecates it after 2030 and disallows it after 2035 (NIST IR 8547,
+            October 2026).
+
+            <i class="b brand">1</i>  Write down where this key is used and who trusts it. Long-lived roots and firmware
+               keys come first, because they are the hardest to replace.
+            <i class="b brand">2</i>  Shorten the life of certificates and automate their renewal, so that a new algorithm
+               only needs a new setting.
+            <i class="b brand">3</i>  Test ML-DSA certificates in a private PKI now. Public certificate authorities will
+               follow.
+            <i class="b brand">4</i>  For key exchange, turn on X25519MLKEM768 in TLS 1.3. It works with the certificates
+               you have today.
+            <i class="b">Move to</i> <i class="good">ML-DSA-65 (FIPS 204) or SLH-DSA (FIPS 205) for signatures</i>
+
+<i class="b brand">Everything that was found</i>
+  <i class="b">Ed25519 public key</i>  <i class="medium">quantum-vulnerable</i>
+      <i class="brand">id_ed.pub:1</i>
+  <i class="b">RSA-2048 certificate of shop.example</i>  <i class="medium">quantum-vulnerable</i><i class="d">, </i>until 2027-01-18<i class="medium"> (soon)</i><i class="d">, sha256WithRSAEncryption</i>
+      <i class="brand">web.crt:1</i>
+  <i class="b">RSA-2048 private key</i>  <i class="medium">quantum-vulnerable</i><i class="d">, </i><i class="medium">without a password</i>
+      <i class="brand">web.key:1</i>
+
+  NIST retires quantum-vulnerable keys on this schedule, at every key size:
+  <i class="brand">━━━━━</i><i class="b brand">●</i><i class="d">───────────────────</i><i class="b medium">┼</i><i class="d">───────────────────────</i><i class="b critical">┼</i><i class="d">─────────────▶</i>
+       today               end of 2030             end of 2035
+                           <i class="medium">deprecated</i>              <i class="critical">disallowed</i>
+
+<i class="b">4 findings</i>: 3 medium, 1 low.
+To learn what a finding means: <i class="b">qrypsol explain cert/expiring</i>
+
+<i class="medium">!</i> 1 private key has no password, so whoever can read the file can use the key. Keep such files out
+  of Git, and readable for one user only.</pre></figure>
+<p>It works without a network, so it cannot tell whether a certificate was revoked. Private keys are never printed.</p>
+</section>
+<section class="command" aria-labelledby="history">
+<h2 id="history"><code>history</code></h2>
+<p class="lead">Finds secrets in old Git commits.</p>
+<p><strong>When you need it.</strong> You deleted a key from the code. It is still in the history, and in every copy of the repository. This shows which keys you have to replace.</p>
+<pre class="usage"><code>qrypsol history [options] [path]</code></pre>
+
+<div class="scroll"><table class="options"><thead><tr><th scope="col">Argument</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>path</code></th><td>Folder of a Git repository. Default: the current folder.</td></tr></tbody></table></div>
+<div class="scroll"><table class="options"><thead><tr><th scope="col">Option</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>--max-commits &lt;n&gt;</code></th><td>How many commits to read, starting with the newest. Default: <code>500</code>.</td></tr><tr><th scope="row"><code>--since &lt;date&gt;</code></th><td>Only commits after this date, such as 2026-01-01 or &quot;3 months ago&quot;.</td></tr><tr><th scope="row"><code>--all-branches</code></th><td>Read every branch and tag, and not only the current branch.</td></tr><tr><th scope="row"><code>--fail-on &lt;severity&gt;</code></th><td>Exit with code 1 if a finding is this severe or worse: critical, high, medium or low.</td></tr></tbody></table></div>
+<h3>Examples</h3><p class="say">Read the newest 500 commits of this repository.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol history</code></pre><button type="button" class="copy">Copy</button></div><p class="say">Read more commits, on every branch.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol history . --max-commits 5000 --all-branches</code></pre><button type="button" class="copy">Copy</button></div><p class="say">Read only the last three months.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol history . --since "3 months ago"</code></pre><button type="button" class="copy">Copy</button></div>
+<h3>What you see</h3><figure class="screen"><figcaption><code>qrypsol history</code></figcaption><pre tabindex="0" aria-label="Output of the command"><i class="b">Checked</i> the history of shop <i class="d">(2 commits, 0.08s)</i>
+
+<i class="b critical">■ Critical</i>  <i class="b">Stripe live key in source</i>  <i class="d">secret/stripe-live-key</i>
+            <i class="brand">pay.js:1</i>
+            commit <i class="b">e343af8</i>, 2026-03-02, Sam
+            <i class="medium">deleted later, but still in the history</i>
+            <i class="d">const stripe = new Stripe('sk_live_[REDACTED]');</i>
+
+<i class="b">1 secret</i>: 1 critical. 1 deleted but still in the history, 0 still in the newest commit.
+
+<i class="b brand">What to do</i>
+  <i class="b brand">1</i>  Replace every secret at the service that issued it. That is the only step that makes the old
+     one useless.
+  <i class="b brand">2</i>  Then take the ones that are still there out of the code, and load them from the environment.
+  <i class="b brand">3</i>  Rewriting the history, for example with git filter-repo, is optional. Copies of the repository
+     and forks keep the old commits, so it never replaces the first step.
+
+To stop the next one before it is committed: <i class="b">qrypsol guard install</i>
+
+<i class="medium">!</i> Only the current branch was read. Add --all-branches for the others.</pre></figure>
+<p>"Deleted" means that the newest commit no longer has the key. It is still public if the repository is. Create a new key at the provider first, and turn off the old one. Changes that were made inside a merge commit are not read.</p>
+</section>
 <section class="command" aria-labelledby="fix">
 <h2 id="fix"><code>fix</code></h2>
 <p class="lead">Repairs well-known problems, and shows you the changes first.</p>
@@ -535,6 +650,64 @@ Commit this file. It holds hashes, rule IDs and paths, but no code. To check for
   Findings: 4 -&gt; 0
   Critical and high: 3 -&gt; 0</pre></figure>
 <p>Fixes are fixed rules, not AI. A <strong>safe</strong> fix has one right answer. The others, such as moving a key out of the code, wait until you add <code>--include-review</code>. "Safe" can still change results: SHA-256 gives other values than MD5, so stored hashes no longer match. Run your tests afterwards.</p><p>The saved originals are in <code>.qrypsol-backup</code> and can contain secrets. Git ignores the folder. Delete it when you are happy with the result.</p>
+</section>
+<section class="command" aria-labelledby="attest">
+<h2 id="attest"><code>attest</code></h2>
+<p class="lead">Scans a commit and signs the result.</p>
+<p><strong>When you need it.</strong> A client or an auditor asks what you checked. You give them a file that says it, and that nobody can change without being noticed. Think of a sealed letter.</p>
+<pre class="usage"><code>qrypsol attest [options] &lt;path&gt;</code></pre>
+
+<div class="scroll"><table class="options"><thead><tr><th scope="col">Argument</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>path</code></th><td>Folder of a Git repository, or a folder inside of one.</td></tr></tbody></table></div>
+<div class="scroll"><table class="options"><thead><tr><th scope="col">Option</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>--key &lt;file&gt;</code></th><td>Private key in PEM format to sign with: Ed25519 or ML-DSA.</td></tr><tr><th scope="row"><code>--generate-key &lt;file&gt;</code></th><td>Make a new key, sign with it and keep it in this file.</td></tr><tr><th scope="row"><code>--algorithm &lt;name&gt;</code></th><td>Kind of the new key. ml-dsa-65 is safe against quantum computers and needs Node.js 24.7. One of <code>ed25519</code>, <code>ml-dsa-65</code>. Default: <code>ed25519</code>.</td></tr><tr><th scope="row"><code>--commit &lt;ref&gt;</code></th><td>Commit, branch or tag to check. Default: the newest commit.</td></tr><tr><th scope="row"><code>--rules &lt;file&gt;</code></th><td>Also run the rules in this YAML file, or a built-in pack: cnsa-2.0, agent-safety or sql-injection-lite. Can be repeated.</td></tr><tr><th scope="row"><code>--fail-on &lt;severity&gt;</code></th><td>Sign nothing and exit with code 1 if a finding is this severe or worse: critical, high, medium or low.</td></tr><tr><th scope="row"><code>-o, --output &lt;dir&gt;</code></th><td>Folder to write the attestation, the public key and the CBOM to. Default: the current folder.</td></tr></tbody></table></div>
+<h3>Examples</h3><p class="say">The first time: make a key, keep it outside of the project, and sign with it.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol attest . --generate-key ../qrypsol-key.pem</code></pre><button type="button" class="copy">Copy</button></div><p class="say">After that: sign with the same key.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol attest . --key ../qrypsol-key.pem</code></pre><button type="button" class="copy">Copy</button></div><p class="say">Sign only when nothing critical is found.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol attest . --key ../qrypsol-key.pem --fail-on critical</code></pre><button type="button" class="copy">Copy</button></div>
+<h3>What you see</h3><figure class="screen"><figcaption><code>qrypsol attest . --key ../qrypsol-key.pem</code></figcaption><pre tabindex="0" aria-label="Output of the command"><i class="b good">✓ Signed</i> with Ed25519
+
+  Project           <i class="b">shop</i>
+  Commit            a168a05d966506e85f165eb9a499bea2163578b5
+  Checked           2026-03-03T09:05:00.000Z <i class="d">with QrypSol 7.0.0</i>
+  Security hygiene  <i class="b good">A+</i> <i class="d">(100 of 100)</i>
+  Quantum readiness <i class="b good">A+</i> <i class="d">(100 of 100)</i>
+  Findings          none
+  Rules             45 built-in rules on 1 file
+  CBOM              0 components, sha256 c27f91e08a6b3d54...
+  Signed with       Ed25519, key sha256:5d1c0a9be7f34268...
+
+<i class="b brand">Reports</i>
+  Attestation  <i class="brand">qrypsol-attestation.json</i>
+  Public key   <i class="brand">qrypsol-attestation.pub.pem</i>
+  CBOM         <i class="brand">qrypsol-cbom.json</i>
+
+To check it: <i class="b">qrypsol verify qrypsol-attestation.json --key qrypsol-attestation.pub.pem</i>
+Give others the public key in another way than the file, for example on your website. Its name is sha256:5d1c0a9be7f34268...
+
+<i class="medium">!</i> Ed25519 is safe today, and not against a large quantum computer. With Node.js 24.7 or later you
+  can use --algorithm ml-dsa-65.</pre></figure>
+<p>The file holds the commit, the grades, counts and hashes. It holds no code, no file names and no secrets. Files are read from the commit, so changes that you have not committed do not count.</p><p class="note">Whoever has the private key can sign in your name. Keep it out of the repository. A signature proves who made a statement, and not that the project is safe.</p>
+</section>
+<section class="command" aria-labelledby="verify">
+<h2 id="verify"><code>verify</code></h2>
+<p class="lead">Checks a signed result.</p>
+<p><strong>When you need it.</strong> Somebody gave you a <code>qrypsol-attestation.json</code>. This shows whether it is unchanged since it was signed.</p>
+<pre class="usage"><code>qrypsol verify [options] &lt;attestation&gt;</code></pre>
+
+<div class="scroll"><table class="options"><thead><tr><th scope="col">Argument</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>attestation</code></th><td>File that qrypsol attest has written.</td></tr></tbody></table></div>
+<div class="scroll"><table class="options"><thead><tr><th scope="col">Option</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>--key &lt;file&gt;</code></th><td>Public key of the signer in PEM format.</td></tr><tr><th scope="row"><code>--cbom &lt;file&gt;</code></th><td>Also check that this CBOM is the signed one.</td></tr></tbody></table></div>
+<h3>Examples</h3><p class="say">Check the file with the public key of the signer.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol verify qrypsol-attestation.json --key qrypsol-attestation.pub.pem</code></pre><button type="button" class="copy">Copy</button></div>
+<h3>What you see</h3><figure class="screen"><figcaption><code>qrypsol verify qrypsol-attestation.json --key qrypsol-attestation.pub.pem</code></figcaption><pre tabindex="0" aria-label="Output of the command"><i class="b good">✓ Valid</i>: the signature fits, and nothing in the file was changed.
+
+  Project           <i class="b">shop</i>
+  Commit            a168a05d966506e85f165eb9a499bea2163578b5
+  Checked           2026-03-03T09:05:00.000Z <i class="d">with QrypSol 7.0.0</i>
+  Security hygiene  <i class="b good">A+</i> <i class="d">(100 of 100)</i>
+  Quantum readiness <i class="b good">A+</i> <i class="d">(100 of 100)</i>
+  Findings          none
+  Rules             45 built-in rules on 1 file
+  CBOM              0 components, sha256 c27f91e08a6b3d54...
+  Signed with       Ed25519, key sha256:5d1c0a9be7f34268...
+
+<i class="medium">!</i> This proves that the owner of the key made this statement. Get the public key from a place you
+  trust, and not from the same place as the file.</pre></figure>
+<p>Exit code 0 means valid, and 1 means changed or signed by somebody else. It needs no network. Get the public key from a place you trust, and not from the same message as the file.</p>
 </section>
 <section class="command" aria-labelledby="guard">
 <h2 id="guard"><code>guard</code></h2>
@@ -596,6 +769,40 @@ To commit anyway: <i class="b">git commit --no-verify</i></pre></figure>
 
 <i class="b">5 items need attention.</i></pre></figure>
 <p>This is the one check that uses the network: it connects to the address you name, and nowhere else. Testing for post-quantum key exchange needs Node.js 24.7 or later. Older versions report it as unknown.</p>
+</section>
+<section class="command" aria-labelledby="bench">
+<h2 id="bench"><code>bench</code></h2>
+<p class="lead">Measures how fast old and new cryptography is on your computer.</p>
+<p><strong>When you need it.</strong> You plan the move to post-quantum cryptography and want to know what it costs in time and in bytes.</p>
+<pre class="usage"><code>qrypsol bench [options]</code></pre>
+
+
+<div class="scroll"><table class="options"><thead><tr><th scope="col">Option</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><code>--json</code></th><td>Print the result as JSON.</td></tr><tr><th scope="row"><code>--duration &lt;ms&gt;</code></th><td>Milliseconds to spend on each operation. Default: <code>250</code>.</td></tr></tbody></table></div>
+<h3>Examples</h3><p class="say">Compare signatures and key exchange. It takes about five seconds.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol bench</code></pre><button type="button" class="copy">Copy</button></div><p class="say">Print the numbers for another program.</p><div class="cmd"><pre tabindex="0"><code>npx qrypsol bench --json</code></pre><button type="button" class="copy">Copy</button></div>
+<h3>What you see</h3><figure class="screen"><figcaption><code>qrypsol bench</code></figcaption><pre tabindex="0" aria-label="Output of the command"><i class="b">Measured</i> Apple M4 <i class="d">(darwin arm64, Node.js v24.24.0, BoringSSL)</i>
+<i class="d">Each number is operations per second, and the average time of one.</i>
+
+<i class="b brand">Signatures</i>
+<i class="d">                          new key               sign             verify  key bytes  signature</i>
+  RSA-2048         10.1 <i class="d">  99.5 ms</i>    2,492 <i class="d">  0.40 ms</i>  111,047 <i class="d"> 0.009 ms</i>        270        256
+  ECDSA P-256    45,815 <i class="d"> 0.022 ms</i>   32,319 <i class="d"> 0.031 ms</i>   15,825 <i class="d"> 0.063 ms</i>         65         70
+  Ed25519        78,319 <i class="d"> 0.013 ms</i>   80,846 <i class="d"> 0.012 ms</i>   35,902 <i class="d"> 0.028 ms</i>         32         64
+  <i class="b good">ML-DSA-65    </i>  16,140 <i class="d"> 0.062 ms</i>    4,994 <i class="d">  0.20 ms</i>   20,341 <i class="d"> 0.049 ms</i>      1,952      3,309
+
+<i class="b brand">Key exchange</i>
+<i class="d">                          new key           one side         other side  key bytes  sent back</i>
+  X25519         78,832 <i class="d"> 0.013 ms</i>   35,636 <i class="d"> 0.028 ms</i>   35,636 <i class="d"> 0.028 ms</i>         32         32
+  <i class="b good">ML-KEM-768   </i>  67,159 <i class="d"> 0.015 ms</i>  158,361 <i class="d"> 0.006 ms</i>  103,017 <i class="d"> 0.010 ms</i>      1,184      1,088
+
+  Size is the price of post-quantum signatures: one ML-DSA-65 signature is 47 times as large as one
+  of ECDSA P-256. Check columns, headers and tokens with a fixed length.
+  Checking an ML-DSA-65 signature takes 0.049 ms here, and 0.063 ms with ECDSA P-256.
+  Agreeing on a key with ML-KEM-768 takes 0.006 ms on one side and 0.010 ms on the other, and 0.028
+  ms on each side with X25519. A hybrid does both, so add them.
+
+<i class="medium">!</i> One processor core, one message of 57 bytes. A real server spends most of its time on other
+  things, so compare the rows with each other, and not with a server.</pre></figure>
+<p>ML-DSA and ML-KEM need Node.js 24.7 or later. On older versions you see their sizes, and a note. The numbers above are from one laptop, so yours will differ.</p>
 </section>
 <section class="command" aria-labelledby="explain">
 <h2 id="explain"><code>explain</code></h2>
@@ -704,7 +911,7 @@ const etag = createHash('md5').update(body).digest('hex');</code></pre></figure>
 </main>
 </div>
 <footer><div class="wrap">
-  <span>QrypSol 6.1.0, MIT licence</span>
+  <span>QrypSol 7.0.0, MIT licence</span>
   <a href="start.html">Get started</a>
   <a href="explain.html">Explain a finding</a>
   <a href="https://github.com/Nirusan03/QrypSol#readme">Full documentation</a>

@@ -9,6 +9,9 @@ export const OUTPUT_FILES = {
   generic: 'QRYPSOL_FIX_PLAN.md',
   workspaceHtml: 'qrypsol-workspace.html',
   workspaceCbom: 'qrypsol-workspace-cbom.json',
+  certsCbom: 'qrypsol-certs-cbom.json',
+  attestation: 'qrypsol-attestation.json',
+  attestationKey: 'qrypsol-attestation.pub.pem',
 } as const;
 
 /** Unlike the reports, this one belongs in Git. */

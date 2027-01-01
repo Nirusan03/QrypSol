@@ -11,6 +11,13 @@ export function coverageNotes({ coverage, scores, compliance, infrastructure }: 
     if (fixed > 0 && known > 0) notes.push(`${fixed} ${fixed === 1 ? 'finding' : 'findings'} from the baseline no longer ${fixed === 1 ? 'occurs' : 'occur'}. Run qrypsol baseline create to remove ${fixed === 1 ? 'it' : 'them'}, so ${fixed === 1 ? 'it' : 'they'} cannot come back unseen.`);
     if (fixed > 0 && known === 0) notes.push('No finding of the baseline occurs in this scan. If you did not fix them all, check that the baseline was created for the same folder.');
   }
+  if (coverage.policy) {
+    const { packs, cutLines, stopped } = coverage.policy;
+    const count = packs.reduce((sum, { rules }) => sum + rules, 0);
+    notes.push(`${count === 1 ? '1 rule' : `${count} rules`} from ${packs.map(({ source }) => stripControl(source)).join(', ')} ran as well. Their findings count for --fail-on, but not for the grades.`);
+    if (cutLines.length > 0) notes.push(`Those rules read only the first 2000 characters of very long lines, in ${stripControl(cutLines[0] as string)}${cutLines.length > 1 ? ` and ${cutLines.length - 1} more` : ''}.`);
+    if (stopped.length > 0) notes.push(`Took too long and was stopped: ${stopped.slice(0, 3).map(stripControl).join(', ')}${stopped.length > 3 ? ` and ${stopped.length - 3} more` : ''}. Make the pattern more specific.`);
+  }
   const unsupported = Object.entries(coverage.secretsOnly).sort((a, b) => b[1] - a[1]);
   if (unsupported.length > 0) {
     const kinds = unsupported.map(([ext, total]) => `${total} ${ext}`).join(', ');

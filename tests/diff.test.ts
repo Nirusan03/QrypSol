@@ -155,6 +155,13 @@ describe('qrypsol diff', () => {
     expect(await found()).toEqual([`pqc/md5 ${name}:3`]);
   });
 
+  it.skipIf(process.platform === 'win32')('handles names with a space and a quote', async () => {
+    const name = 'my notes/say "hi".js';
+    repo.commit({ [name]: '1;\n' });
+    repo.write({ [name]: `1;\n${MD5}` });
+    expect(await found()).toEqual([`pqc/md5 ${name}:3`]);
+  });
+
   it('works from a subfolder on the whole repository, with the settings of its root', async () => {
     repo.commit({ '.qrypsolignore': 'vendor/\n', '.qrypsolrc.json': '{"disabledRuleIds":["pqc/sha1"],"failOn":"high"}', 'sub/x.txt': '' });
     repo.write({ 'a.js': MD5 + SHA1_LINE, 'vendor/b.js': MD5 });

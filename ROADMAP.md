@@ -10,13 +10,15 @@ There are no dates here, because one person maintains QrypSol. A comment or a th
 | --- | --- |
 | Publish the VS Code extension on the [Marketplace and Open VSX](https://github.com/Nirusan03/QrypSol/issues/5) | Today you have to build it. The workflow is ready |
 | Treat test code differently | In [15 real projects](docs/BENCHMARKS.md), 74% of the findings were in tests. They are correct, but they should not decide the grade |
-| [Secrets in the Git history](https://github.com/Nirusan03/QrypSol/issues/8) | A key that was deleted later is still in the history, and it may still work |
-| [SQL built from variables](https://github.com/Nirusan03/QrypSol/issues/9) | It leads to SQL injection. The first step is a query that is put together in the same file, and following a value through the whole project comes later |
+| [SQL built from variables](https://github.com/Nirusan03/QrypSol/issues/9) | It leads to SQL injection. The rule pack `sql-injection-lite` sees one line at a time. The next step is to follow a value through the file |
+| Agent tools across several files | `qrypsol agent-audit` follows a value inside one file. Larger agents check the input in another one |
 
 ## Later
 
 | Plan | Why |
 | --- | --- |
+| Changes inside of merge commits | `qrypsol history` does not read them yet. A secret that was only added while merging is missed |
+| Agents, certificates and history in the desktop app | They are commands and MCP tools today |
 | [Cryptography in C, C++, C# and Swift](https://github.com/Nirusan03/QrypSol/issues/7) | These files are checked for secrets only, and every report says so |
 | [Automatic fixes for Go and Java](https://github.com/Nirusan03/QrypSol/issues/10) | `qrypsol fix` changes JavaScript, TypeScript, Python, Nginx and Dockerfiles |
 | [Helm charts](https://github.com/Nirusan03/QrypSol/issues/12) | Templates are not valid YAML. Until then, run `helm template` first and check the result |

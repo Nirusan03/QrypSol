@@ -1,7 +1,8 @@
 import chalk from 'chalk';
+import { isPolicyRule } from '../engine/policy/policy.js';
 import { stripControl } from '../engine/text.js';
 import { type Finding, type LibraryStatus, type ScanResult, SEVERITIES, type Score } from '../engine/types.js';
-import { color, command, gradeScale, gradeTicks, heading, nistTimeline, remark, scoreColor, SEVERITY_COLOR, severityTag, steps, symbols, textWidth, wrapText } from '../ui/terminal.js';
+import { color, command, gradeScale, gradeTicks, heading, nistTimeline, remark, scoreColor, SEVERITY_COLOR, severityTag, steps, symbols, textWidth, truncateStart as truncate, wrapText } from '../ui/terminal.js';
 import { groupAssets } from './cbom.js';
 import { renderPosture } from './compliance.js';
 import { coverageNotes } from './notes.js';
@@ -28,7 +29,7 @@ function severities(findings: readonly Finding[], width: number): string[] {
   ];
 }
 
-export const truncate = (text: string, width: number): string => (text.length > width ? `…${text.slice(-(width - 1))}` : text);
+export { truncateStart as truncate } from '../ui/terminal.js';
 
 /** As many places as fit in one line, then how many more there are. */
 function placesLine(places: readonly string[], width: number): string {
@@ -90,15 +91,17 @@ export function reportList(reports: readonly WrittenReport[]): string {
 const OPEN: Partial<Record<NodeJS.Platform, string>> = { darwin: 'open', win32: 'start ""' };
 const quoted = (file: string): string => (/[^\w./\\:-]/.test(file) ? `"${file}"` : file);
 
-function nextSteps([first]: readonly Problem[], reports: readonly WrittenReport[], width: number): string[] {
-  if (!first) return [];
+function nextSteps(problems: readonly Problem[], reports: readonly WrittenReport[], width: number): string[] {
+  if (problems.length === 0) return [];
+  // Rules from a file have no page of their own. Their text is in the reports.
+  const first = problems.find(({ finding }) => !isPolicyRule(finding.ruleId));
   const pathOf = (name: string): string | undefined => reports.find(({ label }) => label === name)?.path;
   const [dashboard, plan] = [pathOf('Dashboard'), pathOf('Fix plan')];
   return [
     '',
     heading('What to do next'),
     steps([
-      ['Learn what the first problem means', command(`explain ${first.finding.ruleId}`)],
+      ...(first ? [['Learn what the first problem means', command(`explain ${first.finding.ruleId}`)] as const] : []),
       ...(dashboard ? [['See every finding with its code and fix', `${OPEN[process.platform] ?? 'xdg-open'} ${quoted(dashboard)}`] as const] : []),
       ...(plan ? [['Let your AI agent repair it. Give it', plan] as const] : []),
     ], width),

@@ -1,0 +1,121 @@
+# Guardrails for AI agents and MCP servers, as single lines that a reviewer should see.
+#
+#   qrypsol scan . --rules agent-safety
+#
+# "qrypsol agent-audit" follows values through the code and finds more. These rules also cover scripts,
+# CI jobs and settings, and stop risky switches before they become a habit.
+name: Agent safety
+version: 1
+description: Switches and habits that give an AI agent more power than it needs.
+rules:
+  - id: agent-skip-permissions
+    title: Agent runs without asking for permission
+    severity: high
+    category: security
+    pattern: '--dangerously-skip-permissions\b|--dangerously-bypass-approvals-and-sandbox\b|["'']bypassPermissions["'']|\bpermission[-_]mode[ =]{1,3}["'']?bypassPermissions\b'
+    fileGlobs: ['**', '!*.md']
+    message: The agent may run any command and change any file without a question. A text on a web page or in an issue can then control it.
+    remediation:
+      - Remove the switch, and allow the few commands that the job needs.
+      - If it has to run alone, start it in a container without secrets and without access to your network.
+    cwe: CWE-250
+
+  - id: agent-auto-approve-all
+    title: Every tool is approved in advance
+    severity: high
+    category: security
+    pattern: '["''](?:autoApprove|alwaysAllow|auto_approve)["'']\s*:\s*(?:\[\s*["'']\*["'']|true\b)'
+    fileGlobs: ['*.json', '*.jsonc', '*.yml', '*.yaml', '*.toml']
+    message: The agent calls every tool of this server without asking you, also the ones that a later version adds.
+    remediation: List the tools that only read. Leave everything that changes something to a question.
+    cwe: CWE-250
+
+  - id: agent-dangerous-flag
+    title: Safety check of an agent framework is switched off
+    severity: high
+    category: security
+    pattern: '\ballow_dangerous_(?:code|requests|deserialization)\s*=\s*True\b|\ballowDangerous\w{0,20}\s*:\s*true\b'
+    fileGlobs: ['*.py', '*.ipynb', '*.js', '*.mjs', '*.cjs', '*.ts', '*.tsx']
+    message: The framework refuses this by default, because a model can be talked into running code or opening addresses.
+    remediation:
+      - Remove the switch and use a tool with a fixed task.
+      - If you need it, run it in a container without network and without secrets.
+    cwe: CWE-94
+
+  - id: agent-code-execution
+    title: Agent can run any code on this machine
+    severity: high
+    category: security
+    pattern: '\bcode_execution_mode["'']?\s*[:=]\s*["'']?unsafe\b|\b(?:PythonREPLTool|PythonAstREPLTool|ShellTool|BashProcess)\s*\('
+    fileGlobs: ['*.py', '*.ipynb', '*.yml', '*.yaml']
+    message: Code that a model writes runs with all the rights of this process.
+    remediation: Run generated code in a sandbox, such as a container without network that is thrown away afterwards.
+    cwe: CWE-94
+
+  - id: agent-eval-output
+    title: Answer of a model is run as code
+    severity: critical
+    category: security
+    ignoreCase: true
+    pattern: '\b(?:eval|exec|execsync)\s*\(\s*(?:await\s{1,5})?(?:completion|response|llm|model|chat|message|choices|tool_?call|ai|gpt|claude|agent)\w{0,30}(?:[.\[(]|\s{0,3}\))'
+    fileGlobs: ['*.py', '*.js', '*.mjs', '*.cjs', '*.ts', '*.tsx', '*.jsx']
+    message: Whoever can influence the prompt can influence the answer, and the answer becomes a program.
+    remediation:
+      - Ask the model for data with a fixed schema, and check it before you use it.
+      - Map the answer to a list of allowed actions.
+    cwe: CWE-94
+
+  - id: agent-shell-true
+    title: Python starts a shell
+    severity: medium
+    category: security
+    pattern: '\bsubprocess\.\w{2,14}\(.{0,200}\bshell ?= ?True\b'
+    fileGlobs: ['*.py']
+    message: In a tool for an agent, a single variable in this command lets the model run any other command.
+    remediation: Pass the command as a list, and leave out shell=True.
+    cwe: CWE-78
+
+  - id: agent-filesystem-root
+    title: File tool can reach the whole disk
+    severity: high
+    category: security
+    pattern: 'server-filesystem(?:@[\w.-]{1,30})?["'']?[\s,]{1,8}["'']?(?:/|~/?|\$HOME|[A-Za-z]:\\{0,4})["'']?\s*(?:[\],"'']|$)'
+    fileGlobs: ['*.json', '*.jsonc', '*.toml', '*.yml', '*.yaml', '*.sh', 'Dockerfile*']
+    message: The agent can read and change everything that you can, including your SSH keys and browser profiles.
+    remediation: Pass only the folder of the project.
+    cwe: CWE-250
+
+  - id: agent-public-bind
+    title: MCP server listens on every network
+    severity: medium
+    category: security
+    pattern: '\b0\.0\.0\.0\b'
+    fileGlobs: ['*mcp*', '**/*mcp*/**']
+    message: Everyone in the same network can reach the tools of this server.
+    remediation:
+      - Bind the server to 127.0.0.1.
+      - If others need it, put it behind HTTPS and ask for a token in every request.
+    cwe: CWE-668
+
+  - id: agent-plain-http
+    title: Remote MCP server without encryption
+    severity: high
+    category: security
+    pattern: '["'']?url["'']?\s*:\s*["'']?http://(?!localhost\b|127\.0\.0\.1\b|\[::1\]|host\.docker\.internal\b)'
+    fileGlobs: ['*mcp*.json', '.cursor/*.json', '.vscode/mcp.json', 'claude_desktop_config.json']
+    message: Everyone between you and the server can read the answers, steal the token and change what the agent sees.
+    remediation: Use the https address of the server.
+    cwe: CWE-319
+
+  - id: agent-hardcoded-key
+    title: Key of an AI service in the code
+    severity: critical
+    category: security
+    secret: true
+    pattern: '\b(?:api_?[kK]ey|API_KEY)["'']?\s*[:=]\s*["''](?:sk-|AIza|gsk_|xai-|hf_|pplx-)[\w-]{12,}'
+    fileGlobs: ['**']
+    message: Everyone who can read this file can use the service at your cost.
+    remediation:
+      - Create a new key at the provider, and switch this one off.
+      - Read the key from an environment variable or a secret manager.
+    cwe: CWE-798

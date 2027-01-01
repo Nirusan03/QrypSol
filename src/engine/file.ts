@@ -1,13 +1,14 @@
 import { analyzeSource, type AstHit, extractScripts } from './ast.js';
 import { auditDependencies, type ManifestReport } from './deps/audit.js';
 import { fileKind } from './filetype.js';
+import { isPolicyRule, type Policy } from './policy/policy.js';
 import { ruleMeta } from './rules/catalog.js';
 import { scanPqc } from './rules/pqc.js';
 import { redact, scanLinePatterns, scanSecrets, type Span } from './rules/secrets.js';
 import { dedupe, findingId, fingerprint, score } from './scorer.js';
 import { readSuppressions } from './suppress.js';
 import { stripControl } from './text.js';
-import type { CryptoAsset, CryptoLibrary, Finding, RawFinding, ScanResult, Severity, Snippet, SourceFile } from './types.js';
+import type { CryptoAsset, CryptoLibrary, Finding, RawFinding, ScanResult, Score, Severity, Snippet, SourceFile } from './types.js';
 
 // Everything in this module works on text in memory, so it also runs in a browser.
 
@@ -30,10 +31,12 @@ const NO_RULES: ReadonlySet<string> = new Set();
 export interface FileOptions {
   /** Turn this off when the manifests of a project are audited together. See `finishManifest`. */
   dependencies?: boolean;
+  /** Rules from a file, which run next to the built-in ones. */
+  policy?: Policy | undefined;
 }
 
 /** Runs every rule module on one file. */
-export function scanFile(file: SourceFile, disabledRules: ReadonlySet<string> = NO_RULES, { dependencies = true }: FileOptions = {}): FileReport {
+export function scanFile(file: SourceFile, disabledRules: ReadonlySet<string> = NO_RULES, { dependencies = true, policy }: FileOptions = {}): FileReport {
   const kind = fileKind(file.path, file.content);
   let ast: AstHit[] | null = null;
   let parseFailed = false;
@@ -51,7 +54,8 @@ export function scanFile(file: SourceFile, disabledRules: ReadonlySet<string> = 
     : scanLinePatterns(file, kind);
 
   const [manifest] = dependencies ? auditDependencies([file]) : [];
-  const { findings, suppressed } = finish(file, [...secrets.findings, ...web, ...pqc.findings, ...(manifest?.findings ?? [])], secrets.redactions, disabledRules);
+  const custom = policy?.check(file, kind, disabledRules);
+  const { findings, suppressed } = finish(file, [...secrets.findings, ...web, ...pqc.findings, ...(manifest?.findings ?? []), ...(custom?.findings ?? [])], [...secrets.redactions, ...(custom?.redactions ?? [])], disabledRules);
   return { findings, assets: [...pqc.assets, ...(manifest?.assets ?? [])], libraries: manifest?.libraries ?? [], parseFailed, suppressed };
 }
 
@@ -81,7 +85,7 @@ export function finish(
 }
 
 function toFinding(finding: RawFinding & { severity: Severity }, lines: readonly string[]): Finding {
-  const meta = ruleMeta(finding.ruleId);
+  const meta = finding.meta ?? ruleMeta(finding.ruleId);
   const replacement = finding.text?.replacement ?? meta.replacement;
   return {
     id: findingId(finding),
@@ -115,7 +119,8 @@ function snippetAt(lines: readonly string[], line: number): Snippet {
   };
 }
 
-export const scoresFor = (findings: readonly Finding[]): ScanResult['scores'] => ({
-  security: score(findings.filter((finding) => finding.category === 'security')),
-  quantum: score(findings.filter((finding) => finding.category === 'quantum')),
-});
+/** Rules from a file do not count here, so that a grade means the same in every project. */
+export const scoresFor = (findings: readonly Finding[]): ScanResult['scores'] => {
+  const of = (category: Finding['category']): Score => score(findings.filter((finding) => finding.category === category && !isPolicyRule(finding.ruleId)));
+  return { security: of('security'), quantum: of('quantum') };
+};

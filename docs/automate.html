@@ -296,7 +296,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: Nirusan03/QrypSol@v6
+      - uses: Nirusan03/QrypSol@v7
         with:
           fail-on: critical
       - uses: github/codeql-action/upload-sarif@v4
@@ -316,7 +316,7 @@ jobs:
 <h2 id="editor">In VS Code</h2>
 <p>The extension underlines problems when you open or save a file. The light bulb copies a fix prompt or adds a comment that silences the line. The status bar shows both grades. Build it from the repository:</p>
 <div class="cmd"><pre tabindex="0"><code>cd extensions/vscode-qrypsol &amp;&amp; npm install &amp;&amp; npm run package</code></pre><button type="button" class="copy">Copy</button></div>
-<div class="cmd"><pre tabindex="0"><code>code --install-extension vscode-qrypsol-6.1.0.vsix</code></pre><button type="button" class="copy">Copy</button></div>
+<div class="cmd"><pre tabindex="0"><code>code --install-extension vscode-qrypsol-7.0.0.vsix</code></pre><button type="button" class="copy">Copy</button></div>
 <p>It works in Cursor and Windsurf too. Choose "Extensions: Install from VSIX" in the command palette.</p>
 
 <h2 id="agents">As a tool for AI agents</h2>
@@ -335,12 +335,12 @@ jobs:
 <p>In Claude Desktop, open Settings, Developer, Edit Config. In Cursor, save the file as <code>.cursor/mcp.json</code> in your project. Windsurf reads <code>~/.codeium/windsurf/mcp_config.json</code>.</p>
 <p>Then ask in your own words:</p>
 <figure class="file"><figcaption>Message to your agent<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code>Scan this project with QrypSol and fix the critical findings.</code></pre></figure>
-<p class="note">The tools change no files, and known secrets are blacked out in their answers. Your agent sends these answers to its AI provider, like everything else it reads. They include a few lines of code around each finding.</p>
+<p class="note">Only <code>qrypsol_apply_fixes</code> changes files, and your agent can ask you first. Known secrets are blacked out in their answers. Your agent sends these answers to its AI provider, like everything else it reads. They include a few lines of code around each finding.</p>
 
 </main>
 </div>
 <footer><div class="wrap">
-  <span>QrypSol 6.1.0, MIT licence</span>
+  <span>QrypSol 7.0.0, MIT licence</span>
   <a href="start.html">Get started</a>
   <a href="explain.html">Explain a finding</a>
   <a href="https://github.com/Nirusan03/QrypSol#readme">Full documentation</a>

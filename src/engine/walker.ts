@@ -59,11 +59,20 @@ export interface LoadStats {
   excluded: number;
 }
 
+/** `data` holds the bytes when they were asked for. The content of a binary file is empty then. */
+export interface LoadedFile extends SourceFile {
+  data?: Buffer;
+}
+
 export interface LoadedTarget {
   kind: 'directory' | 'archive' | 'file';
   stats: LoadStats;
   config: ProjectConfig;
-  files: AsyncGenerator<SourceFile>;
+  files: AsyncGenerator<LoadedFile>;
+  /** What every path starts with, when an archive holds one folder with the whole project. */
+  root: string;
+  /** Reads one file of the project by its path. Null when there is no such file. */
+  read: (name: string) => Promise<string | null>;
 }
 
 /** What a path alone says about a file. Generated files are only worth reading for secrets. */
@@ -88,13 +97,15 @@ export interface LoadOptions {
   allowFile?: boolean;
   /** Skips files by path before they are read. */
   accept?: (path: string) => boolean;
+  /** Also returns binary files, and the bytes of every file. */
+  binary?: boolean;
   /** Skips folders by path, without counting them as excluded. */
   skipFolder?: (path: string) => boolean;
   /** Settings of the workspace that contains this project. They apply on top of its own. */
   workspace?: { config: ProjectConfig; prefix: string };
 }
 
-export async function loadTarget(target: string, { allowFile = false, accept = () => true, skipFolder = () => false, workspace }: LoadOptions = {}): Promise<LoadedTarget> {
+export async function loadTarget(target: string, { allowFile = false, accept = () => true, skipFolder = () => false, binary = false, workspace }: LoadOptions = {}): Promise<LoadedTarget> {
   const stat = await fs.stat(target).catch(() => null);
   if (!stat) throw new TargetError(`Nothing found at ${target}. Check the path and try again.`);
 
@@ -102,27 +113,33 @@ export async function loadTarget(target: string, { allowFile = false, accept = (
   if (stat.isDirectory()) {
     const own = await readConfig(target);
     const config = workspace ? nestedConfig(own, workspace.config, workspace.prefix) : own;
-    return { kind: 'directory', stats, config, files: withPauses(walkDirectory(target, stats, config, accept, skipFolder)) };
+    return { kind: 'directory', stats, config, root: '', read: (name) => readProjectFile(target, name), files: withPauses(walkDirectory(target, stats, config, accept, skipFolder, binary)) };
   }
   if (stat.isFile() && (await isZip(target))) {
     const entries = openArchive(target);
     const root = archiveRoot(entries);
     const config = archiveConfig(entries, root);
-    return { kind: 'archive', stats, config, files: withPauses(walkArchive(target, entries, root, stats, config, accept)) };
+    return { kind: 'archive', stats, config, root, read: async (name) => readEntry(entries, root + name), files: withPauses(walkArchive(target, entries, root, stats, config, accept, binary)) };
   }
-  if (stat.isFile() && allowFile) return { kind: 'file', stats, config: parseConfig(null, null), files: readSingle(target, stats) };
+  if (stat.isFile() && allowFile) return { kind: 'file', stats, config: parseConfig(null, null), root: '', read: async () => null, files: readSingle(target, stats, binary) };
   throw new TargetError(`${target} is not a directory or a .zip file. Pass the project folder or an archive of it.`);
 }
 
-async function* readSingle(file: string, stats: LoadStats): AsyncGenerator<SourceFile> {
+/** A file with its bytes or without. Undefined for a binary file that nobody asked for. */
+function loaded(path: string, data: Buffer, binary: boolean): LoadedFile | undefined {
+  const hasText = !isBinary(data);
+  return hasText || binary ? { path, content: hasText ? decode(data) : '', ...(binary ? { data } : {}) } : undefined;
+}
+
+async function* readSingle(file: string, stats: LoadStats, binary: boolean): AsyncGenerator<LoadedFile> {
   const { size } = await fs.stat(file);
   if (size > sizeLimit(path.basename(file))) {
     stats.skippedLarge++;
     return;
   }
-  const data = await fs.readFile(file);
-  if (isBinary(data)) stats.skippedBinary++;
-  else yield { path: path.basename(file), content: decode(data) };
+  const result = loaded(path.basename(file), await fs.readFile(file), binary);
+  if (result) yield result;
+  else stats.skippedBinary++;
 }
 
 async function isZip(file: string): Promise<boolean> {
@@ -136,6 +153,13 @@ async function isZip(file: string): Promise<boolean> {
   }
 }
 
+/** Reads a file that the settings of a project name. Links are not followed, because they can point out of the project. */
+export async function readProjectFile(root: string, name: string): Promise<string | null> {
+  const file = path.join(root, name);
+  const info = await fs.lstat(file).catch(() => null);
+  return info?.isFile() && info.size <= MAX_FILE_BYTES ? decode(await fs.readFile(file)) : null;
+}
+
 /** Reads the settings in a project folder. A missing file means defaults, an unreadable one is an error. */
 export async function readConfig(root: string): Promise<ProjectConfig> {
   const read = (name: string): Promise<string | null> =>
@@ -147,7 +171,7 @@ export async function readConfig(root: string): Promise<ProjectConfig> {
   return parseConfig(rcFile, ignoreFile);
 }
 
-async function* walkDirectory(root: string, stats: LoadStats, { filter }: ProjectConfig, accept: (path: string) => boolean, skipFolder: (path: string) => boolean): AsyncGenerator<SourceFile> {
+async function* walkDirectory(root: string, stats: LoadStats, { filter }: ProjectConfig, accept: (path: string) => boolean, skipFolder: (path: string) => boolean, binary: boolean): AsyncGenerator<LoadedFile> {
   const pending = [''];
   while (pending.length > 0) {
     const dir = pending.pop() as string;
@@ -184,11 +208,9 @@ async function* walkDirectory(root: string, stats: LoadStats, { filter }: Projec
       }
       const data = await fs.readFile(absolute).catch(() => null);
       if (!data) continue;
-      if (isBinary(data)) {
-        stats.skippedBinary++;
-        continue;
-      }
-      yield { path: relative, content: decode(data) };
+      const file = loaded(relative, data, binary);
+      if (file) yield file;
+      else stats.skippedBinary++;
     }
   }
 }
@@ -215,21 +237,20 @@ function archiveRoot(entries: readonly AdmZip.IZipEntry[]): string {
   return root === undefined ? '' : `${root}/`;
 }
 
-function archiveConfig(entries: readonly AdmZip.IZipEntry[], root: string): ProjectConfig {
-  const read = (name: string): string | null => {
-    const entry = entries.find((candidate) => !candidate.isDirectory && entryPath(candidate).join('/') === root + name);
-    if (!entry || entry.header.size > MAX_FILE_BYTES) return null;
-    try {
-      return decode(entry.getData());
-    } catch {
-      return null;
-    }
-  };
-  return parseConfig(read(CONFIG_FILE), read(IGNORE_FILE));
+function readEntry(entries: readonly AdmZip.IZipEntry[], name: string): string | null {
+  const entry = entries.find((candidate) => !candidate.isDirectory && entryPath(candidate).join('/') === name);
+  if (!entry || entry.header.size > MAX_FILE_BYTES) return null;
+  try {
+    return decode(entry.getData());
+  } catch {
+    return null;
+  }
 }
 
+const archiveConfig = (entries: readonly AdmZip.IZipEntry[], root: string): ProjectConfig => parseConfig(readEntry(entries, root + CONFIG_FILE), readEntry(entries, root + IGNORE_FILE));
+
 /** Rules run for a while without a pause. This lets other work through between files, such as a cancelled request. */
-async function* withPauses(files: AsyncGenerator<SourceFile>): AsyncGenerator<SourceFile> {
+async function* withPauses(files: AsyncGenerator<LoadedFile>): AsyncGenerator<LoadedFile> {
   let last = performance.now();
   for await (const file of files) {
     yield file;
@@ -241,7 +262,7 @@ async function* withPauses(files: AsyncGenerator<SourceFile>): AsyncGenerator<So
 }
 
 /** Reads entries in memory. Nothing is extracted to disk, so entry names cannot write outside the project. */
-async function* walkArchive(file: string, entries: readonly AdmZip.IZipEntry[], root: string, stats: LoadStats, { filter }: ProjectConfig, accept: (path: string) => boolean): AsyncGenerator<SourceFile> {
+async function* walkArchive(file: string, entries: readonly AdmZip.IZipEntry[], root: string, stats: LoadStats, { filter }: ProjectConfig, accept: (path: string) => boolean, binary: boolean): AsyncGenerator<LoadedFile> {
   const excluded = new Set<string>();
   let total = 0;
   for (const entry of entries) {
@@ -278,10 +299,8 @@ async function* walkArchive(file: string, entries: readonly AdmZip.IZipEntry[], 
     if (total > MAX_ARCHIVE_BYTES) {
       throw new TargetError(`${file} expands to more than ${MAX_ARCHIVE_BYTES / 1024 / 1024} MB. Scan the extracted folder instead.`);
     }
-    if (isBinary(data)) {
-      stats.skippedBinary++;
-      continue;
-    }
-    yield { path: parts.join('/'), content: decode(data) };
+    const result = loaded(parts.join('/'), data, binary);
+    if (result) yield result;
+    else stats.skippedBinary++;
   }
 }

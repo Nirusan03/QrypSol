@@ -427,6 +427,8 @@ function unquote(raw: string, quote: string): string {
 }
 
 export const parseYaml = (text: string): YamlNode[] => new Reader(maskTemplates(text)).documents();
+/** For files that are not templates, where `{{` is ordinary text. */
+export const parsePlainYaml = (text: string): YamlNode[] => new Reader(text).documents();
 
 /** Limits how many maps one map can pull in with `<<`, so a crafted chain cannot make every lookup slow. */
 const MAX_MERGES = 20;

@@ -59,6 +59,9 @@ export function wrapText(text: string, width: number, indent = ''): string {
   return [...lines, line].join(`\n${indent}`);
 }
 
+/** Leaves out the start of a long path, because the end says more. */
+export const truncateStart = (text: string, width: number): string => (text.length > width ? `…${text.slice(-(width - 1))}` : text);
+
 /** Everything about a finding stands under its title. */
 export const INDENT = ' '.repeat(12);
 

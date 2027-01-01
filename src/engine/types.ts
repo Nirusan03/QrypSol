@@ -1,4 +1,6 @@
 import type { Posture } from '../compliance/posture.js';
+import type { PolicySummary } from './policy/policy.js';
+import type { RuleMeta } from './rules/catalog.js';
 import type { IacFormat } from './rules/iac-catalog.js';
 
 export const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as const;
@@ -37,6 +39,8 @@ export interface RawFinding {
   text?: { why?: string; fix?: readonly string[]; replacement?: string };
   /** Hash of an issued token, which is too random to guess. Tells two keys on otherwise equal lines apart. */
   mark?: string;
+  /** The rule itself, when it comes from a rules file and not from the catalog. */
+  meta?: RuleMeta;
 }
 
 export interface Finding {
@@ -185,6 +189,8 @@ export interface ScanCoverage {
   baseline?: { known: number; fixed: number };
   /** Set when only the changes since this commit or branch were checked. */
   since?: string;
+  /** Set when rules from a file were used. */
+  policy?: PolicySummary;
 }
 
 export interface ScanResult {

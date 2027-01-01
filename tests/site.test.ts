@@ -192,7 +192,7 @@ describe('README', () => {
 
   it('describes every command', () => {
     const commands = [...readFileSync(new URL('../src/cli.ts', import.meta.url), 'utf8').matchAll(/^(?:const \w+ = )?program\s*\.command\('([a-z-]+)/gm)].map(([, name = '']) => name);
-    expect(commands.sort()).toEqual(['baseline', 'deps', 'diff', 'explain', 'fix', 'guard', 'harden', 'mcp', 'probe', 'scan', 'scan-workspace']);
+    expect(commands.sort()).toEqual(['agent-audit', 'attest', 'baseline', 'bench', 'certs', 'deps', 'diff', 'explain', 'fix', 'guard', 'harden', 'history', 'mcp', 'probe', 'scan', 'scan-workspace', 'verify']);
     for (const name of commands) expect(readme, name).toMatch(new RegExp(`^### \`qrypsol ${name}\\b`, 'm'));
   });
 

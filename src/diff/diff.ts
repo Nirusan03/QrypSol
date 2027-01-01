@@ -7,11 +7,12 @@ import { UserError } from '../engine/errors.js';
 import { finishManifest, scanFile, scoresFor } from '../engine/file.js';
 import { extension, fileKind } from '../engine/filetype.js';
 import type { ScanRun } from '../engine/index.js';
+import { policyFor } from '../engine/policy/load.js';
 import { compareFindings, normalizeCode } from '../engine/scorer.js';
 import { stripControl } from '../engine/text.js';
 import type { CryptoAsset, CryptoLibrary, Finding, SourceFile } from '../engine/types.js';
-import { classifyPath, decode, isBinary, readConfig, sizeLimit } from '../engine/walker.js';
-import { blobSizes, git, GuardError, readBlobs, repositoryRoot } from '../guard/git.js';
+import { classifyPath, decode, isBinary, readConfig, readProjectFile, sizeLimit } from '../engine/walker.js';
+import { blobSizes, git, readBlobs, repositoryRoot, tryGit, withoutPrograms } from '../guard/git.js';
 
 export interface DiffBase {
   /** What the user calls it, for example `main`. */
@@ -34,16 +35,6 @@ interface ChangedFile {
 
 /** Output that does not depend on the user's Git settings. */
 const PLAIN = ['--no-color', '--no-ext-diff', '--no-textconv', '--no-relative', '--submodule=short', '--ignore-submodules=all', '-M'];
-
-/** Runs Git and returns undefined when it fails. */
-function tryGit(cwd: string, args: readonly string[]): string | undefined {
-  try {
-    return git(cwd, args).toString().trim();
-  } catch (error) {
-    if (error instanceof GuardError) return undefined;
-    throw error;
-  }
-}
 
 // A name that starts with a dash would be read as an option, and Git does not allow one anyway.
 const commitOf = (root: string, name: string): string | undefined => (name.startsWith('-') ? undefined : tryGit(root, ['rev-parse', '--verify', '--quiet', `${name}^{commit}`]));
@@ -74,8 +65,10 @@ function resolveBase(root: string, name: string | undefined): DiffBase {
 const ESCAPES: Record<string, number> = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13, '"': 34, '\\': 92 };
 
 /** Git puts unusual names in quotes and writes their bytes as octal numbers. */
-function unquote(name: string): string {
-  if (!name.startsWith('"')) return name.replace(/\t$/, '');
+export function unquote(raw: string): string {
+  // A tab follows names with a space in them, whether or not they are in quotes.
+  const name = raw.replace(/\t$/, '');
+  if (!name.startsWith('"')) return name;
   const bytes: number[] = [];
   for (const [, octal, escape, plain] of name.slice(1, -1).matchAll(/\\([0-7]{3})|\\(.)|([^\\]+)/g)) {
     if (octal) bytes.push(parseInt(octal, 8));
@@ -128,7 +121,7 @@ function changedFiles(root: string, base: DiffBase): ChangedFile[] {
     files.push({ path: file, secretsOnly: kind === 'generated', ...(previous ? { previous } : {}) });
   };
   if (base.commit) {
-    const fields = git(root, ['diff', '--raw', '-z', '--no-abbrev', '--diff-filter=ACMRT', ...PLAIN, base.commit, '--']).toString().split('\0');
+    const fields = git(root, [...withoutPrograms(root), 'diff', '--raw', '-z', '--no-abbrev', '--diff-filter=ACMRT', ...PLAIN, base.commit, '--']).toString().split('\0');
     for (let i = 0; i + 1 < fields.length; ) {
       const [oldMode = '', mode = '', previous = '', , status = ''] = (fields[i] as string).split(' ');
       const hasTwoPaths = /^[RC]/.test(status);
@@ -204,10 +197,11 @@ function readPrevious(root: string, files: readonly ChangedFile[]): Map<string, 
 export async function scanDiff(cwd: string, baseName?: string, onProgress?: (files: number, file: string) => void): Promise<DiffRun> {
   const started = performance.now();
   const root = repositoryRoot(cwd);
-  const { disabledRules, filter, failOn } = await readConfig(root);
+  const { disabledRules, filter, failOn, rulesFile } = await readConfig(root);
+  const policy = await policyFor({ ...(rulesFile ? { rulesFile } : {}) }, (name) => readProjectFile(root, name));
   const base = resolveBase(root, baseName);
   const addedLines = base.commit
-    ? parseHunks(git(root, ['-c', 'core.quotePath=false', 'diff', '-U0', '--inter-hunk-context=0', '--src-prefix=a/', '--dst-prefix=b/', '--diff-filter=MRT', ...PLAIN, base.commit, '--']).toString())
+    ? parseHunks(git(root, [...withoutPrograms(root), '-c', 'core.quotePath=false', 'diff', '-U0', '--inter-hunk-context=0', '--src-prefix=a/', '--dst-prefix=b/', '--diff-filter=MRT', ...PLAIN, base.commit, '--']).toString())
     : new Map<string, Set<number>>();
 
   const stats = { skippedLarge: 0, skippedBinary: 0, excluded: 0 };
@@ -240,7 +234,7 @@ export async function scanDiff(cwd: string, baseName?: string, onProgress?: (fil
     onProgress?.(filesScanned, file.path);
     const content = decode(data);
     if (manifestKind(file.path) && !file.secretsOnly) manifests.set(file.path, { file, content });
-    const report = scanFile(source(file.path, content), disabledRules, { dependencies: false });
+    const report = scanFile(source(file.path, content), disabledRules, { dependencies: false, policy });
     suppressed += report.suppressed;
     const relevant = file.secretsOnly ? report.findings.filter(({ ruleId }) => ruleId.startsWith('secret/')) : report.findings;
     if (relevant.length > 0) candidates.push({ file, content, findings: relevant });
@@ -258,7 +252,7 @@ export async function scanDiff(cwd: string, baseName?: string, onProgress?: (fil
   const previous = readPrevious(root, [...candidates.map(({ file }) => file), ...[...manifests.values()].map(({ file }) => file)]);
   for (const { file, content, findings: current } of candidates) {
     const old = previous.get(file.path) ?? '';
-    const before = old === '' ? [] : scanFile(source(file.path, old), disabledRules, { dependencies: false }).findings;
+    const before = old === '' ? [] : scanFile(source(file.path, old), disabledRules, { dependencies: false, policy }).findings;
     for (const finding of introduced(current, content, added(file), before, old)) findings.push(finding);
   }
 
@@ -297,7 +291,7 @@ export async function scanDiff(cwd: string, baseName?: string, onProgress?: (fil
     assets,
     libraries,
     scores: scoresFor(findings),
-    coverage: { filesScanned, ...stats, secretsOnly, parseFailures, suppressed, disabledRules: [...disabledRules].sort(), since: base.name },
+    coverage: { filesScanned, ...stats, secretsOnly, parseFailures, suppressed, disabledRules: [...disabledRules].sort(), since: base.name, ...(policy ? { policy: policy.summary } : {}) },
     base,
     ...(failOn ? { failOn } : {}),
   };

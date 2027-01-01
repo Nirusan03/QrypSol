@@ -50,6 +50,21 @@ node dist/cli.js scan ./test-fixtures/vulnerable-app --output ./reports --open
 | `node dist/cli.js harden ./test-fixtures/vulnerable-app` | Problems in the Docker, Kubernetes and Terraform files |
 | `node dist/cli.js deps ./test-fixtures/vulnerable-app` | Old and dangerous crypto packages |
 | `node dist/cli.js scan-workspace . --output ./reports` | A ranking of the projects in this repository |
+| `node dist/cli.js agent-audit ./test-fixtures/agent-app/vulnerable` | 21 problems in a small AI agent |
+| `node dist/cli.js agent-audit ./test-fixtures/agent-app/safe` | The same agent, repaired: no problems |
+| `node dist/cli.js scan ./test-fixtures/vulnerable-app --rules cnsa-2.0 --output ./reports` | More findings, because CNSA 2.0 is stricter |
+| `node dist/cli.js certs ./test-fixtures/vulnerable-app` | The private key in the test app |
+| `node dist/cli.js history . --max-commits 50` | Which secrets the last 50 commits of this repository added |
+| `node dist/cli.js bench` | How fast signatures and key exchange are here. With Node.js 24.7 or later also ML-DSA and ML-KEM |
+
+### Try the signed result
+
+```bash
+node dist/cli.js attest . --output ./reports
+node dist/cli.js verify ./reports/qrypsol-attestation.json --key ./reports/qrypsol-attestation.pub.pem
+```
+
+**You should see** "Valid" and the grades of the newest commit. Now open `qrypsol-attestation.json`, change one number and run the second command again. It says "Not valid".
 
 ### Try the automatic fixes
 
@@ -77,7 +92,7 @@ npm pack
 Then install that file as a command on your computer:
 
 ```bash
-npm install --global ./qrypsol-6.1.0.tgz
+npm install --global ./qrypsol-7.0.0.tgz
 ```
 
 Now `qrypsol` works in every folder:
@@ -86,7 +101,7 @@ Now `qrypsol` works in every folder:
 qrypsol --version
 ```
 
-**You should see** `6.1.0`. Remove it again with:
+**You should see** `7.0.0`. Remove it again with:
 
 ```bash
 npm uninstall --global qrypsol
@@ -173,7 +188,7 @@ npm run package
 Install it in VS Code:
 
 ```bash
-code --install-extension vscode-qrypsol-6.1.0.vsix
+code --install-extension vscode-qrypsol-7.0.0.vsix
 ```
 
 If `code` is not found, or if you use Cursor or Windsurf: open the command palette (`Cmd+Shift+P` or `Ctrl+Shift+P`), choose **Extensions: Install from VSIX**, and pick the file.

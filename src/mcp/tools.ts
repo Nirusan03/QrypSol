@@ -1,5 +1,8 @@
 import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
+import { auditCerts, daysLeft, labelOf } from '../certs/audit.js';
+import { DEFAULT_COMMITS } from '../commands/defaults.js';
+import { auditAgents } from '../engine/agent/index.js';
 import { UserError } from '../engine/errors.js';
 import { harden } from '../engine/iac/index.js';
 import { scan } from '../engine/index.js';
@@ -7,7 +10,11 @@ import { probe } from '../engine/probe.js';
 import { severityRank } from '../engine/scorer.js';
 import { stripControl } from '../engine/text.js';
 import { type Finding, SEVERITIES, type Severity } from '../engine/types.js';
+import { scanHistory } from '../history/scan.js';
+import { agentNotes } from '../reporters/agents.js';
 import { buildCbom } from '../reporters/cbom.js';
+import { certNotes } from '../reporters/certs.js';
+import { historyNotes } from '../reporters/history.js';
 import { coverageNotes } from '../reporters/notes.js';
 import { applyFixes } from '../fixer/apply.js';
 import { planFixes } from '../fixer/plan.js';
@@ -56,6 +63,20 @@ const COUNTS = object({ critical: count, high: count, medium: count, low: count,
 const GRADE = object({ score: { type: 'integer', minimum: 0, maximum: 100 }, grade: text('From A+ to F.') });
 const NOTES = { ...list({ type: 'string' }), description: 'What the result does not cover.' };
 const OMITTED = { ...count, description: 'Findings left out because of limit or minSeverity.' };
+
+const FOLDER = { type: 'string', minLength: 1, description: 'Absolute path of a Git repository, or of a folder inside of one, on this machine.' } as const;
+/** Notes are written for a terminal, and can name files. */
+const plain = (notes: readonly string[]): string[] => notes.map((note) => stripControl(stripVTControlCharacters(note)));
+const severityCounts = (findings: readonly { severity: Severity }[]): object => {
+  const of = (severity: Severity): number => findings.filter((finding) => finding.severity === severity).length;
+  return { critical: of('CRITICAL'), high: of('HIGH'), medium: of('MEDIUM'), low: of('LOW'), total: findings.length };
+};
+/** The worst findings, as many as were asked for. They arrive in order. */
+function pick<T extends { severity: Severity }>(findings: readonly T[], args: Record<string, unknown>): T[] {
+  const { limit = LIMIT.default, minSeverity = MIN_SEVERITY.default } = args as { limit?: number; minSeverity?: string };
+  const threshold = severityRank(minSeverity.toUpperCase() as Severity);
+  return findings.filter(({ severity }) => severityRank(severity) <= threshold).slice(0, limit);
+}
 
 const GRADES = object({ security: GRADE, quantum: GRADE });
 const FIX_PATH = { type: 'string', minLength: 1, description: 'Absolute path of a project folder or a single file on this machine.' } as const;
@@ -109,12 +130,9 @@ function describeFinding({ snippet, id, ruleId, severity, category, title, subje
 }
 
 function summarize(findings: readonly Finding[], args: Record<string, unknown>): { counts: object; findings: object[]; omitted: number } {
-  const { limit = LIMIT.default, minSeverity = MIN_SEVERITY.default } = args as { limit?: number; minSeverity?: string };
-  const threshold = severityRank(minSeverity.toUpperCase() as Severity);
-  const shown = findings.filter(({ severity }) => severityRank(severity) <= threshold).slice(0, limit);
-  const of = (severity: Severity): number => findings.filter((finding) => finding.severity === severity).length;
+  const shown = pick(findings, args);
   return {
-    counts: { critical: of('CRITICAL'), high: of('HIGH'), medium: of('MEDIUM'), low: of('LOW'), total: findings.length },
+    counts: severityCounts(findings),
     findings: shown.map(describeFinding),
     omitted: findings.length - shown.length,
   };
@@ -184,6 +202,147 @@ export const TOOLS: readonly Tool[] = [
         ...(run.skippedLarge > 0 ? [`Skipped ${run.skippedLarge} files larger than 2 MB.`] : []),
       ];
       return { target: run.target, formats: run.formats, ...summarize(run.findings, args), notes };
+    },
+  },
+  {
+    name: 'qrypsol_agent_audit',
+    title: 'Check AI agents and MCP servers',
+    description:
+      'Checks the AI agents, tools and MCP servers in a local folder, .zip archive or file, in JavaScript, TypeScript, Python and settings files. Finds tools that run shell commands, SQL or file writes ' +
+      'with unchecked input, model output that is executed, prompt injection, keys in agent settings and servers that are open to the network. Runs offline and changes nothing.',
+    inputSchema: { type: 'object', properties: { path: PATH, limit: LIMIT, minSeverity: MIN_SEVERITY }, required: ['path'], additionalProperties: false },
+    outputSchema: object({
+      target: text('Name of the checked folder or file.'),
+      agentFiles: { ...count, description: 'Files with agents, tools or MCP servers in them. The others were not checked.' },
+      counts: COUNTS,
+      findings: list(FINDING),
+      omitted: OMITTED,
+      notes: NOTES,
+    }),
+    annotations: READ_ONLY,
+    run: async (args, { progress }) => {
+      const run = await auditAgents(targetOf(args), (files, file) => progress(files, file));
+      return { target: run.target, agentFiles: Object.values(run.files).flat().length, ...summarize(run.findings, args), notes: plain(agentNotes(run)) };
+    },
+  },
+  {
+    name: 'qrypsol_audit_certs',
+    title: 'Check certificates and keys',
+    description:
+      'Reads the certificates and keys in a local folder, .zip archive or file (.pem, .crt, .cer, .der, .pub and .key) and lists their algorithm, size and end date. Finds keys that a quantum computer will break, ' +
+      'weak keys, old signatures such as SHA-1, and certificates that have expired or will soon. Private keys are only named, and never returned. Runs offline and changes nothing.',
+    inputSchema: { type: 'object', properties: { path: PATH, limit: LIMIT, minSeverity: MIN_SEVERITY }, required: ['path'], additionalProperties: false },
+    outputSchema: object({
+      target: text('Name of the checked folder or file.'),
+      items: list(
+        object(
+          {
+            file: text('Path relative to the checked folder.'),
+            line: { type: 'integer', minimum: 1 },
+            kind: { type: 'string', enum: ['certificate', 'public-key', 'private-key'] },
+            label: text('For example "RSA-2048 certificate of example.com".'),
+            algorithm: text('Missing when the key has a password or is of an unknown kind.'),
+            encrypted: { type: 'boolean', description: 'Whether a private key has a password.' },
+            expires: text('Last day of a certificate, as an ISO date.'),
+            daysLeft: { type: 'integer', description: 'Negative when the certificate has expired.' },
+          },
+          ['algorithm', 'encrypted', 'expires', 'daysLeft'],
+        ),
+      ),
+      omittedItems: { ...count, description: 'Certificates and keys left out because of limit.' },
+      counts: COUNTS,
+      findings: list(FINDING),
+      omitted: OMITTED,
+      notes: NOTES,
+    }),
+    annotations: READ_ONLY,
+    run: async (args, { progress }) => {
+      const now = new Date();
+      const run = await auditCerts(targetOf(args), { now, onProgress: (files, file) => progress(files, file) });
+      const { limit = LIMIT.default } = args as { limit?: number };
+      const items = run.items.slice(0, limit).map((item) => ({
+        file: stripControl(item.file),
+        line: item.line,
+        kind: item.kind,
+        label: stripControl(labelOf(item)),
+        ...(item.key ? { algorithm: item.key.name } : {}),
+        ...(item.encrypted === undefined ? {} : { encrypted: item.encrypted }),
+        ...(item.certificate ? { expires: item.certificate.notAfter.toISOString(), daysLeft: daysLeft(item.certificate.notAfter, now) } : {}),
+      }));
+      return { target: run.target, items, omittedItems: run.items.length - items.length, ...summarize(run.findings, args), notes: plain(certNotes(run)) };
+    },
+  },
+  {
+    name: 'qrypsol_scan_history',
+    title: 'Find secrets in the Git history',
+    description:
+      'Reads old commits of a local Git repository and finds secrets that were committed at some time, also when they were deleted later. Says for each one which commit added it, when, and whether the newest commit still has it. ' +
+      'A deleted secret is still in every clone, so it has to be replaced. Secrets are redacted. Runs offline and changes nothing.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        path: FOLDER,
+        maxCommits: { type: 'integer', minimum: 1, maximum: 100_000, default: DEFAULT_COMMITS, description: 'Reads this many commits, the newest first.' },
+        since: { type: 'string', minLength: 1, description: 'Only commits after this date, for example 2026-01-01.' },
+        allBranches: { type: 'boolean', default: false, description: 'Reads every branch and tag, and not only the current branch.' },
+        limit: LIMIT,
+        minSeverity: MIN_SEVERITY,
+      },
+      required: ['path'],
+      additionalProperties: false,
+    },
+    outputSchema: object({
+      target: text('Name of the repository or folder.'),
+      commitsRead: count,
+      counts: COUNTS,
+      findings: list(
+        object(
+          {
+            ruleId: text('Rule that matched.'),
+            severity: { type: 'string', enum: SEVERITIES },
+            title: text('What was found.'),
+            subject: text('What kind of key it is.'),
+            commit: text('Short ID of the commit that added it first.'),
+            date: text('When it was committed, as an ISO date.'),
+            author: text('Name of the author of the commit.'),
+            file: text('File in that commit.'),
+            line: { type: 'integer', minimum: 1 },
+            code: text('The line in question. The secret is redacted.'),
+            status: { type: 'string', enum: ['current', 'deleted'], description: '`current`: the newest commit still has it. `deleted`: it is gone from the files, but not from the history.' },
+            currentFiles: { ...list({ type: 'string' }), description: 'Files that have it in the newest commit.' },
+          },
+          ['subject'],
+        ),
+      ),
+      omitted: OMITTED,
+      notes: NOTES,
+    }),
+    annotations: READ_ONLY,
+    run: async (args, { progress }) => {
+      const { maxCommits = DEFAULT_COMMITS, since, allBranches = false } = args as { maxCommits?: number; since?: string; allBranches?: boolean };
+      const run = await scanHistory(targetOf(args), { maxCommits, allBranches, ...(since === undefined ? {} : { since }), onProgress: (commits, file) => progress(commits, file) });
+      const shown = pick(run.findings, args);
+      return {
+        target: run.target,
+        commitsRead: run.commits,
+        counts: severityCounts(run.findings),
+        findings: shown.map(({ ruleId, severity, title, subject, commit, file, line, code, status, currentFiles }) => ({
+          ruleId,
+          severity,
+          title,
+          ...(subject ? { subject } : {}),
+          commit: commit.short,
+          date: commit.date,
+          author: stripControl(commit.author),
+          file: stripControl(file),
+          line,
+          code: stripControl(code),
+          status,
+          currentFiles: currentFiles.map((name) => stripControl(name)),
+        })),
+        omitted: run.findings.length - shown.length,
+        notes: plain(historyNotes(run)),
+      };
     },
   },
   {

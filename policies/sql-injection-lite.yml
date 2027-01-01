@@ -1,0 +1,93 @@
+# Database queries that are put together from texts and variables.
+#
+#   qrypsol scan . --rules sql-injection-lite
+#
+# "Lite", because each rule sees one line. A query that is built over several lines or passed around is not found.
+# Use Semgrep or CodeQL to follow values through a whole program.
+name: SQL injection (lite)
+version: 1
+description: Common ways to put a variable into the text of a query.
+rules:
+  - id: sql-js-template
+    title: Variable inside an SQL template string
+    severity: high
+    category: security
+    pattern: '(?<![\w$)\]]|[\w\]]>)`\s*(?:(?:SELECT|select)\s(?=[^`]*\s(?:FROM|from)\s)|(?:INSERT|insert)\s{1,9}(?:INTO|into)\s|(?:UPDATE|update)\s(?=[^`]*\s(?:SET|set)\s)|(?:DELETE|delete)\s{1,9}(?:FROM|from)\s)[^`]*\$\{'
+    fileGlobs: ['*.js', '*.mjs', '*.cjs', '*.jsx', '*.ts', '*.mts', '*.cts', '*.tsx', '*.vue', '*.svelte']
+    message: The variable becomes part of the query. A visitor who types a quote can read, change or delete other data.
+    remediation:
+      - Put a placeholder into the query and pass the value next to it, as in db.query("SELECT * FROM users WHERE id = $1", [id]).
+      - For names of tables and columns, choose from a fixed list.
+    cwe: CWE-89
+
+  - id: sql-concatenation
+    title: SQL query glued together with +
+    severity: high
+    category: security
+    pattern: '(?:"\s*(?:(?:SELECT|select)\s(?=[^"]*\s(?:FROM|from)\s)|(?:INSERT|insert)\s{1,9}(?:INTO|into)\s|(?:UPDATE|update)\s(?=[^"]*\s(?:SET|set)\s)|(?:DELETE|delete)\s{1,9}(?:FROM|from)\s)[^"]*"|''\s*(?:(?:SELECT|select)\s(?=[^'']*\s(?:FROM|from)\s)|(?:INSERT|insert)\s{1,9}(?:INTO|into)\s|(?:UPDATE|update)\s(?=[^'']*\s(?:SET|set)\s)|(?:DELETE|delete)\s{1,9}(?:FROM|from)\s)[^'']*'')\s*\+\s*(?![A-Z][A-Z0-9_]*\b)[\w$(]'
+    fileGlobs: ['*.js', '*.mjs', '*.cjs', '*.jsx', '*.ts', '*.mts', '*.cts', '*.tsx', '*.py', '*.java', '*.kt', '*.cs', '*.go', '*.rb', '*.scala', '*.swift']
+    message: The variable becomes part of the query. A visitor who types a quote can read, change or delete other data.
+    remediation:
+      - Use a placeholder such as ? or $1, and pass the value next to the query.
+      - In Java, use PreparedStatement with setString and setInt.
+    cwe: CWE-89
+
+  - id: sql-python-fstring
+    title: Variable inside an SQL f-string
+    severity: high
+    category: security
+    pattern: '\b[fF][rR]?(?:"{1,3}\s*(?:(?:SELECT|select)\s(?=[^"]*\s(?:FROM|from)\s)|(?:INSERT|insert)\s{1,9}(?:INTO|into)\s|(?:UPDATE|update)\s(?=[^"]*\s(?:SET|set)\s)|(?:DELETE|delete)\s{1,9}(?:FROM|from)\s)[^"]*|''{1,3}\s*(?:(?:SELECT|select)\s(?=[^'']*\s(?:FROM|from)\s)|(?:INSERT|insert)\s{1,9}(?:INTO|into)\s|(?:UPDATE|update)\s(?=[^'']*\s(?:SET|set)\s)|(?:DELETE|delete)\s{1,9}(?:FROM|from)\s)[^'']*)\{(?!\{)'
+    fileGlobs: ['*.py', '*.ipynb']
+    message: The variable becomes part of the query. A visitor who types a quote can read, change or delete other data.
+    remediation: Pass the values next to the query, as in cursor.execute("SELECT * FROM users WHERE id = %s", (user_id,)).
+    cwe: CWE-89
+
+  - id: sql-python-format
+    title: SQL query filled in with % or format()
+    severity: high
+    category: security
+    pattern: '(?:"\s*(?:(?:SELECT|select)\s(?=[^"]*\s(?:FROM|from)\s)|(?:INSERT|insert)\s{1,9}(?:INTO|into)\s|(?:UPDATE|update)\s(?=[^"]*\s(?:SET|set)\s)|(?:DELETE|delete)\s{1,9}(?:FROM|from)\s)[^"]*"|''\s*(?:(?:SELECT|select)\s(?=[^'']*\s(?:FROM|from)\s)|(?:INSERT|insert)\s{1,9}(?:INTO|into)\s|(?:UPDATE|update)\s(?=[^'']*\s(?:SET|set)\s)|(?:DELETE|delete)\s{1,9}(?:FROM|from)\s)[^'']*'')\s*(?:%\s*[\w(]|\.format\()'
+    fileGlobs: ['*.py', '*.ipynb']
+    message: Python puts the values into the text before the database sees it, so a quote in a value ends the text early.
+    remediation: Leave the %s in the query and pass the values as the second argument of execute().
+    cwe: CWE-89
+
+  - id: sql-sprintf
+    title: SQL query filled in with sprintf
+    severity: high
+    category: security
+    pattern: '\b(?:[sS]printf|String\.format|format!)\s*\(\s*["''`]\s*(?:(?:SELECT|select)\s(?=[^"`]*\s(?:FROM|from)\s)|(?:INSERT|insert)\s{1,9}(?:INTO|into)\s|(?:UPDATE|update)\s(?=[^"`]*\s(?:SET|set)\s)|(?:DELETE|delete)\s{1,9}(?:FROM|from)\s)[^"`]*(?:%[sdvq]|\{\})'
+    fileGlobs: ['*.go', '*.php', '*.java', '*.kt', '*.rs', '*.c', '*.cpp', '*.rb']
+    message: The value is written into the query before the database sees it, so a quote in it ends the text early.
+    remediation: Use placeholders, as in db.Query("SELECT name FROM users WHERE id = $1", id).
+    cwe: CWE-89
+
+  - id: sql-php-variable
+    title: Variable inside an SQL string in PHP
+    severity: high
+    category: security
+    pattern: '"\s*(?:(?:SELECT|select)\s(?=[^"]*\s(?:FROM|from)\s)|(?:INSERT|insert)\s{1,9}(?:INTO|into)\s|(?:UPDATE|update)\s(?=[^"]*\s(?:SET|set)\s)|(?:DELETE|delete)\s{1,9}(?:FROM|from)\s)[^"]*(?:\$[A-Za-z_]|"\s*\.\s*\$)'
+    fileGlobs: ['*.php', '*.phtml']
+    message: PHP replaces the variable before the database sees the query, so a quote in it ends the text early.
+    remediation: Use a prepared statement, as in $pdo->prepare("SELECT * FROM users WHERE id = ?")->execute([$id]).
+    cwe: CWE-89
+
+  - id: sql-ruby-interpolation
+    title: Variable inside an SQL string in Ruby
+    severity: high
+    category: security
+    pattern: '"\s*(?:(?:SELECT|select)\s(?=[^"]*\s(?:FROM|from)\s)|(?:INSERT|insert)\s{1,9}(?:INTO|into)\s|(?:UPDATE|update)\s(?=[^"]*\s(?:SET|set)\s)|(?:DELETE|delete)\s{1,9}(?:FROM|from)\s)[^"]*#\{|\.(?:where|having|find_by_sql|joins)[\s(]{1,5}"[^"]*#\{'
+    fileGlobs: ['*.rb', '*.rake', '*.erb']
+    message: Ruby replaces the variable before the database sees the query, so a quote in it ends the text early.
+    remediation: Pass the value next to the condition, as in User.where("name = ?", name).
+    cwe: CWE-89
+
+  - id: sql-string-template
+    title: Variable inside an SQL string in Kotlin, Scala or C#
+    severity: high
+    category: security
+    pattern: '(?:\$@?|\bs)?"{1,3}\s*(?:(?:SELECT|select)\s(?=[^"]*\s(?:FROM|from)\s)|(?:INSERT|insert)\s{1,9}(?:INTO|into)\s|(?:UPDATE|update)\s(?=[^"]*\s(?:SET|set)\s)|(?:DELETE|delete)\s{1,9}(?:FROM|from)\s)[^"]*(?:\$[A-Za-z_{]|[=(,] ?''?\{\w)'
+    fileGlobs: ['*.kt', '*.kts', '*.scala', '*.cs']
+    message: The variable becomes part of the query. A visitor who types a quote can read, change or delete other data.
+    remediation: Use parameters, as in command.Parameters.AddWithValue("@id", id) or a PreparedStatement.
+    cwe: CWE-89

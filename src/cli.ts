@@ -4,11 +4,18 @@ import { Command, InvalidArgumentError, Option } from 'commander';
 import { AGENTS } from './agents.js';
 import { parseFrameworks } from './commands/compliance.js';
 import { parseThreshold } from './commands/gate.js';
+import type { AgentAuditOptions } from './commands/agent-audit.js';
+import type { BenchCommandOptions } from './commands/bench.js';
+import type { CertsCommandOptions } from './commands/certs.js';
 import type { DepsCommandOptions } from './commands/deps.js';
 import type { DiffCommandOptions } from './commands/diff.js';
 import type { FixCommandOptions } from './commands/fix.js';
+import type { AttestCommandOptions } from './commands/attest.js';
+import { DEFAULT_COMMITS, DEFAULT_DURATION, NEW_KEYS } from './commands/defaults.js';
 import type { HardenCommandOptions } from './commands/harden.js';
+import type { HistoryCommandOptions } from './commands/history.js';
 import type { ScanCommandOptions } from './commands/scan.js';
+import type { VerifyCommandOptions } from './commands/verify.js';
 import type { WorkspaceCommandOptions } from './commands/scan-workspace.js';
 import { UserError } from './engine/errors.js';
 import { BASELINE_FILE } from './engine/outputs.js';
@@ -23,6 +30,21 @@ function seconds(value: string): number {
   const parsed = Number(value);
   if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 300) throw new InvalidArgumentError('Use a number of seconds from 1 to 300.');
   return parsed;
+}
+
+function milliseconds(value: string): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 1 || parsed > 60_000) throw new InvalidArgumentError('Use a number of milliseconds from 1 to 60000.');
+  return parsed;
+}
+
+const RULES_HELP = 'also run the rules in this YAML file, or a built-in pack: cnsa-2.0, agent-safety or sql-injection-lite. Can be repeated';
+const collect = (value: string, values: string[] | undefined): string[] => [...(values ?? []), value];
+
+function wholeNumber(value: string): number {
+  const count = Number(value);
+  if (!Number.isInteger(count) || count < 1 || count > 10_000_000) throw new InvalidArgumentError('Use a whole number, 1 or more.');
+  return count;
 }
 
 const program = new Command()
@@ -51,6 +73,7 @@ program
   .addOption(new Option('--format <name>', 'also write this report format. The same as --sarif').choices(['sarif']))
   .option('--fail-on <severity>', 'exit with code 1 if a finding is this severe or worse: critical, high, medium or low', parseThreshold)
   .option('--baseline <file>', 'leave out the findings in this file, so only new ones are reported and can fail the gate')
+  .option('--rules <file>', RULES_HELP, collect)
   .option('--compliance <framework>', 'rate the controls of a framework and add them to every report: nist, soc2, iso27001, owasp or all', parseFrameworks)
   .option('--pdf', 'also write qrypsol-audit-report.pdf, an audit report for managers, auditors and clients')
   .addOption(new Option('--notify <service>', 'send a summary without code or file names to a team channel').choices(NOTIFY_FORMATS))
@@ -123,6 +146,41 @@ program
   });
 
 program
+  .command('agent-audit')
+  .description('check AI agents, their tools and MCP servers for injected commands, open access and shared keys')
+  .argument('<path>', 'project folder, .zip file or a single file')
+  .option('--fail-on <severity>', 'exit with code 1 if a finding is this severe or worse: critical, high, medium or low', parseThreshold)
+  .action(async (target: string, options: AgentAuditOptions) => {
+    const { runAgentAudit } = await import('./commands/agent-audit.js');
+    if (await runAgentAudit(target, options)) process.exitCode = 1;
+  });
+
+program
+  .command('certs')
+  .description('check certificates, key files and SSH keys for short keys, broken signatures, end dates and quantum-vulnerable algorithms')
+  .argument('<path>', 'folder, .zip file or a single certificate or key file')
+  .option('--cbom', 'also write qrypsol-certs-cbom.json, a CycloneDX 1.6 list of every certificate and key')
+  .option('-o, --output <dir>', 'folder to write the CBOM to', '.')
+  .option('--fail-on <severity>', 'exit with code 1 if a finding is this severe or worse: critical, high, medium or low', parseThreshold)
+  .action(async (target: string, options: CertsCommandOptions) => {
+    const { runCerts } = await import('./commands/certs.js');
+    if (await runCerts(target, options)) process.exitCode = 1;
+  });
+
+program
+  .command('history')
+  .description('find secrets in old Git commits, also the ones that were deleted later')
+  .argument('[path]', 'folder of a Git repository', '.')
+  .option('--max-commits <n>', 'how many commits to read, starting with the newest', wholeNumber, DEFAULT_COMMITS)
+  .option('--since <date>', 'only commits after this date, such as 2026-01-01 or "3 months ago"')
+  .option('--all-branches', 'read every branch and tag, and not only the current branch')
+  .option('--fail-on <severity>', 'exit with code 1 if a finding is this severe or worse: critical, high, medium or low', parseThreshold)
+  .action(async (target: string, options: HistoryCommandOptions) => {
+    const { runHistory } = await import('./commands/history.js');
+    if (await runHistory(target, options)) process.exitCode = 1;
+  });
+
+program
   .command('fix')
   .description('fix well-known problems automatically. Shows a diff and changes nothing, unless you add --apply')
   .argument('[path]', 'project folder or a single file', '.')
@@ -135,6 +193,33 @@ program
   .action(async (target: string, options: FixCommandOptions) => {
     const { runFix } = await import('./commands/fix.js');
     if (!(await runFix(target, options))) process.exitCode = 1;
+  });
+
+program
+  .command('attest')
+  .description('scan a commit and sign the result, so that others can check that nobody has changed it')
+  .argument('<path>', 'folder of a Git repository, or a folder inside of one')
+  .option('--key <file>', 'private key in PEM format to sign with: Ed25519 or ML-DSA')
+  .option('--generate-key <file>', 'make a new key, sign with it and keep it in this file')
+  .addOption(new Option('--algorithm <name>', 'kind of the new key. ml-dsa-65 is safe against quantum computers and needs Node.js 24.7').choices([...NEW_KEYS]).default('ed25519'))
+  .option('--commit <ref>', 'commit, branch or tag to check (default: the newest commit)')
+  .option('--rules <file>', RULES_HELP, collect)
+  .option('--fail-on <severity>', 'sign nothing and exit with code 1 if a finding is this severe or worse: critical, high, medium or low', parseThreshold)
+  .option('-o, --output <dir>', 'folder to write the attestation, the public key and the CBOM to', '.')
+  .action(async (target: string, options: AttestCommandOptions) => {
+    const { runAttest } = await import('./commands/attest.js');
+    if (await runAttest(target, options)) process.exitCode = 1;
+  });
+
+program
+  .command('verify')
+  .description('check a signed attestation, without a network and without the project')
+  .argument('<attestation>', 'file that qrypsol attest has written')
+  .requiredOption('--key <file>', 'public key of the signer in PEM format')
+  .option('--cbom <file>', 'also check that this CBOM is the signed one')
+  .action(async (file: string, options: VerifyCommandOptions) => {
+    const { runVerify } = await import('./commands/verify.js');
+    if (!(await runVerify(file, options))) process.exitCode = 1;
   });
 
 const guard = program.command('guard').description('stop commits that contain critical secrets or new quantum-vulnerable cryptography');
@@ -163,6 +248,13 @@ program
     const { runProbe } = await import('./commands/probe.js');
     await runProbe(url, { timeout: options.timeout * 1000 });
   });
+
+program
+  .command('bench')
+  .description('measure how fast classical and post-quantum cryptography is on this computer, and how large keys and signatures get')
+  .option('--json', 'print the result as JSON')
+  .option('--duration <ms>', 'milliseconds to spend on each operation', milliseconds, DEFAULT_DURATION)
+  .action(async (options: BenchCommandOptions) => (await import('./commands/bench.js')).runBench(options));
 
 program
   .command('explain')

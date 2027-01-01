@@ -335,7 +335,7 @@ function enumMember(from: NodePath, name: string, key: string): NodePath | null 
 }
 
 /** Value of `key` in an object literal or TS enum, following variables. */
-function objectValue(input: NodePath | null | undefined, key: string, depth = 0): NodePath | null {
+export function objectValue(input: NodePath | null | undefined, key: string, depth = 0): NodePath | null {
   const path = unwrap(input);
   if (!path || depth > MAX_DEPTH) return null;
   if (path.isIdentifier()) {
@@ -362,12 +362,11 @@ function objectValue(input: NodePath | null | undefined, key: string, depth = 0)
   return null;
 }
 
-/** Every string the expression can evaluate to, as far as this file shows. */
-/** Whether a setting can be `false`, `0` or `'0'`. */
 /** `.expect('Access-Control-Allow-Origin', '*')` looks at a header in a test, and sets nothing. */
 const isAssertion = (callee: t.Node): boolean =>
   t.isMemberExpression(callee) && !callee.computed && t.isIdentifier(callee.property) && /^(?:expect|assert\w*|(?:strictE|deepE|e)qual|toHaveProperty|\w*[cC]alledWith\w*)$/.test(callee.property.name);
 
+/** Whether a setting can be `false`, `0` or `'0'`. */
 function canBeOff(input: NodePath | null | undefined, depth = 0): boolean {
   const path = unwrap(input);
   if (!path || depth > MAX_DEPTH) return false;
@@ -378,7 +377,8 @@ function canBeOff(input: NodePath | null | undefined, depth = 0): boolean {
   return path.isIdentifier() && canBeOff(bindingValue(path, depth), depth + 1);
 }
 
-function resolveStrings(input: NodePath | null | undefined, depth = 0): string[] {
+/** Every string the expression can evaluate to, as far as this file shows. */
+export function resolveStrings(input: NodePath | null | undefined, depth = 0): string[] {
   const path = unwrap(input);
   if (!path || depth > MAX_DEPTH) return [];
   const next = (child: NodePath | null | undefined): string[] => resolveStrings(child, depth + 1);
