@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -83,16 +82,18 @@ describe('a repository with settings that start a program', () => {
 
 describe('a repository without all of its files', () => {
   /** A partial clone. The program that it names as its server would be started to get the missing files. */
-  const partialClone = (): string => {
+  const partialClone = (): { dir: string; inClone: (...args: string[]) => void } => {
     repo.commit({ 'a.js': 'const a = 1;\n', 'b.js': '1;\n' });
     repo.commit({ 'a.js': 'const a = 2;\nconst b = 3;\n' });
     repo.git('config', 'uploadpack.allowFilter', 'true');
-    const clone = path.join(out, 'clone');
-    execFileSync('git', ['clone', '--quiet', '--filter=blob:none', `file://${repo.dir.replaceAll('\\', '/').replace(/^(?=[A-Za-z]:)/, '/')}`, clone], { env: repo.env, stdio: 'ignore' });
-    execFileSync('git', ['config', 'remote.origin.uploadpack', `${trap()} git-upload-pack`], { cwd: clone, env: repo.env });
+    const dir = path.join(out, 'clone');
+    // --no-local, because Git copies a folder as a whole otherwise. What Git prints becomes part of an error.
+    repo.git('clone', '--quiet', '--no-local', '--filter=blob:none', repo.dir.replaceAll('\\', '/'), dir);
+    const inClone = (...args: string[]): void => void repo.git('-C', dir, ...args);
+    inClone('config', 'remote.origin.uploadpack', `${trap()} git-upload-pack`);
     // It would still run in the background when the folder is removed.
-    execFileSync('git', ['config', 'maintenance.auto', 'false'], { cwd: clone, env: repo.env });
-    return clone;
+    inClone('config', 'maintenance.auto', 'false');
+    return { dir, inClone };
   };
 
   it.each<[string, (dir: string) => Promise<unknown>]>([
@@ -100,14 +101,14 @@ describe('a repository without all of its files', () => {
     ['diff', (dir) => scanDiff(dir, 'HEAD~1')],
     ['attest', (dir) => runAttest(dir, { algorithm: 'ed25519', output: path.join(out, 'reports'), commit: 'HEAD~1' })],
   ])('%s downloads nothing, and says what is missing', async (_name, run) => {
-    const clone = partialClone();
-    await expect(run(clone)).rejects.toThrow(/partial clone.*git fetch --refetch --no-filter/s);
+    const { dir, inClone } = partialClone();
+    await expect(run(dir)).rejects.toThrow(/partial clone.*git fetch --refetch --no-filter/s);
     expect(existsSync(marker)).toBe(false);
     expect(existsSync(path.join(out, 'reports'))).toBe(false);
     // What the message asks for helps.
-    execFileSync('git', ['config', '--unset', 'remote.origin.uploadpack'], { cwd: clone, env: repo.env });
-    execFileSync('git', ['fetch', '--quiet', '--refetch', '--no-filter'], { cwd: clone, env: repo.env, stdio: 'ignore' });
-    await run(clone);
+    inClone('config', '--unset', 'remote.origin.uploadpack');
+    inClone('fetch', '--quiet', '--refetch', '--no-filter');
+    await run(dir);
   });
 });
 
