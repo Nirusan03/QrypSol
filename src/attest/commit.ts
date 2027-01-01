@@ -1,6 +1,6 @@
 import { parseConfig, CONFIG_FILE, IGNORE_FILE } from '../engine/config.js';
 import { classifyPath, decode, isBinary, type LoadedTarget, type LoadedFile, MAX_FILE_BYTES, sizeLimit } from '../engine/walker.js';
-import { blobSizes, readBlobs, type TreeFile, treeFiles } from '../guard/git.js';
+import { blobSizes, GuardError, PARTIAL_CLONE, readBlobs, type TreeFile, treeFiles } from '../guard/git.js';
 
 /** Files are read in groups of this size, so a large project does not have to fit into memory. */
 const GROUP_BYTES = 32 * 1024 * 1024;
@@ -45,7 +45,9 @@ export async function loadCommit(root: string, commit: string, within: string): 
         continue;
       }
       const size = sizes.get(file.id);
-      if (size === undefined || size > sizeLimit(file.path)) {
+      // A signature must not hide that a file was never read.
+      if (size === undefined) throw new GuardError(PARTIAL_CLONE);
+      if (size > sizeLimit(file.path)) {
         stats.skippedLarge++;
         continue;
       }

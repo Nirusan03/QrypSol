@@ -98,6 +98,7 @@ describe('a repository without all of its files', () => {
   it.each<[string, (dir: string) => Promise<unknown>]>([
     ['history', (dir) => scanHistory(dir)],
     ['diff', (dir) => scanDiff(dir, 'HEAD~1')],
+    ['attest', (dir) => runAttest(dir, { algorithm: 'ed25519', output: path.join(out, 'reports'), commit: 'HEAD~1' })],
   ])('%s downloads nothing, and says what is missing', async (_name, run) => {
     const clone = partialClone();
     await expect(run(clone)).rejects.toThrow(/partial clone.*git fetch --refetch --no-filter/s);
