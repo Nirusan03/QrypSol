@@ -1,6 +1,6 @@
 import { parseConfig, CONFIG_FILE, IGNORE_FILE } from '../engine/config.js';
 import { classifyPath, decode, isBinary, type LoadedTarget, type LoadedFile, MAX_FILE_BYTES, sizeLimit } from '../engine/walker.js';
-import { blobSizes, OFFLINE, readBlobs, type TreeFile, treeFiles } from '../guard/git.js';
+import { blobSizes, readBlobs, type TreeFile, treeFiles } from '../guard/git.js';
 
 /** Files are read in groups of this size, so a large project does not have to fit into memory. */
 const GROUP_BYTES = 32 * 1024 * 1024;
@@ -12,12 +12,12 @@ const GROUP_BYTES = 32 * 1024 * 1024;
 export async function loadCommit(root: string, commit: string, within: string): Promise<LoadedTarget> {
   const prefix = within ? `${within}/` : '';
   const files = treeFiles(root, commit, within).map((file) => ({ ...file, path: file.path.slice(prefix.length) }));
-  const sizes = blobSizes(root, [...new Set(files.map(({ id }) => id))], OFFLINE);
+  const sizes = blobSizes(root, [...new Set(files.map(({ id }) => id))]);
   const byPath = new Map(files.map((file) => [file.path, file]));
   const read = async (name: string): Promise<string | null> => {
     const file = byPath.get(name);
     if (!file || (sizes.get(file.id) ?? Infinity) > MAX_FILE_BYTES) return null;
-    const data = readBlobs(root, [file.id], OFFLINE).get(file.id);
+    const data = readBlobs(root, [file.id]).get(file.id);
     return data ? decode(data) : null;
   };
   const config = parseConfig(await read(CONFIG_FILE), await read(IGNORE_FILE));
@@ -28,7 +28,7 @@ export async function loadCommit(root: string, commit: string, within: string): 
     let group: TreeFile[] = [];
     let bytes = 0;
     const flush = function* (): Generator<LoadedFile> {
-      const blobs = readBlobs(root, [...new Set(group.map(({ id }) => id))], OFFLINE);
+      const blobs = readBlobs(root, [...new Set(group.map(({ id }) => id))]);
       for (const { path, id } of group) {
         const data = blobs.get(id);
         if (!data || isBinary(data)) stats.skippedBinary++;

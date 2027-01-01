@@ -7,7 +7,7 @@ import { keyId, newKey, readPrivateKey, type SigningKey, signingName } from '../
 import { UserError } from '../engine/errors.js';
 import { OUTPUT_FILES } from '../engine/outputs.js';
 import type { Severity } from '../engine/types.js';
-import { tryGit } from '../guard/git.js';
+import { tryGit, withoutPrograms } from '../guard/git.js';
 import { describeAttestation } from '../reporters/attestation.js';
 import { banner, reportList } from '../reporters/terminal.js';
 import { color, command, remark, symbols, textWidth } from '../ui/terminal.js';
@@ -58,7 +58,7 @@ function notesFor({ root, commit }: CommitScan, { created, options, attestation 
   const notes: string[] = [];
   if (options.key === undefined && created === undefined) notes.push('A new key was used once and not kept. To sign the next one with the same key, add --generate-key <file> now and --key <file> after that.');
   if (created !== undefined) notes.push(`${created} is your private key. Whoever has it can sign in your name.${isOpenToGit(created) ? ' It is inside a repository and Git does not ignore it, so add it to .gitignore or move it now.' : ''}`);
-  if (tryGit(root, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}']) === commit && tryGit(root, ['-c', 'core.fsmonitor=false', 'status', '--porcelain', '--untracked-files=no'])) notes.push('You have changes that are not committed. They are not part of this result, which is about the commit.');
+  if (tryGit(root, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}']) === commit && tryGit(root, [...withoutPrograms(root), 'status', '--porcelain', '--untracked-files=no', '--ignore-submodules=all'])) notes.push('You have changes that are not committed. They are not part of this result, which is about the commit.');
   if (attestation.signature.algorithm === 'Ed25519') notes.push('Ed25519 is safe today, and not against a large quantum computer. With Node.js 24.7 or later you can use --algorithm ml-dsa-65.');
   return notes;
 }

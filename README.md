@@ -1136,7 +1136,7 @@ QrypSol has no telemetry and no update checks. That also holds for the desktop a
 - `--ai-fix` sends redacted snippets to the provider whose key you set.
 - `--notify` and `--webhook-url` send grades, counts and rule IDs to the address you set. No code and no file names.
 
-`history`, `attest` and `verify` work with the repository on your disk and turn off everything in Git that could use a network. Nothing is sent when you sign.
+`diff`, `guard`, `history` and `attest` work with the repository on your disk. They turn off everything in Git that could use a network, and everything that could start a program because the settings of a project ask for it, such as filters. Nothing is sent when you sign.
 
 Detected secrets are masked in every report, including the SARIF file, the PDF, the diffs of `fix` and the output of `harden`, `history` and `guard`. The backups of `fix` hold your original files, and they stay on your machine. A secret that QrypSol does not recognise cannot be masked, so read a report before you share it.
 

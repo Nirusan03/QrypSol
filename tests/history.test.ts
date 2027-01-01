@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { stripVTControlCharacters } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runHistory } from '../src/commands/history.js';
+import { gitProcess } from '../src/guard/git.js';
 import { type AddedLines, logArguments, LogReader } from '../src/history/log.js';
 import { type HistoryRun, scanHistory } from '../src/history/scan.js';
 import { renderHistory } from '../src/reporters/history.js';
@@ -173,7 +174,7 @@ describe('the reader', () => {
   });
 
   it('never lets a repository start a program', () => {
-    const args = logArguments({ maxCommits: 5, since: '--output=/tmp/x', within: 'a b' });
+    const { args } = gitProcess(logArguments({ maxCommits: 5, since: '--output=/tmp/x', within: 'a b' }));
     for (const option of ['--no-ext-diff', '--no-textconv', '--no-show-signature', 'core.fsmonitor=false']) expect(args).toContain(option);
     // Text from the user is always part of an option, or stands behind --.
     expect(args).toContain('--since=--output=/tmp/x');

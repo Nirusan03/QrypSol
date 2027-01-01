@@ -12,7 +12,7 @@ import { stripControl } from '../engine/text.js';
 import type { Severity } from '../engine/types.js';
 import { classifyPath, decode, isBinary, MAX_FILE_BYTES, readConfig } from '../engine/walker.js';
 import { DEFAULT_COMMITS } from '../commands/defaults.js';
-import { blobSizes, OFFLINE, readBlobs, repositoryRoot, treeFiles, tryGit } from '../guard/git.js';
+import { blobSizes, readBlobs, repositoryRoot, treeFiles, tryGit } from '../guard/git.js';
 import { type AddedLines, type Commit, readLog } from './log.js';
 
 export interface HistoryOptions {
@@ -113,8 +113,8 @@ function findInHead(root: string, secrets: ReadonlyMap<string, Known>): Map<stri
 
 /** Contents of files up to the size that a scan reads. */
 function readSmallBlobs(root: string, ids: readonly string[]): Map<string, Buffer> {
-  const sizes = blobSizes(root, [...new Set(ids)], OFFLINE);
-  return readBlobs(root, [...sizes].filter(([, size]) => size <= MAX_FILE_BYTES).map(([id]) => id), OFFLINE);
+  const sizes = blobSizes(root, [...new Set(ids)]);
+  return readBlobs(root, [...sizes].filter(([, size]) => size <= MAX_FILE_BYTES).map(([id]) => id));
 }
 
 const MAX_CODE = 160;

@@ -19,6 +19,11 @@ What is new in each version of QrypSol. Versions follow [Semantic Versioning](ht
 
 - `qrypsol diff` skipped changed files with a space and a quote or a letter outside of ASCII in their name.
 
+### Security
+
+- `qrypsol diff` and `qrypsol guard run` let the Git settings of a project start a program. Git does not copy these settings with `git clone`, but a folder or archive from someone else can contain them. No command follows them any more. If you use version 6 on projects that you got in such a way, please update.
+- No command downloads missing files of a partial clone. QrypSol says which Git command gets them.
+
 ## 6.1.0
 
 ### Added

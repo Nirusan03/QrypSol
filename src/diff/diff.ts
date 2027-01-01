@@ -12,7 +12,7 @@ import { compareFindings, normalizeCode } from '../engine/scorer.js';
 import { stripControl } from '../engine/text.js';
 import type { CryptoAsset, CryptoLibrary, Finding, SourceFile } from '../engine/types.js';
 import { classifyPath, decode, isBinary, readConfig, readProjectFile, sizeLimit } from '../engine/walker.js';
-import { blobSizes, git, readBlobs, repositoryRoot, tryGit } from '../guard/git.js';
+import { blobSizes, git, readBlobs, repositoryRoot, tryGit, withoutPrograms } from '../guard/git.js';
 
 export interface DiffBase {
   /** What the user calls it, for example `main`. */
@@ -121,7 +121,7 @@ function changedFiles(root: string, base: DiffBase): ChangedFile[] {
     files.push({ path: file, secretsOnly: kind === 'generated', ...(previous ? { previous } : {}) });
   };
   if (base.commit) {
-    const fields = git(root, ['diff', '--raw', '-z', '--no-abbrev', '--diff-filter=ACMRT', ...PLAIN, base.commit, '--']).toString().split('\0');
+    const fields = git(root, [...withoutPrograms(root), 'diff', '--raw', '-z', '--no-abbrev', '--diff-filter=ACMRT', ...PLAIN, base.commit, '--']).toString().split('\0');
     for (let i = 0; i + 1 < fields.length; ) {
       const [oldMode = '', mode = '', previous = '', , status = ''] = (fields[i] as string).split(' ');
       const hasTwoPaths = /^[RC]/.test(status);
@@ -201,7 +201,7 @@ export async function scanDiff(cwd: string, baseName?: string, onProgress?: (fil
   const policy = await policyFor({ ...(rulesFile ? { rulesFile } : {}) }, (name) => readProjectFile(root, name));
   const base = resolveBase(root, baseName);
   const addedLines = base.commit
-    ? parseHunks(git(root, ['-c', 'core.quotePath=false', 'diff', '-U0', '--inter-hunk-context=0', '--src-prefix=a/', '--dst-prefix=b/', '--diff-filter=MRT', ...PLAIN, base.commit, '--']).toString())
+    ? parseHunks(git(root, [...withoutPrograms(root), '-c', 'core.quotePath=false', 'diff', '-U0', '--inter-hunk-context=0', '--src-prefix=a/', '--dst-prefix=b/', '--diff-filter=MRT', ...PLAIN, base.commit, '--']).toString())
     : new Map<string, Set<number>>();
 
   const stats = { skippedLarge: 0, skippedBinary: 0, excluded: 0 };

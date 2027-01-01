@@ -6,7 +6,7 @@ import { scan, type ScanRun } from '../engine/index.js';
 import type { RulePack } from '../engine/policy/rules.js';
 import { RULES } from '../engine/rules/catalog.js';
 import { SEVERITIES, type Severity } from '../engine/types.js';
-import { OFFLINE, repositoryRoot, tryGit } from '../guard/git.js';
+import { repositoryRoot, tryGit } from '../guard/git.js';
 import { buildCbom } from '../reporters/cbom.js';
 import { VERSION } from '../version.js';
 import { type Attestation, PREDICATE_TYPE, signStatement, STATEMENT_TYPE, type Statement } from './attestation.js';
@@ -46,7 +46,7 @@ export async function scanCommit(target: string, { commit = 'HEAD', packs = [], 
   if (!stat?.isDirectory()) throw new UserError(`${target} is not a folder. Pass the folder of a Git repository.`);
   const folder = await fs.realpath(target);
   const root = path.resolve(repositoryRoot(folder));
-  const id = commit.startsWith('-') ? undefined : tryGit(root, ['rev-parse', '--verify', '--quiet', `${commit}^{commit}`], OFFLINE);
+  const id = commit.startsWith('-') ? undefined : tryGit(root, ['rev-parse', '--verify', '--quiet', `${commit}^{commit}`]);
   if (!id) throw new UserError(commit === 'HEAD' ? 'This repository has no commits yet. An attestation is about a commit, so commit your work first.' : `There is no commit called ${commit} here.`);
   const within = path.relative(await fs.realpath(root), folder).split(path.sep).join('/');
   const result = await scan(folder, { load: () => loadCommit(root, id, within), packs, ...(onProgress ? { onProgress } : {}) });

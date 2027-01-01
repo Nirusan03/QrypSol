@@ -1,9 +1,8 @@
 import { spawn } from 'node:child_process';
 import { StringDecoder } from 'node:string_decoder';
 import { unquote } from '../diff/diff.js';
-import { UserError } from '../engine/errors.js';
 import { MAX_FILE_BYTES } from '../engine/walker.js';
-import { OFFLINE } from '../guard/git.js';
+import { gitError, gitProcess } from '../guard/git.js';
 
 export interface Commit {
   id: string;
@@ -34,12 +33,12 @@ export interface LogOptions {
 const COMMIT = '\u0001';
 const SEPARATOR = '\u0000';
 
-/** Settings of the user or of the repository must not start a program or change the output. */
-const SAFE_SETTINGS = ['-c', 'core.quotePath=false', '-c', 'core.fsmonitor=false', '-c', 'log.showSignature=false', '-c', 'diff.suppressBlankEmpty=false', '-c', 'diff.renames=true'];
+/** Settings of the user or of the repository must not change the output. */
+const PLAIN_SETTINGS = ['-c', 'core.quotePath=false', '-c', 'log.showSignature=false', '-c', 'diff.suppressBlankEmpty=false', '-c', 'diff.renames=true'];
 
 export function logArguments({ maxCommits, since, allBranches, within }: LogOptions): string[] {
   return [
-    ...SAFE_SETTINGS,
+    ...PLAIN_SETTINGS,
     'log',
     `--max-count=${maxCommits}`,
     ...(since === undefined ? [] : [`--since=${since}`]),
@@ -127,7 +126,8 @@ const MAX_LINE = 4 * MAX_FILE_BYTES;
 /** Runs `git log` and passes on what each commit added. Only a small part of the history is in memory at any time. */
 export function readLog(cwd: string, options: LogOptions, found: (added: AddedLines) => void): Promise<Pick<LogReader, 'commits' | 'skipped'>> {
   return new Promise((resolve, reject) => {
-    const child = spawn('git', logArguments(options), { cwd, env: { ...process.env, ...OFFLINE }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+    const { file, args, env } = gitProcess(logArguments(options));
+    const child = spawn(file, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
     const reader = new LogReader(found);
     const decoder = new StringDecoder('utf8');
     let rest = '';
@@ -152,12 +152,12 @@ export function readLog(cwd: string, options: LogOptions, found: (added: AddedLi
     child.stderr.on('data', (chunk: Buffer) => {
       if (errors.length < 4000) errors += chunk.toString();
     });
-    child.on('error', (error: NodeJS.ErrnoException) => reject(new UserError(error.code === 'ENOENT' ? 'Git was not found. Install it, or check your PATH.' : `Could not run git: ${error.message}`)));
+    child.on('error', (error: NodeJS.ErrnoException) => reject(gitError('log', error, '')));
     child.on('close', (code) => {
       take(decoder.end());
       if (rest) reader.line(rest);
       if (code === 0) resolve(reader);
-      else reject(new UserError(`git log failed: ${errors.trim() || `exit code ${String(code)}`}`));
+      else reject(gitError('log', undefined, errors.trim() || `exit code ${String(code)}`));
     });
   });
 }
